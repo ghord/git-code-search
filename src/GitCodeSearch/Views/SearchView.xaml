@@ -48,7 +48,15 @@
                                 <MenuItem Header="Open solution"
                                           ToolTip="Open solution containing file"
                                           Command="{Binding Tag.OpenSolutionCommand}"
-                                          CommandParameter="{Binding DataContext}" />
+                                          CommandParameter="{Binding DataContext}">
+                                    <MenuItem.Icon>
+                                        <Path Data="M1,4.5 L10,0 L15,3.5 L10,7 L15,10.5 L10,14 L1,9.5 Z M10,3.8 L3.5,7 L10,10.2 Z M11.5,4.8 L13.5,3.5 L11.5,2.2 Z M11.5,11.2 L13.5,12.5 L11.5,13.8 Z" 
+                                          Fill="#FF5C2D91" 
+                                          Stretch="Uniform" 
+                                          Width="16" 
+                                          Height="16" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <Separator/>
                                 <MenuItem Header="Copy path"
                                           Command="{Binding Tag.CopyPathCommand}" 
@@ -69,7 +77,8 @@
                                           CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                         </TextBlock.InputBindings>
                         <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
-                        <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue"/>
+                        <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
+                        <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray"/>
                         <Run Text="{Binding Message, Mode=OneWay}" />
                         <TextBlock.ContextMenu>
                             <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">

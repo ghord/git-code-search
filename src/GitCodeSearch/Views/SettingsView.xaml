@@ -52,8 +52,8 @@
         
         <!-- Ok, Cancel buttons -->
         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Ok" Click="Button_Click" />
-            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Cancel" IsCancel="True" />
+            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Ok" Click="Button_Click" Style="{StaticResource PrimaryButton}" />
+            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Cancel" IsCancel="True" Style="{StaticResource GhostButton}" />
         </StackPanel>
     </Grid>
 </UserControl>

@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Search
 {
-    public class SearchEngine(string Search, ObservableCollection<ISearchResult> Results, Action<Repository?> OnRepositorySearch)
+    public class SearchEngine(string Search, string Author, ObservableCollection<ISearchResult> Results, Action<Repository?> OnRepositorySearch)
     {
         public SearchType SearchType { get; } = Settings.Current.SearchType;
         public string Pattern { get; } = Settings.Current.Pattern;
@@ -113,7 +113,7 @@ namespace GitCodeSearch.Search
             return SearchType switch
             {
                 SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
-                SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Branch, repository, IsCaseSensitive, IsRegex),
+                SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Branch, repository, IsCaseSensitive, IsRegex),
                 _ => throw new InvalidOperationException("Invalid search type"),
             };
         }
