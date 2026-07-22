@@ -27,23 +27,25 @@
                             ToolTip="Add repositories"
                             FontFamily="Segoe UI Symbol"
                             Padding="5,2"
-                            Margin="2"/>
+                            Margin="2"
+                            Style="{StaticResource GhostButton}" />
                     <Button Content="➖"
                             Command="{Binding RemoveRepositoriesCommand}"
                             CommandParameter="{Binding ElementName=RepositoriesDataGrid, Path=SelectedItems}"
                             ToolTip="Remove repositories"
                             FontFamily="Segoe UI Symbol"
                             Padding="5,2"
-                            Margin="2"/>
+                            Margin="2"
+                            Style="{StaticResource GhostButton}" />
                 </StackPanel>
             </Grid>
 
             <!-- Show inactive repositories checkbox -->
             <StackPanel Orientation="Vertical" DockPanel.Dock="Bottom" Margin="4">
                 <CheckBox Margin="2" Content="Show inactive repositories in search results"
-                          IsChecked="{Binding ShowInactiveRepositoriesInSearchResult}"></CheckBox>
+                          IsChecked="{Binding ShowInactiveRepositoriesInSearchResult}" Style="{StaticResource ModernCheckBox}"></CheckBox>
                 <CheckBox Margin="2" Content="Show warnings for branches that do not exist"
-                          IsChecked="{Binding WarnOnMissingBranch}" />
+                          IsChecked="{Binding WarnOnMissingBranch}" Style="{StaticResource ModernCheckBox}" />
 
             </StackPanel>
 
@@ -55,7 +57,12 @@
                       ItemsSource="{Binding Repositories, Mode=TwoWay}"
                       SelectionMode="Extended"
                       AutoGeneratingColumn="RepositoriesDataGrid_AutoGeneratingColumn"
-                      Margin="4"/>
+                      Margin="4">
+                <DataGrid.Resources>
+                    <!-- Apply the ModernCheckBox style to CheckBox controls inside the DataGrid -->
+                    <Style TargetType="CheckBox" BasedOn="{StaticResource ModernCheckBox}" />
+                </DataGrid.Resources>
+            </DataGrid>
         </DockPanel>
     </Grid>
 </UserControl>

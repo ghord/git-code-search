@@ -17,7 +17,7 @@ public class MainViewModel : ViewModelBase
     {
         SearchController = new SearchController(UpdateCurrentRepository);
 
-        SearchCommand = new SelfCancelledCommand(SearchAsync, () => !string.IsNullOrEmpty(SearchController.SearchText));
+        SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
         SettingsCommand = new RelayCommand(SettingsAsync);
         FetchAllCommand = new RelayCommand(FetchAllAsync);
         SaveResultsCommand = new RelayCommand(SaveResultsAsync, () => SearchController.Any());
@@ -49,7 +49,11 @@ public class MainViewModel : ViewModelBase
     public SearchType SearchType
     {
         get => Settings.Current.SearchType;
-        set => SetField(ref Settings.Current.SearchType, value);
+        set
+        {
+            SetField(ref Settings.Current.SearchType, value);
+            RaisePropertyChanged(nameof(IsAuthorVisible));
+        }
     }
 
     public string Pattern
@@ -57,6 +61,8 @@ public class MainViewModel : ViewModelBase
         get => Settings.Current.Pattern;
         set => SetField(ref Settings.Current.Pattern, value);
     }
+
+    public bool IsAuthorVisible => SearchType == SearchType.CommitMessage;
 
     public Repository? CurrentRepository
     {
@@ -72,7 +78,6 @@ public class MainViewModel : ViewModelBase
 
     public SearchController SearchController { get; }
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
-
 
     public async Task UpdateBranchesAsync()
     {
@@ -114,12 +119,15 @@ public class MainViewModel : ViewModelBase
 
     private async Task SearchAsync(CancellationToken cancellationToken)
     {
-        var searchText = SearchController.SearchText;
-        if (!string.IsNullOrEmpty(searchText))
-        {
-            UpdateSearchHistory(searchText);
-            await SearchController.SearchAsync(cancellationToken);
-        }
+        UpdateSearchHistory();
+        await SearchController.SearchAsync(cancellationToken);
+    }
+
+    public bool CanSearch()
+    {
+        return SearchType == SearchType.CommitMessage
+            ? !string.IsNullOrEmpty(SearchController.SearchText) || !string.IsNullOrEmpty(SearchController.Author)
+            : !string.IsNullOrEmpty(SearchController.SearchText);
     }
 
     private async Task SettingsAsync()
@@ -156,10 +164,10 @@ public class MainViewModel : ViewModelBase
         }
     }
 
-    private void UpdateSearchHistory(string search)
+    private void UpdateSearchHistory()
     {
-        Settings.Current.SearchHistory.Add(search);
-        SearchHistory = new ObservableCollection<string>(Settings.Current.SearchHistory);
+        Settings.Current.SearchHistory.Add(SearchController.SearchText);
+        SearchHistory = [with(Settings.Current.SearchHistory)];
     }
 
     internal void CloseTab(SearchViewModel searchResultViewModel)

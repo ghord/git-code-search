@@ -28,13 +28,29 @@ internal static class SettingsManager
     {
         try
         {
-            using var stream = File.Create(SettingsFilePath);
-            JsonSerializer.Serialize(stream, Settings.Current);
-            stream.Close();
+            string tempFilePath = SettingsFilePath + ".tmp";
+
+            using (var stream = File.Create(tempFilePath))
+            {
+                JsonSerializer.Serialize(stream, Settings.Current);
+            }
+
+            SwapFiles(tempFilePath, SettingsFilePath);
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Error saving settings: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static void SwapFiles(string sourceFilePath, string destinationFilePath)
+    {
+        FileInfo fileInfo = new(sourceFilePath);
+
+        if (fileInfo.Exists && fileInfo.Length > 0)
+        {
+            File.Move(sourceFilePath, destinationFilePath, true);
+            File.Delete(sourceFilePath);
         }
     }
 }

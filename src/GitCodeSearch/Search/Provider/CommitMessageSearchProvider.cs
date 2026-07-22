@@ -14,8 +14,18 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
     public override IEnumerable<string> GetArguments()
     {
         yield return "log";
-        yield return Query.IsRegex ? "--perl-regexp" : "--fixed-strings";
-        yield return "--grep=" + Query.Expression;
+        
+        if (!string.IsNullOrEmpty(Query.Author))
+        {
+            yield return "--author=" + Query.Author;
+        }
+
+        if (!string.IsNullOrEmpty(Query.Expression))
+        {
+            yield return Query.IsRegex ? "--perl-regexp" : "--fixed-strings";
+            yield return "--grep=" + Query.Expression;
+        }
+
         yield return "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s";
         yield return "--date=iso";
 

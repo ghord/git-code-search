@@ -4,6 +4,13 @@
              xmlns:local="clr-namespace:GitCodeSearch"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <PopupAnimation x:Key="{x:Static SystemParameters.MenuPopupAnimationKey}">None</PopupAnimation>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles/ModernButton.xaml"/>
+                <ResourceDictionary Source="Styles/ModernCheckBox.xaml"/>
+                <ResourceDictionary Source="Styles/ModernTabControl.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <PopupAnimation x:Key="{x:Static SystemParameters.MenuPopupAnimationKey}">None</PopupAnimation>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -21,6 +21,16 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
         }
     } = string.Empty;
 
+    public string Author
+    {
+        get => field;
+        set
+        {
+            field = value;
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(Author)));
+        }
+    } = string.Empty;
+
     public int CurrentIndex 
     { 
         get => field;
@@ -53,7 +63,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
 
         if (Settings.Current.UseTabs)
         {
-            index = FindIndex(r => r.Search == SearchText);
+            index = FindIndex(r => r.Search == SearchText && r.Author == Author);
             if (index != -1)
             {
                 searchViewModel = ReuseSearchSearchViewModel(index);
@@ -100,7 +110,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
 
     private SearchViewModel AddSearchViewModel()
     {
-        var searchResults = new SearchViewModel(SearchText, OnRepositorySearch);
+        var searchResults = new SearchViewModel(SearchText, Author, OnRepositorySearch);
         Add(searchResults);
         return searchResults;
     }
@@ -108,7 +118,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
     private SearchViewModel ReuseSearchSearchViewModel(int index)
     {
         SearchViewModel searchResults = this[index];
-        searchResults.Initialize(SearchText);
+        searchResults.Initialize(SearchText, Author);
         return searchResults;
     }
 

@@ -105,6 +105,7 @@ namespace GitCodeSearch.Views
                 case ".resx":
                 case ".targets":
                 case ".wsdl":
+                case ".props":
                     return "xml";
 
                 case ".html":

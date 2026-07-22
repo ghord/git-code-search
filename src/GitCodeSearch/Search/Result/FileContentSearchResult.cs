@@ -34,6 +34,7 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
             ".cs" => FileType.Cs,
             ".csproj" => FileType.Csproj,
             ".xml" => FileType.Xml,
+            ".props" => FileType.Xml,
             ".json" => FileType.Json,
             ".yaml" => FileType.Yaml,
             ".js" => FileType.Js,

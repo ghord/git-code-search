@@ -28,7 +28,9 @@
         </StackPanel>
         
         <!-- Display search results in separate tabs -->
-        <CheckBox Margin="4" IsChecked="{Binding UseTabs}" Content="Display search results in separate tabs"/>
+        <CheckBox Margin="4" IsChecked="{Binding UseTabs}"
+                  Content="Display search results in separate tabs"
+                  Style="{StaticResource ModernCheckBox}" />
         
     </StackPanel>
 </UserControl>

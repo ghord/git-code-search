@@ -19,10 +19,10 @@ public class SearchViewModel : ViewModelBase
 {
     private static readonly PreviewView previewView_ = new();
 
-    public SearchViewModel(string searchText, Action<Repository?> onRepositorySearch)
+    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch)
     {
         OnRepositorySearch = onRepositorySearch;
-        Initialize(searchText);
+        Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
         OpenFileCommand = new RelayCommand<FileContentSearchResult>(OpenFile);
@@ -37,16 +37,23 @@ public class SearchViewModel : ViewModelBase
     }
 
     [MemberNotNull(nameof(SearchEngine))]
-    public void Initialize(string searchText)
+    public void Initialize(string searchText, string author)
     {
         Search = searchText;
+        Author = author;
         Results.Clear();
-        SearchEngine = new SearchEngine(Search, Results, OnRepositorySearch);
+        SearchEngine = new SearchEngine(Search, Author, Results, OnRepositorySearch);
     }
 
     private SearchEngine SearchEngine { get; set; }
 
     public string Search
+    {
+        get => field;
+        set => SetField(ref field, value);
+    } = string.Empty;
+
+    public string Author
     {
         get => field;
         set => SetField(ref field, value);

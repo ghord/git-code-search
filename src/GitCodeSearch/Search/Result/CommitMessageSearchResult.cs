@@ -20,5 +20,5 @@ public record CommitMessageSearchResult(string Message, string Hash, string Long
         }
     }
 
-    override public string ToString() => Hash + " " + Message;
+    override public string ToString() => $"{Hash};{Author};{DateTime:yyyy-MM-dd HH:mm:ss};{Message}";
 }
