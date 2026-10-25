@@ -100,7 +100,7 @@
                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
                         <TextBlock.InputBindings>
                             <MouseBinding Gesture="LeftDoubleClick"
-                                          Command="{Binding DataContext.ShowCommitCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                          Command="{Binding DataContext.ShowDiffCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                           CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                         </TextBlock.InputBindings>
                         <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
@@ -112,7 +112,11 @@
                         <Run Text="{Binding Message, Mode=OneWay}" />
                         <TextBlock.ContextMenu>
                             <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                                <MenuItem Header="View commit in remote repository" FontWeight="Bold"
+                                <MenuItem Header="Show changes" FontWeight="Bold"
+                                          Command="{Binding Tag.ShowDiffCommand}"
+                                          CommandParameter="{Binding DataContext}" />
+                                <Separator/>
+                                <MenuItem Header="View commit in remote repository"
                                           Command="{Binding Tag.ShowCommitCommand}"
                                           CommandParameter="{Binding DataContext}" />
                                 <MenuItem Header="View file at this commit in remote repository"

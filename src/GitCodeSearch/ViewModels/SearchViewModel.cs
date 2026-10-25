@@ -18,6 +18,7 @@ namespace GitCodeSearch.ViewModels;
 public class SearchViewModel : ViewModelBase
 {
     private static readonly PreviewView previewView_ = new();
+    private static readonly DiffPreviewView diffPreviewView_ = new();
 
     public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch)
     {
@@ -34,6 +35,7 @@ public class SearchViewModel : ViewModelBase
         SearchRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(SearchRepositoryAsync);
         ShowCommitCommand = new RelayCommand<CommitMessageSearchResult>(ShowCommitAsync);
         ActivateRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(ActivateRepositoryAsync);
+        ShowDiffCommand = new RelayCommand<CodeHistorySearchResult>(ShowDiffAsync);
         ViewHistoryFileInRemoteCommand = new RelayCommand<CodeHistorySearchResult>(ViewHistoryFileInRemoteAsync);
         CopyHistoryPathCommand = new RelayCommand<CodeHistorySearchResult>(CopyHistoryPath);
     }
@@ -83,6 +85,7 @@ public class SearchViewModel : ViewModelBase
     public ICommand SearchRepositoryCommand { get; }
     public ICommand ShowCommitCommand { get; }
     public ICommand ActivateRepositoryCommand { get; }
+    public ICommand ShowDiffCommand { get; }
     public ICommand ViewHistoryFileInRemoteCommand { get; }
     public ICommand CopyHistoryPathCommand { get; }
 
@@ -165,6 +168,13 @@ public class SearchViewModel : ViewModelBase
     {
         string url = await searchResult.GetCommitRemotePathAsync();
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
+    }
+
+    private async Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    {
+        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
+        diffPreviewView_.DataContext = new DiffPreviewViewModel(searchResult, original, modified);
+        DialogHelper.ShowWindow(diffPreviewView_, $"{searchResult.Hash} {searchResult.Path} - {searchResult.Message}", 1200, 700);
     }
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)

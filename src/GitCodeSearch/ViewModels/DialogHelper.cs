@@ -44,7 +44,7 @@ public static class DialogHelper
             };
         }
 
+        window.Title = title;
         window.Show();
-       
     }
 }

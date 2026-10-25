@@ -72,7 +72,7 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
 
         var commit = currentCommit_;
         searchResult = new CodeHistorySearchResult(commit.Message, commit.Hash, commit.LongHash, commit.ParentHash, commit.Author, commit.DateTime,
-            GetChangeType(parts[0]), parts[^1], Query);
+            GetChangeType(parts[0]), parts[^1], parts[1], Query);
 
         return true;
     }
