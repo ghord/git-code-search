@@ -81,6 +81,7 @@
             <ComboBox Margin="2" VerticalAlignment="Center" MinWidth="125" SelectedIndex="{Binding SearchType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SearchTypeConverter}}">
                 <ComboBoxItem>File content</ComboBoxItem>
                 <ComboBoxItem>Commit messages</ComboBoxItem>
+                <ComboBoxItem ToolTip="Commits which added or removed the searched text">Code history</ComboBoxItem>
             </ComboBox>
 
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">

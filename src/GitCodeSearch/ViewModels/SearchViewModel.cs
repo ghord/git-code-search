@@ -34,6 +34,8 @@ public class SearchViewModel : ViewModelBase
         SearchRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(SearchRepositoryAsync);
         ShowCommitCommand = new RelayCommand<CommitMessageSearchResult>(ShowCommitAsync);
         ActivateRepositoryCommand = new RelayCommand<InactiveRepositorySearchResult>(ActivateRepositoryAsync);
+        ViewHistoryFileInRemoteCommand = new RelayCommand<CodeHistorySearchResult>(ViewHistoryFileInRemoteAsync);
+        CopyHistoryPathCommand = new RelayCommand<CodeHistorySearchResult>(CopyHistoryPath);
     }
 
     [MemberNotNull(nameof(SearchEngine))]
@@ -81,6 +83,8 @@ public class SearchViewModel : ViewModelBase
     public ICommand SearchRepositoryCommand { get; }
     public ICommand ShowCommitCommand { get; }
     public ICommand ActivateRepositoryCommand { get; }
+    public ICommand ViewHistoryFileInRemoteCommand { get; }
+    public ICommand CopyHistoryPathCommand { get; }
 
     public Action<Repository?> OnRepositorySearch { get; internal set; }
 
@@ -161,6 +165,24 @@ public class SearchViewModel : ViewModelBase
     {
         string url = await searchResult.GetCommitRemotePathAsync();
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
+    }
+
+    private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
+    {
+        string url = await searchResult.GetFileRemotePathAsync();
+        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+    }
+
+    private void CopyHistoryPath(CodeHistorySearchResult searchResult)
+    {
+        try
+        {
+            Clipboard.SetText(new Uri(searchResult.FullPath).LocalPath);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+        }
     }
 
     private async Task SearchRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)

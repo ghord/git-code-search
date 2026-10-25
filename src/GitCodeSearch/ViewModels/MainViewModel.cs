@@ -62,7 +62,7 @@ public class MainViewModel : ViewModelBase
         set => SetField(ref Settings.Current.Pattern, value);
     }
 
-    public bool IsAuthorVisible => SearchType == SearchType.CommitMessage;
+    public bool IsAuthorVisible => SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
 
     public Repository? CurrentRepository
     {

@@ -10,6 +10,8 @@ public class SearchTemplateSelector : DataTemplateSelector
 
     public DataTemplate? CommitMessageTemplate { get; set; }
 
+    public DataTemplate? CodeHistoryTemplate { get; set; }
+
     public DataTemplate? InactiveRepositoryTemplate { get; set; }
 
     public DataTemplate? MissingBranchRepositoryTemplate { get; set; }
@@ -21,6 +23,7 @@ public class SearchTemplateSelector : DataTemplateSelector
         return item switch
         {
             FileContentSearchResult => FileContentTemplate,
+            CodeHistorySearchResult => CodeHistoryTemplate,
             CommitMessageSearchResult => CommitMessageTemplate,
             InactiveRepositorySearchResult => InactiveRepositoryTemplate,
             MissingBranchRepositorySearchResult => MissingBranchRepositoryTemplate,

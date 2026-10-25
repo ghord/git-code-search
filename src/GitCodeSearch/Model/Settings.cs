@@ -8,7 +8,8 @@ namespace GitCodeSearch.Model;
 public enum SearchType
 {
     FileContent = 0,
-    CommitMessage = 1
+    CommitMessage = 1,
+    CodeHistory = 2
 }
 
 public class Settings
