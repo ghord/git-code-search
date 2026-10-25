@@ -104,6 +104,7 @@ namespace GitCodeSearch.Search
             {
                 SearchType.FileContent => new FileContentSearchProvider(CreateSearchQuery<FileContentSearchQuery>(repository)),
                 SearchType.CommitMessage => new CommitMessageSearchProvider(CreateSearchQuery<CommitMessageSearchQuery>(repository)),
+                SearchType.CodeHistory => new CodeHistorySearchProvider(CreateSearchQuery<CodeHistorySearchQuery>(repository)),
                 _ => throw new InvalidOperationException("Invalid search type"),
             };
         }
@@ -114,6 +115,7 @@ namespace GitCodeSearch.Search
             {
                 SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
                 SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Branch, repository, IsCaseSensitive, IsRegex),
+                SearchType.CodeHistory => (T)(SearchQuery)new CodeHistorySearchQuery(Search, Author, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
                 _ => throw new InvalidOperationException("Invalid search type"),
             };
         }

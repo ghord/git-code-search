@@ -94,6 +94,43 @@
                 </DataTemplate>
             </views:SearchTemplateSelector.CommitMessageTemplate>
 
+            <views:SearchTemplateSelector.CodeHistoryTemplate>
+                <DataTemplate>
+                    <TextBlock TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
+                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}">
+                        <TextBlock.InputBindings>
+                            <MouseBinding Gesture="LeftDoubleClick"
+                                          Command="{Binding DataContext.ShowCommitCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                          CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
+                        </TextBlock.InputBindings>
+                        <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
+                        <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
+                        <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="Gray" />
+                        <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray" />
+                        <Run Text="{Binding ChangeTypeSymbol, Mode=OneWay}" FontWeight="Bold" />
+                        <Run Text="{Binding Path, Mode=OneWay}" FontWeight="Bold" />
+                        <Run Text="{Binding Message, Mode=OneWay}" />
+                        <TextBlock.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="View commit in remote repository" FontWeight="Bold"
+                                          Command="{Binding Tag.ShowCommitCommand}"
+                                          CommandParameter="{Binding DataContext}" />
+                                <MenuItem Header="View file at this commit in remote repository"
+                                          Command="{Binding Tag.ViewHistoryFileInRemoteCommand}"
+                                          CommandParameter="{Binding DataContext}" />
+                                <Separator/>
+                                <MenuItem Header="Copy hash"
+                                          Command="{Binding Tag.CopyHashCommand}"
+                                          CommandParameter="{Binding DataContext}" />
+                                <MenuItem Header="Copy path"
+                                          Command="{Binding Tag.CopyHistoryPathCommand}"
+                                          CommandParameter="{Binding DataContext}" />
+                            </ContextMenu>
+                        </TextBlock.ContextMenu>
+                    </TextBlock>
+                </DataTemplate>
+            </views:SearchTemplateSelector.CodeHistoryTemplate>
+
             <views:SearchTemplateSelector.InactiveRepositoryTemplate>
                 <DataTemplate>
                     <TextBlock Foreground="DarkGray" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
