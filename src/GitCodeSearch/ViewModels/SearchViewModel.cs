@@ -172,6 +172,15 @@ public class SearchViewModel : ViewModelBase
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
     {
         searchResult.Repository.Active = true;
+
+        foreach (var repository in Settings.Current.Repositories)
+        {
+            if (string.Equals(repository.Path, searchResult.Repository.Path, StringComparison.OrdinalIgnoreCase))
+                repository.Active = true;
+        }
+
+        SettingsManager.SaveSettings();
+
         await SearchRepositoryAsync(searchResult, cancellationToken);
     }
 }

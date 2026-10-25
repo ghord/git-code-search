@@ -38,6 +38,9 @@ public class Repository(string path, bool active)
     {
         await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"]))
         {
+            if (line.Contains(" -> "))
+                continue;
+
             yield return line.Trim();
         }
     }

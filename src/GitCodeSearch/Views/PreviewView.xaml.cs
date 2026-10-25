@@ -58,7 +58,7 @@ namespace GitCodeSearch.Views
             string content = HttpUtility.JavaScriptStringEncode(viewModel.Content);
 
             return $@"loadContentToEditor('{language}', {searchResult.Line}, {searchResult.Column}, 
-                                           {searchResult.Expression.Length}, '{Settings.Current.PreviewTheme}', '{content}')";
+                                           {searchResult.Length}, '{Settings.Current.PreviewTheme}', '{content}')";
         }
 
         private static string DetectLanguageFromFileName(string fullPath)

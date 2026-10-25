@@ -1,11 +1,12 @@
 ﻿using GitCodeSearch.Utilities;
+using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using GitCodeSearch.Model;
 
 namespace GitCodeSearch.Search.Result;
 
-public record FileContentSearchResult(string Text, string Path, int Line, int Column, FileContentSearchQuery Query) : ISearchResult
+public record FileContentSearchResult(string Text, string Path, int Line, int Column, int Length, FileContentSearchQuery Query) : ISearchResult
 {
     public string Expression => Query.Expression;
     public string ShortPath { get; } = System.IO.Path.GetFileName(Path);
@@ -14,13 +15,19 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
 
     public async Task<string> GetFileRemotePathAsync()
     {
-        string repositoryUrl = await Query.GetRemoteUrlAsync();
-        return $@"{repositoryUrl}/blob/{Query.Branch.Name}/{Path}";
+        Branch remoteBranch = await Query.ResolveRemoteBranchAsync();
+        string repositoryUrl = await Query.GetRemoteUrlAsync(remoteBranch);
+        return $@"{repositoryUrl}/blob/{remoteBranch.Name}/{Path}";
     }
 
     public async Task<string> GetFileContentAsync(CancellationToken token)
     {
-        string branch = string.IsNullOrEmpty(Query.Branch) || Query.Branch == "(local)" ? "HEAD" : Query.Branch;
+        if (Query.Branch == Branch.Empty && File.Exists(FullPath))
+        {
+            return await File.ReadAllTextAsync(FullPath, token);
+        }
+
+        string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch;
         return await GitProcess.RunAsync(Query.Repository, ["show", $"{branch}:{Path}"], token);
     }
 

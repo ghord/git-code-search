@@ -50,8 +50,8 @@
                                           Command="{Binding Tag.OpenSolutionCommand}"
                                           CommandParameter="{Binding DataContext}">
                                     <MenuItem.Icon>
-                                        <Path Data="M1,4.5 L10,0 L15,3.5 L10,7 L15,10.5 L10,14 L1,9.5 Z M10,3.8 L3.5,7 L10,10.2 Z M11.5,4.8 L13.5,3.5 L11.5,2.2 Z M11.5,11.2 L13.5,12.5 L11.5,13.8 Z" 
-                                          Fill="#FF5C2D91" 
+                                        <Path Data="M97.2,0L48.9,46.1L20.2,24.2L0,40.3L0,88.1L20.2,104.2L48.9,81.9L97.2,128L128,115.5L128,12.5L97.2,0ZM20.2,76.5L9.5,64L20.2,51.5L35.1,64L20.2,76.5ZM108.9,95.3L61.7,64L108.9,32.7V95.3Z"
+                                              Fill="#FF5C2D91" 
                                           Stretch="Uniform" 
                                           Width="16" 
                                           Height="16" />

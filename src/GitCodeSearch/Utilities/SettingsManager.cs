@@ -12,6 +12,12 @@ internal static class SettingsManager
 
     public static void LoadSettings()
     {
+        if (!File.Exists(SettingsFilePath))
+        {
+            Settings.Current = new Settings();
+            return;
+        }
+
         try
         {
             using var stream = File.OpenRead(SettingsFilePath);
