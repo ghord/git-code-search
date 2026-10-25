@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+    <link rel="stylesheet" data-name="vs/editor/editor.main" href="./min/vs/editor/editor.main.css" />
+    <style>
+        html, body, #container {
+            height: 100%;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+    <script src="./min/vs/loader.js"></script>
+    <script>
+        require.config({ paths: { 'vs': './min/vs' } });
+    </script>
+    <script src="./min/vs/editor/editor.main.js"></script>
+    <!-- Themes -->
+    <script src="./min/vs/themes/Monokai.js"></script>
+    <script src="./min/vs/themes/GitHub Dark.js"></script>
+    <script src="./min/vs/themes/GitHub Light.js"></script>
+    <script src="./min/vs/themes/Clouds.js"></script>
+    <script src="./min/vs/themes/Clouds Midnight.js"></script>
+    <script src="./min/vs/themes/Xcode_default.js"></script>
+    <script src="./min/vs/themes/Pastels on Dark.js"></script>
+
+    <script>
+        var diffEditor = monaco.editor.createDiffEditor(document.getElementById('container'), {
+            automaticLayout: true,
+            readOnly: true,
+            originalEditable: false,
+            renderSideBySide: true,
+            fontSize: 12
+        });
+
+        monaco.editor.defineTheme('monokai', Monokai);
+        monaco.editor.defineTheme('github-dark', GitHubDark);
+        monaco.editor.defineTheme('github-light', GitHubLight);
+        monaco.editor.defineTheme('clouds', Clouds);
+        monaco.editor.defineTheme('clouds-midnight', CloudsMidnight);
+        monaco.editor.defineTheme('xcode-default', XcodeDefault);
+        monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
+
+        function loadDiffToEditor(language, theme, original, modified, search, isRegex, isCaseSensitive) {
+            monaco.editor.setTheme(theme);
+
+            var subscription = diffEditor.onDidUpdateDiff(function () {
+                subscription.dispose();
+                revealSearchInChanges(search, isRegex, isCaseSensitive);
+            });
+
+            var previousModel = diffEditor.getModel();
+            diffEditor.setModel({
+                original: monaco.editor.createModel(original, language),
+                modified: monaco.editor.createModel(modified, language)
+            });
+
+            if (previousModel) {
+                previousModel.original.dispose();
+                previousModel.modified.dispose();
+            }
+        }
+
+        function findInLines(editor, startLine, endLine, search, isRegex, isCaseSensitive) {
+            if (endLine < startLine || endLine === 0)
+                return null;
+
+            var model = editor.getModel();
+            var range = new monaco.Range(startLine, 1, endLine, model.getLineMaxColumn(endLine));
+
+            try {
+                var matches = model.findMatches(search, range, isRegex, isCaseSensitive, null, false, 1);
+                return matches.length > 0 ? matches[0].range : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function reveal(editor, range) {
+            editor.revealRangeInCenter(range);
+            editor.setSelection(range);
+        }
+
+        function revealSearchInChanges(search, isRegex, isCaseSensitive) {
+            var changes = diffEditor.getLineChanges() || [];
+            var modifiedEditor = diffEditor.getModifiedEditor();
+            var originalEditor = diffEditor.getOriginalEditor();
+
+            for (var i = 0; i < changes.length; i++) {
+                var change = changes[i];
+
+                var range = findInLines(modifiedEditor, change.modifiedStartLineNumber, change.modifiedEndLineNumber, search, isRegex, isCaseSensitive);
+                if (range) {
+                    reveal(modifiedEditor, range);
+                    return;
+                }
+
+                range = findInLines(originalEditor, change.originalStartLineNumber, change.originalEndLineNumber, search, isRegex, isCaseSensitive);
+                if (range) {
+                    reveal(originalEditor, range);
+                    return;
+                }
+            }
+
+            if (changes.length > 0) {
+                modifiedEditor.revealLineInCenter(Math.max(changes[0].modifiedStartLineNumber, 1));
+            }
+        }
+    </script>
+</body>
+</html>

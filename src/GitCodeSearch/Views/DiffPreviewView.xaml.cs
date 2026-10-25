@@ -1,0 +1,70 @@
+using GitCodeSearch.Model;
+using GitCodeSearch.ViewModels;
+using Microsoft.Web.WebView2.Core;
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Web;
+using System.Windows;
+using System.Windows.Controls;
+
+#pragma warning disable CA1416 // Validate platform compatibility
+
+namespace GitCodeSearch.Views
+{
+    public partial class DiffPreviewView : UserControl
+    {
+        /// <summary>
+        /// Monaco computes the diff in a web worker, which cannot be loaded from a file:// URL
+        /// (Monaco would then fall back to computing large diffs on the page thread).
+        /// </summary>
+        private const string MonacoHostName = "monaco.gitcodesearch.example";
+
+        public DiffPreviewView()
+        {
+            InitializeComponent();
+            InitializeAsync();
+        }
+
+        private async void InitializeAsync()
+        {
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
+            await WebView.EnsureCoreWebView2Async(environment);
+
+            WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(MonacoHostName,
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Monaco"), CoreWebView2HostResourceAccessKind.Allow);
+
+            WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor();
+            WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
+        }
+
+        private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            await LoadDiffToEditor();
+        }
+
+        private async Task LoadDiffToEditor()
+        {
+            if (WebView.CoreWebView2 != null && DataContext is DiffPreviewViewModel viewModel)
+            {
+                await WebView.ExecuteScriptAsync(CreateJavascriptToLoadDiff(viewModel));
+            }
+        }
+
+        private static string CreateJavascriptToLoadDiff(DiffPreviewViewModel viewModel)
+        {
+            var searchResult = viewModel.SearchResult;
+            var query = searchResult.HistoryQuery;
+
+            string language = PreviewView.DetectLanguageFromFileName(searchResult.Path);
+
+            return $"loadDiffToEditor('{language}', '{Encode(Settings.Current.PreviewTheme)}', " +
+                   $"'{Encode(viewModel.Original)}', '{Encode(viewModel.Modified)}', " +
+                   $"'{Encode(query.Expression)}', {Bool(query.IsRegex)}, {Bool(query.IsCaseSensitive)})";
+        }
+
+        private static string Encode(string text) => HttpUtility.JavaScriptStringEncode(text);
+
+        private static string Bool(bool value) => value ? "true" : "false";
+    }
+}

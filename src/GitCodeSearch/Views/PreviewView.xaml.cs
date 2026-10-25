@@ -61,7 +61,7 @@ namespace GitCodeSearch.Views
                                            {searchResult.Length}, '{Settings.Current.PreviewTheme}', '{content}')";
         }
 
-        private static string DetectLanguageFromFileName(string fullPath)
+        internal static string DetectLanguageFromFileName(string fullPath)
         {
             var extension = Path.GetExtension(fullPath);
             switch (extension)

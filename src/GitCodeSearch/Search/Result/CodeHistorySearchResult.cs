@@ -1,4 +1,6 @@
+using GitCodeSearch.Utilities;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.Search.Result;
@@ -13,7 +15,7 @@ public enum FileChangeType
 }
 
 public record CodeHistorySearchResult(string Message, string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime,
-        FileChangeType ChangeType, string Path, CodeHistorySearchQuery HistoryQuery)
+        FileChangeType ChangeType, string Path, string OldPath, CodeHistorySearchQuery HistoryQuery)
     : CommitMessageSearchResult(Message, Hash, LongHash, Author, DateTime, HistoryQuery)
 {
     public string ChangeTypeSymbol => ChangeType switch
@@ -37,6 +39,22 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
         string blob = repositoryUrl.Contains("/gitlab/") ? "-/blob" : "blob";
 
         return $"{repositoryUrl}/{blob}/{revision}/{Path}";
+    }
+
+    /// <summary>
+    /// Returns the file before the commit (from the first parent) and after it; a missing side is returned as empty text.
+    /// </summary>
+    public async Task<(string Original, string Modified)> GetFileChangeAsync(CancellationToken cancellationToken)
+    {
+        var originalTask = ChangeType == FileChangeType.Added || string.IsNullOrEmpty(ParentHash)
+            ? Task.FromResult(string.Empty)
+            : GitProcess.RunAsync(Query.Repository, ["show", $"{ParentHash}:{OldPath}"], cancellationToken);
+
+        var modifiedTask = ChangeType == FileChangeType.Deleted
+            ? Task.FromResult(string.Empty)
+            : GitProcess.RunAsync(Query.Repository, ["show", $"{LongHash}:{Path}"], cancellationToken);
+
+        return (await originalTask, await modifiedTask);
     }
 
     public override string ToString() => $"{Hash};{Author};{DateTime:yyyy-MM-dd HH:mm:ss};{ChangeTypeSymbol};{Path};{Message}";
