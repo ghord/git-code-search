@@ -1,5 +1,4 @@
 ﻿using GitCodeSearch.Converters;
-using System.Linq;
 using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Model;
@@ -14,25 +13,19 @@ public class Branch(string branch)
     public string Name { get; } = GetBranch(branch);
     public string Remote { get; } = GetRemote(branch);
 
-    public override string ToString()
-    {
-        if (string.IsNullOrEmpty(Remote))
-        {
-            if (string.IsNullOrEmpty(Name))
-            {
-                return "(local)";
-            }
-
-            return Name;
-        }
-
-        return $"{Remote}/{Name}";
-    }
+    public override string ToString() => string.IsNullOrEmpty(branch) ? "(local)" : branch;
 
     public static implicit operator string(Branch branch) => branch.ToString();
 
-    private static string GetRemote(string branch) => branch.Split("/").First();
-    private static string GetBranch(string branch) => string.Join('/', branch.Split('/').Skip(1));
+    private static string GetRemote(string branch)
+    {
+        int separator = branch.IndexOf('/');
+        return separator > 0 ? branch[..separator] : string.Empty;
+    }
 
-
+    private static string GetBranch(string branch)
+    {
+        int separator = branch.IndexOf('/');
+        return separator > 0 ? branch[(separator + 1)..] : branch;
+    }
 }

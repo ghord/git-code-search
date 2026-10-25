@@ -2,12 +2,17 @@
 using GitCodeSearch.Search.Result;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace GitCodeSearch.Search.Provider;
 
 public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractSearchProvider(Query)
 {
+    private readonly Regex? matchRegex_ = CreateMatchRegex(Query);
+
     public override Repository Repository => Query.Repository;
 
     public override IEnumerable<string> GetArguments()
@@ -23,6 +28,7 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
             yield return "--ignore-case";
         }
 
+        yield return "-e";
         yield return Query.Expression;
 
         if (Query.Branch != Branch.Empty)
@@ -58,13 +64,59 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         if (!int.TryParse(parts[offset + 1], out int line))
             return false;
 
-        if (!int.TryParse(parts[offset + 2], out int column))
+        if (!int.TryParse(parts[offset + 2], out int byteColumn))
             return false;
 
-        string trimmedLine = parts[offset + 3].Substring(0, Math.Min(parts[offset + 3].Length, MaxLineLength)).TrimStart();
-        searchResult = new FileContentSearchResult(trimmedLine, path, line, column, Query);
+        string lineText = parts[offset + 3];
+        int column = GetCharColumn(lineText, byteColumn);
+        int length = GetMatchLength(lineText, column);
+
+        string trimmedLine = lineText.Substring(0, Math.Min(lineText.Length, MaxLineLength)).TrimStart();
+        searchResult = new FileContentSearchResult(trimmedLine, path, line, column, length, Query);
 
         return true;
     }
-}
 
+    /// <summary>
+    /// git grep reports a 1-based byte offset, the editor expects a 1-based UTF-16 column.
+    /// </summary>
+    private static int GetCharColumn(string lineText, int byteColumn)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(lineText);
+        int byteCount = Math.Clamp(byteColumn - 1, 0, bytes.Length);
+        return Encoding.UTF8.GetCharCount(bytes, 0, byteCount) + 1;
+    }
+
+    private int GetMatchLength(string lineText, int column)
+    {
+        if (matchRegex_ == null)
+            return Query.Expression.Length;
+
+        try
+        {
+            var match = matchRegex_.Match(lineText, Math.Min(column - 1, lineText.Length));
+            return match.Success && match.Index == column - 1 ? match.Length : Query.Expression.Length;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return Query.Expression.Length;
+        }
+    }
+
+    private static Regex? CreateMatchRegex(FileContentSearchQuery query)
+    {
+        if (!query.IsRegex)
+            return null;
+
+        try
+        {
+            var options = query.IsCaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase;
+            return new Regex(query.Expression, options, TimeSpan.FromMilliseconds(100));
+        }
+        catch (ArgumentException ex)
+        {
+            Debug.WriteLine($"CreateMatchRegex: {ex.Message}");
+            return null;
+        }
+    }
+}
