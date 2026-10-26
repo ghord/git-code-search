@@ -38,6 +38,7 @@ public class SettingsViewModel : ViewModelBase
     public RepositoriesViewModel Repositories { get; set; } = new RepositoriesViewModel(Settings.Current.Repositories);
     public bool ShowInactiveRepositoriesInSearchResult { get; set; } = Settings.Current.ShowInactiveRepositoriesInSearchResult;
     public bool WarnOnMissingBranch { get; set; } = Settings.Current.WarnOnMissingBranch;
+    public int AutoFetchInterval { get; set; } = Settings.Current.AutoFetchInterval;
     public ICommand AddRepositoriesCommand { get; }
     public ICommand RemoveRepositoriesCommand { get; }
     public ICommand ActivateAllRepositoriesCommand { get; }
@@ -58,7 +59,8 @@ public class SettingsViewModel : ViewModelBase
         Settings.Current.Repositories = Repositories;
         Settings.Current.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
         Settings.Current.WarnOnMissingBranch = WarnOnMissingBranch;
-        
+        Settings.Current.AutoFetchInterval = Math.Max(0, AutoFetchInterval);
+
         Settings.Current.PreviewTheme = PreviewTheme;
         Settings.Current.UseTabs = UseTabs;
         Settings.Current.GroupResults = GroupResults;

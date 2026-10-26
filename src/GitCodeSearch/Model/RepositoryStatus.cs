@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace GitCodeSearch.Model;
+
+public record RepositoryStatus(string Branch, string? Upstream, int Ahead, int Behind, int Changes, int Untracked, DateTime? LastFetch)
+{
+    public bool HasChanges => Changes > 0 || Untracked > 0;
+
+    public string Badge => string.Join(" ", new[]
+    {
+        Behind > 0 ? $"↓{Behind}" : null,
+        Ahead > 0 ? $"↑{Ahead}" : null,
+        HasChanges ? $"●{Changes + Untracked}" : null
+    }.OfType<string>());
+
+    public string Description
+    {
+        get
+        {
+            List<string> lines = [Upstream == null ? $"Branch: {Branch} (no upstream)" : $"Branch: {Branch} → {Upstream}"];
+
+            if (Upstream != null)
+                lines.Add(Behind == 0 && Ahead == 0 ? "Up to date with upstream" : $"{Behind} commit(s) to pull, {Ahead} to push");
+
+            lines.Add(HasChanges ? $"{Changes} changed file(s), {Untracked} untracked" : "No uncommitted changes");
+            lines.Add(LastFetch == null ? "Never fetched" : $"Last fetch: {LastFetch:g}");
+
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    /// <summary>
+    /// Parses the output of <c>git status --porcelain=v2 --branch</c>.
+    /// </summary>
+    public static RepositoryStatus? Parse(IEnumerable<string> lines, DateTime? lastFetch)
+    {
+        string? branch = null;
+        string? upstream = null;
+        int ahead = 0, behind = 0, changes = 0, untracked = 0;
+
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("# branch.head "))
+            {
+                branch = line["# branch.head ".Length..];
+            }
+            else if (line.StartsWith("# branch.upstream "))
+            {
+                upstream = line["# branch.upstream ".Length..];
+            }
+            else if (line.StartsWith("# branch.ab "))
+            {
+                var parts = line["# branch.ab ".Length..].Split(' ');
+                if (parts.Length == 2)
+                {
+                    int.TryParse(parts[0].TrimStart('+'), out ahead);
+                    int.TryParse(parts[1].TrimStart('-'), out behind);
+                }
+            }
+            else if (line.StartsWith("1 ") || line.StartsWith("2 ") || line.StartsWith("u "))
+            {
+                changes++;
+            }
+            else if (line.StartsWith("? "))
+            {
+                untracked++;
+            }
+        }
+
+        return branch == null ? null : new RepositoryStatus(branch, upstream, ahead, behind, changes, untracked, lastFetch);
+    }
+}

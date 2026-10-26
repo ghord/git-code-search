@@ -24,8 +24,8 @@ public class FileGroupDescription : GroupDescription
 {
     public override object GroupNameFromItem(object item, int level, CultureInfo culture) => item switch
     {
-        FileContentSearchResult result => result.ShortPath,
-        CodeHistorySearchResult result => result.ShortPath,
+        FileContentSearchResult result => result.Path,
+        CodeHistorySearchResult result => result.Path,
         _ => string.Empty
     };
 }

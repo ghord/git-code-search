@@ -161,6 +161,78 @@
 
         <!-- Status bar -->
         <StatusBar Grid.Row="3" Background="{StaticResource {x:Static SystemColors.ControlBrushKey}}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+            <!-- Repository status, docked first so it stays on the right -->
+            <StatusBarItem DockPanel.Dock="Right" Margin="5,0"
+                           Visibility="{Binding RepositoryStatus.HasStatus, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid>
+                    <ToggleButton x:Name="RepositoryStatusToggle" Cursor="Hand"
+                                  ToolTip="{Binding RepositoryStatus.AutoFetchDescription}">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <ContentPresenter />
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                        <TextBlock Text="{Binding RepositoryStatus.Summary}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="Gray" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RepositoryStatus.NeedsAttention}" Value="True">
+                                            <Setter Property="Foreground" Value="DarkOrange" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </ToggleButton>
+                    <Popup IsOpen="{Binding IsChecked, ElementName=RepositoryStatusToggle}" StaysOpen="False"
+                           PlacementTarget="{Binding ElementName=RepositoryStatusToggle}" Placement="Top">
+                        <Border Background="White" BorderBrush="Silver" BorderThickness="1" Padding="6">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,4">
+                                    <TextBlock Text="Repository status" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RepositoryStatus.AutoFetchDescription}" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Fetch all"
+                                            Command="{Binding FetchAllCommand}" Style="{StaticResource GhostButton}" />
+                                    <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Refresh"
+                                            Command="{Binding RepositoryStatus.RefreshCommand}" Style="{StaticResource GhostButton}" />
+                                </DockPanel>
+                                <ListView ItemsSource="{Binding RepositoryStatus.Repositories}" MaxHeight="400">
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="Repository" Width="180">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Path}" FontWeight="Bold" />
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                            <GridViewColumn Header="Branch" Width="150" DisplayMemberBinding="{Binding Status.Branch}" />
+                                            <GridViewColumn Header="Upstream" Width="150" DisplayMemberBinding="{Binding Status.Upstream}" />
+                                            <GridViewColumn Header="To pull" Width="55" DisplayMemberBinding="{Binding Status.Behind, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="To push" Width="55" DisplayMemberBinding="{Binding Status.Ahead, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Changed" Width="60" DisplayMemberBinding="{Binding Status.Changes, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Untracked" Width="65" DisplayMemberBinding="{Binding Status.Untracked, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Last fetch" Width="120" DisplayMemberBinding="{Binding Status.LastFetch, StringFormat=g}" />
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </DockPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </StatusBarItem>
+            <StatusBarItem Margin="5,2" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock>
+                    <Run Text="Auto fetch (" />
+                    <Hyperlink Command="{Binding RepositoryStatus.CancelAutoFetchCommand}">
+                        <Run Text="Cancel" />
+                    </Hyperlink>
+                    <Run Text=")" />
+                    <Run Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" />
+                    <Run Text=" ..." />
+                </TextBlock>
+            </StatusBarItem>
             <StatusBarItem Margin="5,2" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock>
                     <Run Text="Searching (" />

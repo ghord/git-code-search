@@ -46,6 +46,12 @@
                           IsChecked="{Binding ShowInactiveRepositoriesInSearchResult}" Style="{StaticResource ModernCheckBox}"></CheckBox>
                 <CheckBox Margin="2" Content="Show warnings for branches that do not exist"
                           IsChecked="{Binding WarnOnMissingBranch}" Style="{StaticResource ModernCheckBox}" />
+                <StackPanel Orientation="Horizontal" Margin="2,4,2,2">
+                    <TextBlock Text="Fetch all repositories automatically every" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding AutoFetchInterval, UpdateSourceTrigger=PropertyChanged}" Width="40" Margin="4,0"
+                             HorizontalContentAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Text="minutes (0 = disabled)" VerticalAlignment="Center" />
+                </StackPanel>
 
             </StackPanel>
 

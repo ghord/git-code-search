@@ -50,6 +50,11 @@ public class Settings
 
     public bool GroupResults { get; set; }
 
+    /// <summary>
+    /// Interval of the automatic fetch of all repositories in minutes, 0 disables it.
+    /// </summary>
+    public int AutoFetchInterval { get; set; }
+
     public List<Branch> FavouriteBranches { get; set; } = [];
 
     public static Settings Current { get; set; } = new Settings();

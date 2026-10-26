@@ -24,8 +24,10 @@ public class MainViewModel : ViewModelBase
         CloseTabCommand = new RelayCommand<SearchViewModel>(CloseTab);
         CloseOtherTabsCommand = new RelayCommand<SearchViewModel>(CloseOtherTabs, (s) => SearchController.Count > 1);
         CloseAllTabsCommand = new RelayCommand(CloseAllTabs);
+        RepositoryStatus = new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
 
         _ = UpdateBranchesAsync();
+        _ = RepositoryStatus.StartAsync();
     }
 
     public bool IsCaseSensitive
@@ -77,6 +79,7 @@ public class MainViewModel : ViewModelBase
     } = new(Settings.Current.SearchHistory);
 
     public SearchController SearchController { get; }
+    public RepositoryStatusViewModel RepositoryStatus { get; }
     public ObservableCollection<Branch> Branches { get; } = [Branch.Empty];
 
     public async Task UpdateBranchesAsync()
@@ -111,7 +114,7 @@ public class MainViewModel : ViewModelBase
 
     public RelayCommand SearchCommand { get; }
     public ICommand SettingsCommand { get; }
-    public ICommand FetchAllCommand { get; }
+    public RelayCommand FetchAllCommand { get; }
     public ICommand SaveResultsCommand { get; }
     public ICommand CloseTabCommand { get; }
     public ICommand CloseOtherTabsCommand { get; }
@@ -141,12 +144,16 @@ public class MainViewModel : ViewModelBase
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
+            RepositoryStatus.UpdateAutoFetch();
+            await RepositoryStatus.RefreshAsync();
         }
     }
 
     private async Task FetchAllAsync(CancellationToken cancellationToken)
     {
+        RepositoryStatus.CancelAutoFetch();
         await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken);
+        await RepositoryStatus.RefreshAsync();
     }
 
     private async Task SaveResultsAsync()
