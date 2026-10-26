@@ -36,9 +36,13 @@ namespace GitCodeSearch.Views
             collapsedGroups_.AddOrUpdate(group, new StrongBox<bool>(!expander.IsExpanded));
         }
 
-        private void DataGrid_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
+        /// <summary>
+        /// The focused header spans the widest line, so bringing it into view would scroll horizontally.
+        /// </summary>
+        private void GroupExpander_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
         {
-            e.Handled = true;
+            //if (e.TargetObject is not ListBoxItem)
+                e.Handled = true;
         }
     }
 }

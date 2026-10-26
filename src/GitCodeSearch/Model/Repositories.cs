@@ -46,7 +46,7 @@ public class Repositories : List<Repository>
         }
     }
 
-    public async Task FetchAllAsync(Action<Repository?> action, CancellationToken cancellationToken)
+    public async Task FetchAllAsync(Action<Repository?> action, CancellationToken cancellationToken, bool interactive = true)
     {
         action(null);
 
@@ -57,7 +57,7 @@ public class Repositories : List<Repository>
             if (!repository.IsActiveRepository())
                 continue;
 
-            await repository.FetchAsync(cancellationToken);
+            await repository.FetchAsync(cancellationToken, interactive);
 
             if (cancellationToken.IsCancellationRequested)
                 break;

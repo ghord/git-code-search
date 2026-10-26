@@ -11,6 +11,7 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <converters:FileTypeToColorConverter x:Key="FileTypeToColorConverter" />
+        <converters:FileNameConverter x:Key="FileNameConverter" />
 
         <!-- Context menus -->
 
@@ -243,11 +244,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="GroupItem">
                         <Expander IsExpanded="True" Loaded="GroupExpander_Loaded"
-                                  Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled">
+                                  Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled"
+                                  RequestBringIntoView="GroupExpander_RequestBringIntoView">
                             <Expander.Header>
                                 <TextBlock ToolTip="{Binding Name.Path}">
                                     <Run Text="{Binding Name.Name, Mode=OneWay}" FontWeight="Bold" />
                                     <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
+                                    <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="DarkOrange"
+                                         ToolTip="{Binding Name.Status.Description}" />
                                 </TextBlock>
                             </Expander.Header>
                             <ItemsPresenter Margin="16,0,0,0" />
@@ -262,10 +266,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="GroupItem">
                         <Expander IsExpanded="True" Loaded="GroupExpander_Loaded"
-                                  Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled">
+                                  Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled"
+                                  RequestBringIntoView="GroupExpander_RequestBringIntoView">
                             <Expander.Header>
-                                <TextBlock>
-                                    <Run Text="{Binding Name, Mode=OneWay}"
+                                <TextBlock ToolTip="{Binding Name}">
+                                    <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource FileNameConverter}}"
                                          Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
                                          FontWeight="Bold" />
                                     <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />

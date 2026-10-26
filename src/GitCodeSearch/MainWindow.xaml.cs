@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ViewModel = new MainViewModel();
+        Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
+        Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
     }
 
     private void CloseButton_Click(object sender, MouseButtonEventArgs e)
