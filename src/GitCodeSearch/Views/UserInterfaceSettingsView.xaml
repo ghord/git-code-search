@@ -31,6 +31,11 @@
         <CheckBox Margin="4" IsChecked="{Binding UseTabs}"
                   Content="Display search results in separate tabs"
                   Style="{StaticResource ModernCheckBox}" />
+
+        <!-- Group search results by repository and file -->
+        <CheckBox Margin="4" IsChecked="{Binding GroupResults}"
+                  Content="Group search results by repository and file"
+                  Style="{StaticResource ModernCheckBox}" />
         
     </StackPanel>
 </UserControl>

@@ -140,6 +140,7 @@ public class MainViewModel : ViewModelBase
             viewModel.ApplySettings();
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
+            SearchController.UpdateGrouping();
         }
     }
 

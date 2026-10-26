@@ -48,6 +48,8 @@ public class Settings
 
     public bool UseTabs { get; set; }
 
+    public bool GroupResults { get; set; }
+
     public List<Branch> FavouriteBranches { get; set; } = [];
 
     public static Settings Current { get; set; } = new Settings();

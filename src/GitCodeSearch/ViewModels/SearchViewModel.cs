@@ -11,6 +11,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
@@ -38,6 +39,28 @@ public class SearchViewModel : ViewModelBase
         ShowDiffCommand = new RelayCommand<CodeHistorySearchResult>(ShowDiffAsync);
         ViewHistoryFileInRemoteCommand = new RelayCommand<CodeHistorySearchResult>(ViewHistoryFileInRemoteAsync);
         CopyHistoryPathCommand = new RelayCommand<CodeHistorySearchResult>(CopyHistoryPath);
+
+        UpdateGrouping();
+    }
+
+    public bool IsGrouped
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public void UpdateGrouping()
+    {
+        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
+        groupDescriptions.Clear();
+
+        if (Settings.Current.GroupResults)
+        {
+            groupDescriptions.Add(new RepositoryGroupDescription());
+            groupDescriptions.Add(new FileGroupDescription());
+        }
+
+        IsGrouped = Settings.Current.GroupResults;
     }
 
     [MemberNotNull(nameof(SearchEngine))]

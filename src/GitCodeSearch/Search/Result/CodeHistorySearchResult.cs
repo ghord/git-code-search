@@ -18,6 +18,8 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
         FileChangeType ChangeType, string Path, string OldPath, CodeHistorySearchQuery HistoryQuery)
     : CommitMessageSearchResult(Message, Hash, LongHash, Author, DateTime, HistoryQuery)
 {
+    public string ShortPath { get; } = System.IO.Path.GetFileName(Path);
+
     public string ChangeTypeSymbol => ChangeType switch
     {
         FileChangeType.Added => "+",

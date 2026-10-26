@@ -33,7 +33,7 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
 
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";
 
-    private static FileType GetFileType(string path)
+    internal static FileType GetFileType(string path)
     {
         var extension = System.IO.Path.GetExtension(path).ToLower();
         return extension switch
