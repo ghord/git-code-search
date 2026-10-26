@@ -6,6 +6,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- Swapped by ThemeManager -->
+                <ResourceDictionary Source="Themes/LightPalette.xaml"/>
                 <ResourceDictionary Source="Styles/ModernButton.xaml"/>
                 <ResourceDictionary Source="Styles/ModernCheckBox.xaml"/>
                 <ResourceDictionary Source="Styles/ModernTabControl.xaml"/>

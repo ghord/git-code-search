@@ -10,7 +10,11 @@ public partial class App : Application
 {
     public App()
     {
-        Startup += (o, e) => SettingsManager.LoadSettings();
+        Startup += (o, e) =>
+        {
+            SettingsManager.LoadSettings();
+            ThemeManager.Initialize();
+        };
         Exit += (o, e) => SettingsManager.SaveSettings();
     }
 }

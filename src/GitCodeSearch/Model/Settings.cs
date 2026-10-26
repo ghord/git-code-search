@@ -12,6 +12,13 @@ public enum SearchType
     CodeHistory = 2
 }
 
+public enum AppTheme
+{
+    Light = 0,
+    Dark = 1,
+    System = 2
+}
+
 public class Settings
 {
     [JsonPropertyName("GitRepositores")]
@@ -42,7 +49,9 @@ public class Settings
 
     public bool WarnOnMissingBranch { get; set; } = true;
 
-    public string PreviewTheme { get; set; } = "vs";
+    public string PreviewTheme { get; set; } = "auto";
+
+    public AppTheme Theme { get; set; }
 
     public SearchHistory SearchHistory { get; set; } = [];
 

@@ -116,6 +116,36 @@ public class SearchViewModel : ViewModelBase
 
     public async Task SearchAsync(CancellationToken cancellationToken) => await SearchEngine.SearchAsync(cancellationToken);
 
+    /// <summary>
+    /// Runs the default (double click) action of the result.
+    /// </summary>
+    public void OpenResult(ISearchResult result)
+    {
+        ICommand? command = result switch
+        {
+            FileContentSearchResult => ShowPreviewCommand,
+            CodeHistorySearchResult => ShowDiffCommand,
+            CommitMessageSearchResult => ShowCommitCommand,
+            InactiveRepositorySearchResult => SearchRepositoryCommand,
+            _ => null
+        };
+
+        if (command?.CanExecute(result) == true)
+            command.Execute(result);
+    }
+
+    /// <summary>
+    /// Shows the result in the preview window if the window for its type is already open.
+    /// </summary>
+    public void UpdateOpenPreview(ISearchResult result)
+    {
+        if ((result is FileContentSearchResult && DialogHelper.IsWindowOpen(previewView_))
+            || (result is CodeHistorySearchResult && DialogHelper.IsWindowOpen(diffPreviewView_)))
+        {
+            OpenResult(result);
+        }
+    }
+
     private async Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
     {
         string content = await searchResult.GetFileContentAsync(cancellationToken);

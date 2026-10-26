@@ -23,6 +23,8 @@ public static class DialogHelper
 
     private static readonly Dictionary<UserControl, Window> windows_ = [];
 
+    public static bool IsWindowOpen(UserControl view) => windows_.ContainsKey(view);
+
     public static void ShowWindow(UserControl view, string title, double width = 800, double height = 600)
     {
         if (!windows_.TryGetValue(view, out var window))
