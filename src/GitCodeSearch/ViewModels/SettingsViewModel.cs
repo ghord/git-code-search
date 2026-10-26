@@ -45,6 +45,7 @@ public class SettingsViewModel : ViewModelBase
     // User interface section
     public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
     public bool UseTabs { get; set; } = Settings.Current.UseTabs;
+    public bool GroupResults { get; set; } = Settings.Current.GroupResults;
 
     // Branches section
     public string FavouriteBranches { get; set; } = string.Join("\r\n", Settings.Current.FavouriteBranches);
@@ -60,6 +61,7 @@ public class SettingsViewModel : ViewModelBase
         
         Settings.Current.PreviewTheme = PreviewTheme;
         Settings.Current.UseTabs = UseTabs;
+        Settings.Current.GroupResults = GroupResults;
 
         Settings.Current.FavouriteBranches = FavouriteBranches
             .Split("\r\n")

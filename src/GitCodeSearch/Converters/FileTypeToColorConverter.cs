@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Search.Result;
 using System;
 using System.Windows.Data;
 
@@ -8,6 +9,11 @@ public class FileTypeToColorConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
     {
+        if (value is string path)
+        {
+            value = FileContentSearchResult.GetFileType(path);
+        }
+
         if (value is FileType fileType)
         {
             return fileType switch

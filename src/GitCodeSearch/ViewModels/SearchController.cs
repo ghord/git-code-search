@@ -56,6 +56,14 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
         }
     }
 
+    public void UpdateGrouping()
+    {
+        foreach (var searchViewModel in this)
+        {
+            searchViewModel.UpdateGrouping();
+        }
+    }
+
     private SearchViewModel GetOrAddSearchViewModel()
     {
         SearchViewModel searchViewModel;
