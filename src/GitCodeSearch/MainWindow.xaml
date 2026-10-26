@@ -11,7 +11,14 @@
         WindowStartupLocation="CenterScreen"
         xmlns:local="clr-namespace:GitCodeSearch"
         mc:Ignorable="d" x:Name="Root"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Title="Git Code Search" Height="768" Width="1024">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding SearchCommand.CancelCommand}" />
+        <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveResultsCommand}" />
+        <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding SettingsCommand}" />
+    </Window.InputBindings>
     <Window.Resources>
 
 
@@ -54,7 +61,8 @@
                       ItemTemplate="{StaticResource BranchTemplate}" 
                       MinHeight="23.5"/>
 
-            <ComboBox x:Name="SearchBox" Margin="2" Padding="2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True" 
+            <ComboBox x:Name="SearchBox" Margin="2" Padding="2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True"
+                      ToolTip="Search text (Ctrl+Shift+F). F8 / Shift+F8 go to the next / previous result."
                      Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" 
                      />
@@ -90,9 +98,9 @@
             </StackPanel>
             
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding SaveResultsCommand}" Content=""
-                    ToolTip="Save results" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
+                    ToolTip="Save results (Ctrl+S)" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding SettingsCommand}" Content="" 
-                    ToolTip="Settings" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
+                    ToolTip="Settings (Ctrl+,)" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding FetchAllCommand}" Content=""
                     ToolTip="Fetch All" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
 
@@ -102,7 +110,7 @@
         <TabControl x:Name="TabControl" Grid.Row="2" Margin="4" ItemsSource="{Binding SearchController}"
                     SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000">
             <TabControl.ItemContainerStyle>
-                <Style TargetType="{x:Type TabItem}">
+                <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource {x:Type TabItem}}">
                     <Setter Property="Visibility" Value="{Binding TabVisibility}"/>
                     <Setter Property="AllowDrop" Value="True"/>
                     <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove"/>
@@ -160,7 +168,7 @@
         </TabControl>
 
         <!-- Status bar -->
-        <StatusBar Grid.Row="3" Background="{StaticResource {x:Static SystemColors.ControlBrushKey}}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+        <StatusBar Grid.Row="3" Background="{DynamicResource StatusBarBackgroundBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource StatusBarBorderBrush}">
             <!-- Repository status, docked first so it stays on the right -->
             <StatusBarItem DockPanel.Dock="Right" Margin="5,0"
                            Visibility="{Binding RepositoryStatus.HasStatus, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -187,7 +195,7 @@
                     </ToggleButton>
                     <Popup IsOpen="{Binding IsChecked, ElementName=RepositoryStatusToggle}" StaysOpen="False"
                            PlacementTarget="{Binding ElementName=RepositoryStatusToggle}" Placement="Top">
-                        <Border Background="White" BorderBrush="Silver" BorderThickness="1" Padding="6">
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1" Padding="6">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,4">
                                     <TextBlock Text="Repository status" FontWeight="Bold" VerticalAlignment="Center" />
@@ -209,11 +217,11 @@
                                             </GridViewColumn>
                                             <GridViewColumn Header="Branch" Width="150" DisplayMemberBinding="{Binding Status.Branch}" />
                                             <GridViewColumn Header="Upstream" Width="150" DisplayMemberBinding="{Binding Status.Upstream}" />
-                                            <GridViewColumn Header="To pull" Width="55" DisplayMemberBinding="{Binding Status.Behind, StringFormat={}{0:#}}" />
-                                            <GridViewColumn Header="To push" Width="55" DisplayMemberBinding="{Binding Status.Ahead, StringFormat={}{0:#}}" />
-                                            <GridViewColumn Header="Changed" Width="60" DisplayMemberBinding="{Binding Status.Changes, StringFormat={}{0:#}}" />
-                                            <GridViewColumn Header="Untracked" Width="65" DisplayMemberBinding="{Binding Status.Untracked, StringFormat={}{0:#}}" />
-                                            <GridViewColumn Header="Last fetch" Width="120" DisplayMemberBinding="{Binding Status.LastFetch, StringFormat=g}" />
+                                            <GridViewColumn Header="To pull" Width="70" DisplayMemberBinding="{Binding Status.Behind, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="To push" Width="70" DisplayMemberBinding="{Binding Status.Ahead, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Changed" Width="80" DisplayMemberBinding="{Binding Status.Changes, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Untracked" Width="90" DisplayMemberBinding="{Binding Status.Untracked, StringFormat={}{0:#}}" />
+                                            <GridViewColumn Header="Last fetch" Width="140" DisplayMemberBinding="{Binding Status.LastFetch, StringFormat=g}" />
                                         </GridView>
                                     </ListView.View>
                                 </ListView>

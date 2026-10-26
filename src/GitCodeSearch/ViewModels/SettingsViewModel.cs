@@ -45,6 +45,7 @@ public class SettingsViewModel : ViewModelBase
 
     // User interface section
     public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
+    public AppTheme Theme { get; set; } = Settings.Current.Theme;
     public bool UseTabs { get; set; } = Settings.Current.UseTabs;
     public bool GroupResults { get; set; } = Settings.Current.GroupResults;
 
@@ -62,6 +63,8 @@ public class SettingsViewModel : ViewModelBase
         Settings.Current.AutoFetchInterval = Math.Max(0, AutoFetchInterval);
 
         Settings.Current.PreviewTheme = PreviewTheme;
+        Settings.Current.Theme = Theme;
+        ThemeManager.Apply(Theme);
         Settings.Current.UseTabs = UseTabs;
         Settings.Current.GroupResults = GroupResults;
 

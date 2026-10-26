@@ -58,8 +58,8 @@
             <!-- Repositories grid -->
             <DataGrid DockPanel.Dock="Top"
                       x:Name="RepositoriesDataGrid"
-                      HorizontalGridLinesBrush="Silver" 
-                      VerticalGridLinesBrush="Silver" 
+                      HorizontalGridLinesBrush="{DynamicResource GridLineBrush}"
+                      VerticalGridLinesBrush="{DynamicResource GridLineBrush}"
                       ItemsSource="{Binding Repositories, Mode=TwoWay}"
                       SelectionMode="Extended"
                       AutoGeneratingColumn="RepositoriesDataGrid_AutoGeneratingColumn"

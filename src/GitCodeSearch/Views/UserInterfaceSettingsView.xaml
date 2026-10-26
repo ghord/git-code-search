@@ -5,15 +5,31 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodels="clr-namespace:GitCodeSearch.ViewModels"
              xmlns:utilities="clr-namespace:GitCodeSearch.Utilities"
+             xmlns:converters="clr-namespace:GitCodeSearch.Converters"
+             xmlns:model="clr-namespace:GitCodeSearch.Model"
              d:DataContext="{d:DesignInstance Type=viewmodels:SettingsViewModel}"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
     <StackPanel>
-        
+        <StackPanel.Resources>
+            <converters:EnumConverter EnumType="{x:Type model:AppTheme}" x:Key="AppThemeConverter" />
+        </StackPanel.Resources>
+
+        <!-- Application theme -->
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Application theme:" Margin="4" VerticalAlignment="Center"/>
+            <ComboBox SelectedIndex="{Binding Theme, Converter={StaticResource AppThemeConverter}}" Margin="4" MinWidth="75">
+                <ComboBoxItem>Light</ComboBoxItem>
+                <ComboBoxItem>Dark</ComboBoxItem>
+                <ComboBoxItem ToolTip="Follow the Windows app mode">System</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+
         <!-- Preview editor theme -->
         <StackPanel Orientation="Horizontal">
             <TextBlock Text="Preview editor theme:" Margin="4" VerticalAlignment="Center"/>
             <ComboBox Text="{Binding PreviewTheme}" Margin="4" MinWidth="75">
+                <ComboBoxItem ToolTip="vs or vs-dark depending on the application theme">auto</ComboBoxItem>
                 <ComboBoxItem>vs</ComboBoxItem>
                 <ComboBoxItem>vs-dark</ComboBoxItem>
                 <ComboBoxItem>hc-black</ComboBoxItem>
