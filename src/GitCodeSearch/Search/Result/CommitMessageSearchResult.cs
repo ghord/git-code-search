@@ -8,8 +8,11 @@ public record CommitMessageSearchResult(string Message, string Hash, string Long
 {
     public async Task<string> GetCommitRemotePathAsync()
     {
-        string repositoryUrl = await Query.GetRemoteUrlAsync();
+        return GetCommitRemotePath(await Query.GetRemoteUrlAsync());
+    }
 
+    public string GetCommitRemotePath(string repositoryUrl)
+    {
         if (repositoryUrl.Contains("/gitlab/"))
         {
             return $@"{repositoryUrl}/-/commit/{Hash}";

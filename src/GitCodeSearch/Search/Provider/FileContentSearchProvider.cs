@@ -15,13 +15,31 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
 
     public override Repository Repository => Query.Repository;
 
-    public override IEnumerable<string> GetArguments()
+    public override IEnumerable<string> GetArguments() => GetArguments(["--line-number", "--column"]);
+
+    /// <summary>
+    /// Prints "[branch:]path:count" per file, the count being the number of matching lines.
+    /// Binary files are skipped, the search reports them only as "Binary file ... matches".
+    /// </summary>
+    public override IEnumerable<string> GetCountArguments() => GetArguments(["--count", "-I"]);
+
+    public override bool TryParseCount(string text, out int count)
+    {
+        count = 0;
+        int separator = text.LastIndexOf(':');
+        return separator >= 0 && int.TryParse(text.AsSpan(separator + 1), out count);
+    }
+
+    private IEnumerable<string> GetArguments(string[] outputOptions)
     {
         yield return "grep";
         yield return Query.IsRegex ? "--perl-regexp" : "--fixed-strings";
         yield return "--no-color";
-        yield return "--line-number";
-        yield return "--column";
+
+        foreach (var option in outputOptions)
+        {
+            yield return option;
+        }
 
         if (!Query.IsCaseSensitive)
         {

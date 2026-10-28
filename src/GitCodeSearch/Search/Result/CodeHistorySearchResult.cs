@@ -31,12 +31,13 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
 
     public string FullPath => System.IO.Path.Combine(Query.Repository.Path, Path);
 
+    public async Task<string> GetFileRemotePathAsync() => GetFileRemotePath(await Query.GetRemoteUrlAsync());
+
     /// <summary>
     /// A deleted file no longer exists in the commit itself, so it is shown from the parent commit.
     /// </summary>
-    public async Task<string> GetFileRemotePathAsync()
+    public string GetFileRemotePath(string repositoryUrl)
     {
-        string repositoryUrl = await Query.GetRemoteUrlAsync();
         string revision = ChangeType == FileChangeType.Deleted && !string.IsNullOrEmpty(ParentHash) ? ParentHash : LongHash;
         string blob = repositoryUrl.Contains("/gitlab/") ? "-/blob" : "blob";
 

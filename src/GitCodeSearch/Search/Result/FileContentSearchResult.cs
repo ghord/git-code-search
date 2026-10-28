@@ -17,8 +17,10 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
     {
         Branch remoteBranch = await Query.ResolveRemoteBranchAsync();
         string repositoryUrl = await Query.GetRemoteUrlAsync(remoteBranch);
-        return $@"{repositoryUrl}/blob/{remoteBranch.Name}/{Path}";
+        return GetFileRemotePath(repositoryUrl, remoteBranch);
     }
+
+    public string GetFileRemotePath(string repositoryUrl, Branch remoteBranch) => $@"{repositoryUrl}/blob/{remoteBranch.Name}/{Path}";
 
     public async Task<string> GetFileContentAsync(CancellationToken token)
     {

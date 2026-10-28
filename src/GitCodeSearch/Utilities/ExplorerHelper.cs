@@ -60,6 +60,66 @@ public static class ExplorerHelper
         }
     }
 
+    /// <summary>
+    /// Opens the folder in Cursor; returns false if Cursor is not installed.
+    /// </summary>
+    public static bool OpenFolderInCursor(string folderPath)
+    {
+        try
+        {
+            if (FindCursorExecutable() is string cursor)
+            {
+                using var _ = Process.Start(cursor, [folderPath]);
+                return true;
+            }
+
+            // the cursor command of a custom installation
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "cursor", folderPath]) { CreateNoWindow = true, UseShellExecute = false });
+
+            if (process == null)
+                return false;
+
+            process.WaitForExit(10_000);
+            return !process.HasExited || process.ExitCode == 0;
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Opens Windows Terminal in the folder; returns false if Windows Terminal is not installed.
+    /// </summary>
+    public static bool OpenFolderInWindowsTerminal(string folderPath)
+    {
+        string alias = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
+
+        try
+        {
+            // wt treats ';' as a command separator
+            using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;")]);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
+            return false;
+        }
+    }
+
+    private static string? FindCursorExecutable()
+    {
+        string[] candidates =
+        [
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "cursor", "Cursor.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "cursor", "Cursor.exe"),
+        ];
+
+        return Array.Find(candidates, File.Exists);
+    }
+
     public static void OpenUrlInDefaultBrowser(string url)
     {
         try

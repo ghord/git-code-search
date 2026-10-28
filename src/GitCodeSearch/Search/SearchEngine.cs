@@ -42,19 +42,13 @@ namespace GitCodeSearch.Search
                 }
                 else
                 {
-                    int count = 0;
-                    await foreach (var result in SearchRepositoryInternalAsync(searchProvider, cancellationToken))
-                    {
-                        if(result is not MissingBranchRepositorySearchResult)
-                            count++;
-                        else
-                        {
-                            Results.Add(result);
-                            break;
-                        }
-                    }
+                    var (count, errorResult) = await CountRepositoryResultsAsync(searchProvider, cancellationToken);
 
-                    if (count > 0 && !cancellationToken.IsCancellationRequested)
+                    if (errorResult != null)
+                    {
+                        Results.Add(errorResult);
+                    }
+                    else if (count > 0 && !cancellationToken.IsCancellationRequested)
                     {
                         Results.Add(new InactiveRepositorySearchResult(repository, count));
                     }
@@ -96,6 +90,20 @@ namespace GitCodeSearch.Search
                 else if (provider.TryParseErrorResult(line, out var errorResult))
                     yield return errorResult;
             }
+        }
+
+        private static async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(ISearchProvider provider, CancellationToken cancellationToken)
+        {
+            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken);
+
+            int count = 0;
+            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (provider.TryParseCount(line.TrimEnd('\r'), out int lineCount))
+                    count += lineCount;
+            }
+
+            return provider.TryParseErrorResult(error, out var errorResult) ? (count, errorResult) : (count, null);
         }
 
         private ISearchProvider CreateSearchProvider(Repository repository)

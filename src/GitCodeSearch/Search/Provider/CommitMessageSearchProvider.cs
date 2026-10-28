@@ -14,7 +14,38 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
     public override IEnumerable<string> GetArguments()
     {
         yield return "log";
-        
+        yield return "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s";
+        yield return "--date=iso";
+
+        foreach (var argument in GetFilterArguments())
+        {
+            yield return argument;
+        }
+
+        if (Query.Branch != Branch.Empty)
+        {
+            yield return Query.Branch;
+        }
+    }
+
+    public override IEnumerable<string> GetCountArguments()
+    {
+        yield return "rev-list";
+        yield return "--count";
+
+        foreach (var argument in GetFilterArguments())
+        {
+            yield return argument;
+        }
+
+        // unlike log, rev-list has no default revision
+        yield return Query.Branch != Branch.Empty ? Query.Branch : "HEAD";
+    }
+
+    public override bool TryParseCount(string text, out int count) => int.TryParse(text, out count);
+
+    private IEnumerable<string> GetFilterArguments()
+    {
         if (!string.IsNullOrEmpty(Query.Author))
         {
             yield return "--author=" + Query.Author;
@@ -26,17 +57,9 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
             yield return "--grep=" + Query.Expression;
         }
 
-        yield return "--pretty=format:%h%x09%H%x09%an%x09%ad%x09%s";
-        yield return "--date=iso";
-
         if (!Query.IsCaseSensitive)
         {
             yield return "--regexp-ignore-case";
-        }
-
-        if (Query.Branch != Branch.Empty)
-        {
-            yield return Query.Branch;
         }
     }
 

@@ -89,6 +89,17 @@
                       CommandParameter="{Binding DataContext}" />
         </ContextMenu>
 
+        <!-- The data context of a group header is the group, its name is the repository -->
+        <ContextMenu x:Key="RepositoryGroupContextMenu" x:Shared="False"
+                     DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="Open in Cursor"
+                      Command="{Binding Tag.OpenRepositoryInCursorCommand}"
+                      CommandParameter="{Binding DataContext.Name}" />
+            <MenuItem Header="Open in Windows Terminal"
+                      Command="{Binding Tag.OpenRepositoryInTerminalCommand}"
+                      CommandParameter="{Binding DataContext.Name}" />
+        </ContextMenu>
+
         <!-- Result templates: flat list -->
 
         <DataTemplate x:Key="FileContentTemplate">
@@ -295,7 +306,9 @@
                                   Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled"
                                   RequestBringIntoView="GroupExpander_RequestBringIntoView">
                             <Expander.Header>
-                                <TextBlock ToolTip="{Binding Name.Path}">
+                                <TextBlock ToolTip="{Binding Name.Path}"
+                                           Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                           ContextMenu="{StaticResource RepositoryGroupContextMenu}">
                                     <Run Text="{Binding Name.Name, Mode=OneWay}" FontWeight="Bold" />
                                     <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
                                     <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="DarkOrange"

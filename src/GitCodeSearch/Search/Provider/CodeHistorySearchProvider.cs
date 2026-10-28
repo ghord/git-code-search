@@ -20,7 +20,21 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
 
     public override Repository Repository => Query.Repository;
 
-    public override IEnumerable<string> GetArguments()
+    public override IEnumerable<string> GetArguments() =>
+        GetArguments(["--pretty=format:%x1e%h%x09%H%x09%P%x09%an%x09%ad%x09%s", "--date=iso", "--name-status"]);
+
+    /// <summary>
+    /// A result is a file changed in a commit, so the commits are counted by their file lines.
+    /// </summary>
+    public override IEnumerable<string> GetCountArguments() => GetArguments(["--pretty=format:", "--name-only"]);
+
+    public override bool TryParseCount(string text, out int count)
+    {
+        count = string.IsNullOrEmpty(text) ? 0 : 1;
+        return count > 0;
+    }
+
+    private IEnumerable<string> GetArguments(string[] outputOptions)
     {
         yield return "log";
         yield return (Query.IsRegex ? "-G" : "-S") + Query.Expression;
@@ -35,9 +49,10 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
             yield return "--author=" + Query.Author;
         }
 
-        yield return "--pretty=format:%x1e%h%x09%H%x09%P%x09%an%x09%ad%x09%s";
-        yield return "--date=iso";
-        yield return "--name-status";
+        foreach (var option in outputOptions)
+        {
+            yield return option;
+        }
 
         if (Query.Branch != Branch.Empty)
         {
