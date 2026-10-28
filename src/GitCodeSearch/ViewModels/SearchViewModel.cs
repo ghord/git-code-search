@@ -39,6 +39,8 @@ public class SearchViewModel : ViewModelBase
         ShowDiffCommand = new RelayCommand<CodeHistorySearchResult>(ShowDiffAsync);
         ViewHistoryFileInRemoteCommand = new RelayCommand<CodeHistorySearchResult>(ViewHistoryFileInRemoteAsync);
         CopyHistoryPathCommand = new RelayCommand<CodeHistorySearchResult>(CopyHistoryPath);
+        OpenRepositoryInCursorCommand = new RelayCommand<Repository>(OpenRepositoryInCursor);
+        OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(OpenRepositoryInTerminal);
 
         UpdateGrouping();
     }
@@ -111,6 +113,8 @@ public class SearchViewModel : ViewModelBase
     public ICommand ShowDiffCommand { get; }
     public ICommand ViewHistoryFileInRemoteCommand { get; }
     public ICommand CopyHistoryPathCommand { get; }
+    public ICommand OpenRepositoryInCursorCommand { get; }
+    public ICommand OpenRepositoryInTerminalCommand { get; }
 
     public Action<Repository?> OnRepositorySearch { get; internal set; }
 
@@ -245,6 +249,26 @@ public class SearchViewModel : ViewModelBase
         catch (Exception e)
         {
             Debug.WriteLine(e);
+        }
+    }
+
+    private void OpenRepositoryInCursor(Repository repository) =>
+        OpenRepositoryIn(repository, ExplorerHelper.OpenFolderInCursor, "Cursor");
+
+    private void OpenRepositoryInTerminal(Repository repository) =>
+        OpenRepositoryIn(repository, ExplorerHelper.OpenFolderInWindowsTerminal, "Windows Terminal");
+
+    private static void OpenRepositoryIn(Repository repository, Func<string, bool> open, string application)
+    {
+        if (!Directory.Exists(repository.Path))
+        {
+            MessageBox.Show($"Directory {repository.Path} does not exist");
+            return;
+        }
+
+        if (!open(repository.Path))
+        {
+            MessageBox.Show($"{application} could not be started. Make sure it is installed.");
         }
     }
 

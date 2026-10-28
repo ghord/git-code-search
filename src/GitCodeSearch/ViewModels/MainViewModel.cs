@@ -1,6 +1,9 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.Views;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -160,10 +163,20 @@ public class MainViewModel : ViewModelBase
     {
         try
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt" };
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
             if (dialog.ShowDialog(Application.Current.MainWindow) == true)
             {
-                await File.WriteAllLinesAsync(dialog.FileName, SearchController.Current.Results.Select(r => r.ToString() ?? string.Empty));
+                var search = SearchController.Current;
+                List<ISearchResult> results = [.. search.Results];
+
+                if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
+                {
+                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results));
+                }
+                else
+                {
+                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty));
+                }
             }
         }
         catch (Exception e)

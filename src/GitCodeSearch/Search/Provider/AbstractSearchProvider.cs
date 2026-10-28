@@ -11,6 +11,8 @@ public abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvide
     public abstract Repository Repository { get; }
     public abstract IEnumerable<string> GetArguments();
     public abstract bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult);
+    public abstract IEnumerable<string> GetCountArguments();
+    public abstract bool TryParseCount(string text, out int count);
 
     public virtual bool TryParseErrorResult(string error, [NotNullWhen(true)] out ISearchResult? errorResult)
     {

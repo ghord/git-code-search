@@ -55,6 +55,26 @@ public static class GitProcess
         return result;
     }
 
+    /// <summary>
+    /// Runs git and returns its output and, if it failed, its error output.
+    /// </summary>
+    public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    {
+        using var process = StartProcess(repository, arguments, cancellationToken);
+
+        if (process == null)
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        var error = process.StandardError.ReadToEndAsync(cancellationToken);
+        string output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
+
+        await process.WaitForExitAsync(cancellationToken);
+
+        return (output, process.ExitCode != 0 ? await error : string.Empty);
+    }
+
     public static async Task RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
         using var process = StartProcess(repository, arguments, cancellationToken);
