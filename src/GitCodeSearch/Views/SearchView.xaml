@@ -330,12 +330,20 @@
                                   Expanded="GroupExpander_Toggled" Collapsed="GroupExpander_Toggled"
                                   RequestBringIntoView="GroupExpander_RequestBringIntoView">
                             <Expander.Header>
-                                <TextBlock ToolTip="{Binding Name}">
-                                    <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource FileNameConverter}}"
-                                         Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
-                                         FontWeight="Bold" />
-                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
-                                </TextBlock>
+                                <!-- The menu acts on the first result of the file, its commands only use the file -->
+                                <Border Background="Transparent"
+                                        DataContext="{Binding Items[0]}"
+                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                        ContextMenu="{StaticResource FileContentContextMenu}"
+                                        ContextMenuOpening="FileGroupHeader_ContextMenuOpening">
+                                    <TextBlock DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Expander}}"
+                                               ToolTip="{Binding Name}">
+                                        <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource FileNameConverter}}"
+                                             Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
+                                             FontWeight="Bold" />
+                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
+                                    </TextBlock>
+                                </Border>
                             </Expander.Header>
                             <ItemsPresenter Margin="16,0,0,0" />
                         </Expander>

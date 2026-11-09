@@ -84,6 +84,15 @@ namespace GitCodeSearch.Views
             }
         }
 
+        /// <summary>
+        /// Code history results are grouped by file too, but the file menu commands accept only file content results.
+        /// </summary>
+        private void FileGroupHeader_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            if (sender is FrameworkElement { DataContext: not FileContentSearchResult })
+                e.Handled = true;
+        }
+
         private void ResultsListBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter && ResultsListBox.SelectedItem is ISearchResult result && DataContext is SearchViewModel viewModel)
