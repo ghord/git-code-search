@@ -20,8 +20,20 @@
                 <TextBlock Text="Repositories:"
                            Margin="4" />
                 
-                <!-- Add/Remove repository buttons -->
+                <!-- Status and Add/Remove repository buttons -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Content="Refresh"
+                            Command="{Binding RefreshStatusCommand}"
+                            ToolTip="Refresh repository status"
+                            Padding="5,2"
+                            Margin="2"
+                            Style="{StaticResource GhostButton}" />
+                    <Button Content="Fetch all"
+                            Command="{Binding FetchAllCommand}"
+                            ToolTip="Fetch all repositories in the list"
+                            Padding="5,2"
+                            Margin="2"
+                            Style="{StaticResource GhostButton}" />
                     <Button Content="➕"
                             Command="{Binding AddRepositoriesCommand}"
                             ToolTip="Add repositories"
@@ -62,12 +74,37 @@
                       VerticalGridLinesBrush="{DynamicResource GridLineBrush}"
                       ItemsSource="{Binding Repositories, Mode=TwoWay}"
                       SelectionMode="Extended"
-                      AutoGeneratingColumn="RepositoriesDataGrid_AutoGeneratingColumn"
+                      AutoGenerateColumns="False"
                       Margin="4">
                 <DataGrid.Resources>
                     <!-- Apply the ModernCheckBox style to CheckBox controls inside the DataGrid -->
                     <Style TargetType="CheckBox" BasedOn="{StaticResource ModernCheckBox}" />
                 </DataGrid.Resources>
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn>
+                        <DataGridTemplateColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="Active" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Command="{Binding DataContext.ActivateAllRepositoriesCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                          CommandParameter="{Binding IsChecked, RelativeSource={RelativeSource Self}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.HeaderTemplate>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          IsChecked="{Binding Active, UpdateSourceTrigger=PropertyChanged}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Path" Binding="{Binding Path}" />
+                    <DataGridTextColumn Header="Branch" Binding="{Binding Status.Branch}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Upstream" Binding="{Binding Status.Upstream}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="To pull" Binding="{Binding Status.Behind, StringFormat={}{0:#}}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="To push" Binding="{Binding Status.Ahead, StringFormat={}{0:#}}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Changed" Binding="{Binding Status.Changes, StringFormat={}{0:#}}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Untracked" Binding="{Binding Status.Untracked, StringFormat={}{0:#}}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="Last fetch" Binding="{Binding Status.LastFetch, StringFormat=g}" IsReadOnly="True" />
+                </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
     </Grid>

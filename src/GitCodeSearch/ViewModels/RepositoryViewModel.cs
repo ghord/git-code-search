@@ -1,7 +1,10 @@
 ﻿using GitCodeSearch.Model;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace GitCodeSearch.ViewModels;
 
@@ -17,6 +20,7 @@ public class RepositoryViewModel : ViewModelBase
     {
         Active = repository.Active;
         Path = repository.Path;
+        Status = repository.Status;
     }
 
     public bool Active
@@ -30,6 +34,28 @@ public class RepositoryViewModel : ViewModelBase
         get => field;
         set => SetField(ref field, value);
     }
+
+    public RepositoryStatus? Status
+    {
+        get => field;
+        set => SetField(ref field, value);
+    }
+
+    /// <summary>
+    /// Unlike the status bar, the settings query inactive repositories too.
+    /// </summary>
+    public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
+    {
+        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token) : null;
+    }
+
+    public async Task FetchAsync(CancellationToken token)
+    {
+        if (IsRepository())
+            await new Repository(Path, Active).FetchAsync(token);
+    }
+
+    private bool IsRepository() => !string.IsNullOrEmpty(Path) && Directory.Exists(System.IO.Path.Combine(Path, ".git"));
 }
 
 public class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>

@@ -42,14 +42,18 @@
         monaco.editor.defineTheme('xcode-default', XcodeDefault);
         monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
 
-        function loadContentToEditor(language, line, column, searchLength, theme, content) {
+        function loadContentToEditor(language, line, column, searchLength, theme, content, expression, matchCase, isRegex) {
         editor.setValue('');
         editor.getModel().setLanguage(language);
         editor.setValue(content);
         monaco.editor.setTheme(theme);
         editor.revealLineInCenter(line);
         editor.setSelection(new monaco.Range(line, column, line, column + searchLength));
-        editor.getAction('actions.find').run();
+        // the find widget keeps its options between files, they have to match the git search
+        editor.getAction('actions.find').run().then(function () {
+            editor.getContribution('editor.contrib.findController').getState()
+                .change({ searchString: expression, matchCase: matchCase, isRegex: isRegex }, false);
+        });
         }
     </script>
 </body>

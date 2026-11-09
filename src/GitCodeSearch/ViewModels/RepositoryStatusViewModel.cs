@@ -13,7 +13,7 @@ namespace GitCodeSearch.ViewModels;
 public class RepositoryStatusViewModel : ViewModelBase
 {
     private static readonly TimeSpan ActivationRefreshInterval = TimeSpan.FromSeconds(10);
-    private const int MaxParallelStatusQueries = 4;
+    internal const int MaxParallelStatusQueries = 4;
 
     private readonly Func<bool> canAutoFetch_;
     private readonly DispatcherTimer autoFetchTimer_ = new();
@@ -123,7 +123,7 @@ public class RepositoryStatusViewModel : ViewModelBase
         }
     }
 
-    private static async Task<RepositoryStatus?> GetStatusAsync(Repository repository, CancellationToken token)
+    internal static async Task<RepositoryStatus?> GetStatusAsync(Repository repository, CancellationToken token)
     {
         try
         {
