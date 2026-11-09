@@ -67,12 +67,12 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         const int MaxLineLength = 8_000;
         searchResult = null;
 
-        var parts = text.Split(':', 5);
-
-        if (parts.Length < 4)
-            return false;
-
+        // only the line text can contain ':', it is the last part
         int offset = Query.Branch != Branch.Empty ? 1 : 0;
+        var parts = text.Split(':', offset + 4);
+
+        if (parts.Length < offset + 4)
+            return false;
 
         if (Query.Branch != Branch.Empty && parts[0] != Query.Branch)
             return false;

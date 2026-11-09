@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 #pragma warning disable CA1416 // This call site is reachable on all platforms. '{0}' is only supported on: 'Windows' 7.0 and later.
@@ -32,7 +34,13 @@ public class SettingsViewModel : ViewModelBase
         AddRepositoriesCommand = new RelayCommand(AddRepositories);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         ActivateAllRepositoriesCommand = new RelayCommand<bool?>(ActivateAllRepositories);
+        RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
+        FetchAllCommand = new RelayCommand(FetchAllAsync);
+
+        _ = RefreshStatusAsync();
     }
+
+    private readonly CancellationTokenSource statusCts_ = new();
 
     // Git section
     public RepositoriesViewModel Repositories { get; set; } = new RepositoriesViewModel(Settings.Current.Repositories);
@@ -42,6 +50,8 @@ public class SettingsViewModel : ViewModelBase
     public ICommand AddRepositoriesCommand { get; }
     public ICommand RemoveRepositoriesCommand { get; }
     public ICommand ActivateAllRepositoriesCommand { get; }
+    public ICommand RefreshStatusCommand { get; }
+    public ICommand FetchAllCommand { get; }
 
     // User interface section
     public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
@@ -92,11 +102,17 @@ public class SettingsViewModel : ViewModelBase
 
                 List<string> repositories = [];
                 FindRepositories(ref repositories, dialog.FileName);
+                List<RepositoryViewModel> added = [];
                 foreach (string repositoryPath in repositories)
                 {
                     if (!gitRepositories.Contains(repositoryPath.ToLowerInvariant()))
-                        Repositories.Add(new RepositoryViewModel(repositoryPath));
+                        added.Add(new RepositoryViewModel(repositoryPath));
                 }
+
+                foreach (var repository in added)
+                    Repositories.Add(repository);
+
+                _ = RefreshStatusAsync(added);
             }
         }
     }
@@ -120,6 +136,58 @@ public class SettingsViewModel : ViewModelBase
         {
             repository.Active = active == true;
         }
+    }
+
+    /// <summary>
+    /// Stops the status queries and the fetch when the settings window is closed.
+    /// </summary>
+    public void CancelStatus() => statusCts_.Cancel();
+
+    private Task RefreshStatusAsync() => RefreshStatusAsync([.. Repositories]);
+
+    private async Task RefreshStatusAsync(IReadOnlyList<RepositoryViewModel> repositories)
+    {
+        var statuses = new RepositoryStatus?[repositories.Count];
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = RepositoryStatusViewModel.MaxParallelStatusQueries,
+            CancellationToken = statusCts_.Token
+        };
+
+        try
+        {
+            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token));
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        // a cancelled query returns null, it must not clear the previous status
+        if (statusCts_.IsCancellationRequested)
+            return;
+
+        for (int i = 0; i < repositories.Count; i++)
+        {
+            repositories[i].Status = statuses[i];
+        }
+    }
+
+    private async Task FetchAllAsync()
+    {
+        try
+        {
+            foreach (var repository in Repositories.ToList())
+            {
+                await repository.FetchAsync(statusCts_.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await RefreshStatusAsync();
     }
 
     private static void FindRepositories(ref List<string> repositories, string filePath)

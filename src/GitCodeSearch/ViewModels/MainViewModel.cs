@@ -141,15 +141,20 @@ public class MainViewModel : ViewModelBase
         var viewModel = new SettingsViewModel();
         var view = new SettingsView { DataContext = viewModel };
 
-        if (DialogHelper.ShowDialog(view, "Settings"))
+        bool accepted = DialogHelper.ShowDialog(view, "Settings", 1200, 600);
+        viewModel.CancelStatus();
+
+        if (accepted)
         {
             viewModel.ApplySettings();
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
             RepositoryStatus.UpdateAutoFetch();
-            await RepositoryStatus.RefreshAsync();
         }
+
+        // a fetch in the settings changes the status even when they are cancelled
+        await RepositoryStatus.RefreshAsync();
     }
 
     private async Task FetchAllAsync(CancellationToken cancellationToken)

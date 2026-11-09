@@ -57,9 +57,13 @@ namespace GitCodeSearch.Views
 
             string language = DetectLanguageFromFileName(searchResult.FullPath);
             string content = HttpUtility.JavaScriptStringEncode(viewModel.Content);
+            string expression = HttpUtility.JavaScriptStringEncode(searchResult.Expression);
+            string matchCase = searchResult.Query.IsCaseSensitive ? "true" : "false";
+            string isRegex = searchResult.Query.IsRegex ? "true" : "false";
 
             return $@"loadContentToEditor('{language}', {searchResult.Line}, {searchResult.Column}, 
-                                           {searchResult.Length}, '{ThemeManager.PreviewTheme}', '{content}')";
+                                           {searchResult.Length}, '{ThemeManager.PreviewTheme}', '{content}',
+                                           '{expression}', {matchCase}, {isRegex})";
         }
 
         internal static string DetectLanguageFromFileName(string fullPath)
