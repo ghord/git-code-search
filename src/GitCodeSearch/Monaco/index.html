@@ -8,6 +8,20 @@
             height: 100%;
             margin: 0;
         }
+
+        /* semi-transparent, so the hits stay readable in light and dark themes */
+        .search-hit-line {
+            background: rgba(255, 200, 0, 0.12);
+        }
+
+        .search-hit-current-line {
+            background: rgba(255, 170, 0, 0.30);
+        }
+
+        .search-hit-text {
+            background: rgba(255, 170, 0, 0.55);
+            border-radius: 2px;
+        }
     </style>
 </head>
 <body>
@@ -42,18 +56,47 @@
         monaco.editor.defineTheme('xcode-default', XcodeDefault);
         monaco.editor.defineTheme('pastels-on-dark', PastelsOnDark);
 
-        function loadContentToEditor(language, line, column, searchLength, theme, content, expression, matchCase, isRegex) {
-        editor.setValue('');
-        editor.getModel().setLanguage(language);
-        editor.setValue(content);
-        monaco.editor.setTheme(theme);
+        var hitDecorations = editor.createDecorationsCollection();
+
+        // F8 is handled by the host, which moves to the adjacent result of the git search
+        editor.addCommand(monaco.KeyCode.F8, function () { window.chrome.webview.postMessage('next'); });
+        editor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.F8, function () { window.chrome.webview.postMessage('prev'); });
+
+        function loadContentToEditor(language, line, column, searchLength, theme, content, expression, matchCase, isRegex, hits) {
+            editor.setValue('');
+            editor.getModel().setLanguage(language);
+            editor.setValue(content);
+            monaco.editor.setTheme(theme);
+            showHit(line, column, searchLength, hits);
+            // the find widget keeps its options between files, they have to match the git search
+            // editor.getAction('actions.find').run().then(function () {
+            //     editor.getContribution('editor.contrib.findController').getState()
+            //         .change({ searchString: expression, matchCase: matchCase, isRegex: isRegex }, false);
+            // });
+        }
+
+        function showHit(line, column, searchLength, hits) {
+        hitDecorations.set(hits.map(function (hit) {
+            var isCurrent = hit.line === line;
+            return {
+                range: new monaco.Range(hit.line, 1, hit.line, 1),
+                options: {
+                    isWholeLine: true,
+                    className: isCurrent ? 'search-hit-current-line' : 'search-hit-line',
+                    overviewRuler: {
+                        color: isCurrent ? 'rgba(255, 140, 0, 1)' : 'rgba(255, 190, 0, 0.8)',
+                        position: monaco.editor.OverviewRulerLane.Full
+                    }
+                }
+            };
+        }).concat(hits.map(function (hit) {
+            return {
+                range: new monaco.Range(hit.line, hit.column, hit.line, hit.column + hit.length),
+                options: { inlineClassName: 'search-hit-text' }
+            };
+        })));
         editor.revealLineInCenter(line);
         editor.setSelection(new monaco.Range(line, column, line, column + searchLength));
-        // the find widget keeps its options between files, they have to match the git search
-        editor.getAction('actions.find').run().then(function () {
-            editor.getContribution('editor.contrib.findController').getState()
-                .change({ searchString: expression, matchCase: matchCase, isRegex: isRegex }, false);
-        });
         }
     </script>
 </body>

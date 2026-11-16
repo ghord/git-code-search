@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -118,6 +119,11 @@ public class SearchViewModel : ViewModelBase
 
     public Action<Repository?> OnRepositorySearch { get; internal set; }
 
+    /// <summary>
+    /// Raised by the preview to move from its result to the next (1) or previous (-1) result in display order.
+    /// </summary>
+    public event Action<ISearchResult, int>? AdjacentResultRequested;
+
     public async Task SearchAsync(CancellationToken cancellationToken) => await SearchEngine.SearchAsync(cancellationToken);
 
     /// <summary>
@@ -152,8 +158,17 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
     {
-        string content = await searchResult.GetFileContentAsync(cancellationToken);
-        previewView_.DataContext = new PreviewViewModel(searchResult, content);
+        var hits = Results.OfType<FileContentSearchResult>()
+            .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
+            .OrderBy(r => r.Line)
+            .ToList();
+        var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
+
+        string content = previewView_.DataContext is PreviewViewModel previous && previous.IsSameFile(searchResult)
+            ? previous.Content
+            : await searchResult.GetFileContentAsync(cancellationToken);
+
+        previewView_.DataContext = new PreviewViewModel(searchResult, content, hits, navigate);
         DialogHelper.ShowWindow(previewView_, searchResult.Path);
     }
 

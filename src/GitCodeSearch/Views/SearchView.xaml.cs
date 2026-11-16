@@ -25,7 +25,22 @@ namespace GitCodeSearch.Views
         public SearchView()
         {
             InitializeComponent();
+            DataContextChanged += SearchView_DataContextChanged;
         }
+
+        /// <summary>
+        /// The view is shared by the tabs, so only the selected tab may move the selection.
+        /// </summary>
+        private void SearchView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.OldValue is SearchViewModel oldViewModel)
+                oldViewModel.AdjacentResultRequested -= SelectAdjacentFileContentResult;
+            if (e.NewValue is SearchViewModel newViewModel)
+                newViewModel.AdjacentResultRequested += SelectAdjacentFileContentResult;
+        }
+
+        private void SelectAdjacentFileContentResult(ISearchResult current, int direction) =>
+            SelectAdjacentResult(direction, current, fileContentOnly: true, focus: false);
 
         private void GroupExpander_Loaded(object sender, RoutedEventArgs e)
         {
@@ -45,14 +60,18 @@ namespace GitCodeSearch.Views
 
         /// <summary>
         /// Selects the next (direction 1) or previous (direction -1) result in display order, skipping collapsed groups.
+        /// The move starts from <paramref name="current"/>, or from the selected result when it is not given.
         /// </summary>
-        public void SelectAdjacentResult(int direction)
+        public void SelectAdjacentResult(int direction, object? current = null, bool fileContentOnly = false, bool focus = true)
         {
-            var items = GetDisplayedItems(CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource)).ToList();
+            current ??= ResultsListBox.SelectedItem;
+            var items = GetDisplayedItems(CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource))
+                .Where(item => !fileContentOnly || item is FileContentSearchResult || item == current)
+                .ToList();
             if (items.Count == 0)
                 return;
 
-            int index = items.IndexOf(ResultsListBox.SelectedItem);
+            int index = items.IndexOf(current);
             index = index < 0
                 ? (direction > 0 ? 0 : items.Count - 1)
                 : (index + direction + items.Count) % items.Count;
@@ -60,8 +79,11 @@ namespace GitCodeSearch.Views
             var item = items[index];
             ResultsListBox.SelectedItem = item;
             ResultsListBox.ScrollIntoView(item);
-            ResultsListBox.UpdateLayout();
-            (ResultsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem)?.Focus();
+            if (focus)
+            {
+                ResultsListBox.UpdateLayout();
+                (ResultsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem)?.Focus();
+            }
 
             if (DataContext is SearchViewModel viewModel && item is ISearchResult result)
                 viewModel.UpdateOpenPreview(result);
