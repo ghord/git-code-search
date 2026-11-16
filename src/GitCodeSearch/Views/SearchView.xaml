@@ -12,6 +12,7 @@
     <UserControl.Resources>
         <converters:FileTypeToColorConverter x:Key="FileTypeToColorConverter" />
         <converters:FileNameConverter x:Key="FileNameConverter" />
+        <converters:DirectoryNameConverter x:Key="DirectoryNameConverter" />
 
         <!-- Context menus -->
 
@@ -342,6 +343,7 @@
                                              Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
                                              FontWeight="Bold" />
                                         <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
+                                        <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource DirectoryNameConverter}}" Foreground="Gray" />
                                     </TextBlock>
                                 </Border>
                             </Expander.Header>

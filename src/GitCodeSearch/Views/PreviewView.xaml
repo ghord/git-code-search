@@ -4,11 +4,25 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:GitCodeSearch.Views"
+             xmlns:viewmodels="clr-namespace:GitCodeSearch.ViewModels"
              xmlns:Wpf="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             d:DataContext="{d:DesignInstance Type=viewmodels:PreviewViewModel}"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800"
-             DataContextChanged="UserControl_DataContextChanged">
-    <Grid>
+             DataContextChanged="UserControl_DataContextChanged"
+             PreviewKeyDown="UserControl_PreviewKeyDown">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+            <Button Content="Previous" ToolTip="Previous hit (Shift+F8)" Padding="8,2" Margin="0,0,4,0"
+                    Command="{Binding PreviousHitCommand}"
+                    Style="{StaticResource PrimaryButton}"/>
+            <Button Content="Next" ToolTip="Next hit (F8)" Padding="8,2" Margin="0,0,8,0"
+                    Command="{Binding NextHitCommand}"
+                    Style="{StaticResource PrimaryButton}"/>
+            <TextBlock Text="{Binding HitCounter}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource MutedForegroundBrush}" />
+        </StackPanel>
+        <Separator DockPanel.Dock="Top" />
         <Wpf:WebView2 x:Name="WebView" />
-    </Grid>
+    </DockPanel>
 </UserControl>
