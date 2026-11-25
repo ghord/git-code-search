@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace GitCodeSearch;
 
@@ -29,14 +30,22 @@ public partial class MainWindow : Window
         ViewModel = new MainViewModel();
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
-
-        ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
-        Closed += (s, e) => ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
     }
 
-    private void ThemeManager_ThemeChanged(object? sender, System.EventArgs e)
+    /// <summary>
+    /// The headers are in one scrolled row, so a new or selected tab may be out of view.
+    /// </summary>
+    private void TabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        TabControl.ItemContainerStyle = ThemeManager.Rebase(TabControl.ItemContainerStyle);
+        // selection changes of the result lists bubble up too
+        if (e.OriginalSource != TabControl)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (TabControl.ItemContainerGenerator.ContainerFromItem(TabControl.SelectedItem) is TabItem tabItem)
+                tabItem.BringIntoView();
+        });
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

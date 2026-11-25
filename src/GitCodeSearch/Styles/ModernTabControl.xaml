@@ -1,49 +1,55 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:utilities="clr-namespace:GitCodeSearch.Utilities">
 
-    <!-- Modern TabControl + TabItem styles matching ModernButton / ModernCheckBox palette -->
+    <!-- Colors come from Themes/LightPalette.xaml or Themes/DarkPalette.xaml -->
+
+    <!-- Flat tab, the selected one is marked by an accent line over the header separator -->
     <Style x:Key="ModernTabItem" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Padding" Value="10,6"/>
-        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Bd"
-                  Background="{TemplateBinding Background}"
-                  BorderBrush="Transparent"
-                  BorderThickness="1"
-                  CornerRadius="4,4,0,0"
-                  Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="Content"
-                              ContentSource="Header"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center" />
-                    </Border>
-
+                    <Grid>
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4,4,0,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <Border x:Name="Underline"
+                                Height="2"
+                                VerticalAlignment="Bottom"
+                                Margin="4,0"
+                                CornerRadius="1"
+                                Background="Transparent"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
-                            <Setter Property="Foreground" Value="White"/>
-                            <Setter Property="Panel.ZIndex" Value="1"/>
-                            <!-- tuck into content border -->
-                            <Setter Property="Margin" Value="0,0,6,-1"/>
-                        </Trigger>
-
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                         </Trigger>
-
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.5"/>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Underline" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+                            <Setter Property="Panel.ZIndex" Value="1"/>
                         </Trigger>
-
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
-                            <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -51,48 +57,56 @@
         </Setter>
     </Style>
 
+    <!-- Headers in one row, scrolled with the mouse wheel -->
     <Style x:Key="ModernTabControl" TargetType="TabControl">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="Padding" Value="0"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
-                    <Grid>
+                    <Grid KeyboardNavigation.TabNavigation="Local">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Tab headers -->
-                        <TabPanel x:Name="HeaderPanel"
-                      Grid.Row="0"
-                      IsItemsHost="True"
-                      Margin="8,8,8,0"
-                      Background="Transparent" />
+                        <Grid Grid.Row="0">
+                            <!-- Separator under the headers, the accent line of the selected tab covers it -->
+                            <Border Height="1" VerticalAlignment="Bottom" Background="{TemplateBinding BorderBrush}"/>
+                            <ScrollViewer x:Name="HeaderScrollViewer"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Disabled"
+                                          CanContentScroll="False"
+                                          Focusable="False"
+                                          utilities:HorizontalWheelScroll.IsEnabled="True">
+                                <TabPanel x:Name="HeaderPanel"
+                                          IsItemsHost="True"
+                                          Background="Transparent"
+                                          KeyboardNavigation.TabIndex="1"/>
+                            </ScrollViewer>
+                        </Grid>
 
-                        <!-- Content area -->
-                        <Border x:Name="ContentBorder"
-                    Grid.Row="1"
-                    Background="{DynamicResource CardBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    Padding="8"
-                    Margin="8,-1,8,8"
-                    SnapsToDevicePixels="True">
+                        <Border Grid.Row="1"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                KeyboardNavigation.TabNavigation="Local"
+                                KeyboardNavigation.DirectionalNavigation="Contained"
+                                KeyboardNavigation.TabIndex="2">
                             <ContentPresenter x:Name="PART_SelectedContentHost"
-                                Margin="0"
-                                ContentSource="SelectedContent"/>
+                                              ContentSource="SelectedContent"/>
                         </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- Apply TabItem style to all TabItems by default when this dictionary is merged -->
-    <!--<Style TargetType="TabItem" BasedOn="{StaticResource ModernTabItem}" />
-    <Style TargetType="TabControl" BasedOn="{StaticResource ModernTabControl}" />-->
 
 </ResourceDictionary>
