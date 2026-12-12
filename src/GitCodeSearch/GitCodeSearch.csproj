@@ -16,6 +16,10 @@
         <PackageReference Include="WindowsAPICodePack" Version="8.0.6" />
     </ItemGroup>
     <ItemGroup>
+        <!-- also shown in the title bar of the main window -->
+        <Resource Include="GitCodeSearch.ico" />
+    </ItemGroup>
+    <ItemGroup>
         <Content Include="Monaco\**">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </Content>

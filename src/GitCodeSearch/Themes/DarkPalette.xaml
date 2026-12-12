@@ -31,6 +31,7 @@
 
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="#FF3F3F46"/>
+    <SolidColorBrush x:Key="TitleBarBrush" Color="#FF1F1F1F"/>
     <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#FF1F1F1F"/>
     <SolidColorBrush x:Key="StatusBarBorderBrush" Color="#FF3F3F46"/>
 

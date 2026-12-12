@@ -4,10 +4,12 @@ using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using System;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -40,7 +42,120 @@ public partial class MainWindow : Window
 
         RestorePlacement();
         Closing += (s, e) => SavePlacement();
+        StateChanged += (s, e) => UpdateTitleBarForState();
+        UpdateTitleBarForState();
     }
+
+    #region Own title bar
+
+    private const int WM_NCHITTEST = 0x0084;
+    private const int WM_NCLBUTTONDOWN = 0x00A1;
+    private const int WM_NCLBUTTONUP = 0x00A2;
+    private const int WM_NCMOUSELEAVE = 0x02A2;
+    private const int HTMAXBUTTON = 9;
+    private const int SM_CXSIZEFRAME = 32;
+    private const int SM_CXPADDEDBORDER = 92;
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
+    private void MinimizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void MaximizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MaximizeWindow(this);
+    private void RestoreWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.RestoreWindow(this);
+    private void CloseWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    /// <summary>
+    /// A maximized window with a custom chrome reaches past the screen by the width of its resize frame,
+    /// which would cut the title bar and the window buttons.
+    /// </summary>
+    private void UpdateTitleBarForState()
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
+        RestoreButton.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+
+        double frame = 0;
+        if (maximized)
+        {
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            frame = (GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER)) / scale;
+        }
+        RootGrid.Margin = new Thickness(frame);
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(TitleBarHook);
+    }
+
+    /// <summary>
+    /// Windows 11 shows the snap layouts when the maximize button answers HTMAXBUTTON to the hit test,
+    /// so the button is hit tested here; the mouse then no longer reaches it, so its hover and click are handled here too.
+    /// </summary>
+    private IntPtr TitleBarHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        switch (msg)
+        {
+            case WM_NCHITTEST:
+                bool over = IsOverMaximizeButton(lParam);
+                SetCaptionButtonHover(over);
+                if (over)
+                {
+                    handled = true;
+                    return HTMAXBUTTON;
+                }
+                break;
+            case WM_NCLBUTTONDOWN when wParam == HTMAXBUTTON:
+                handled = true;
+                break;
+            case WM_NCLBUTTONUP when wParam == HTMAXBUTTON:
+                handled = true;
+                if (WindowState == WindowState.Maximized)
+                    SystemCommands.RestoreWindow(this);
+                else
+                    SystemCommands.MaximizeWindow(this);
+                break;
+            case WM_NCMOUSELEAVE:
+                SetCaptionButtonHover(false);
+                break;
+        }
+        return IntPtr.Zero;
+    }
+
+    private Button VisibleMaximizeButton => WindowState == WindowState.Maximized ? RestoreButton : MaximizeButton;
+
+    private bool IsOverMaximizeButton(IntPtr lParam)
+    {
+        var button = VisibleMaximizeButton;
+        if (!button.IsVisible)
+            return false;
+
+        // screen coordinates in physical pixels, signed for monitors left of or above the primary one
+        int x = unchecked((short)(long)lParam);
+        int y = unchecked((short)((long)lParam >> 16));
+        try
+        {
+            var topLeft = button.PointToScreen(new Point(0, 0));
+            var bottomRight = button.PointToScreen(new Point(button.ActualWidth, button.ActualHeight));
+            return x >= topLeft.X && x < bottomRight.X && y >= topLeft.Y && y < bottomRight.Y;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private void SetCaptionButtonHover(bool hover)
+    {
+        var button = VisibleMaximizeButton;
+        if (hover)
+            button.SetResourceReference(BackgroundProperty, "PressedOverlayBrush");
+        else
+            button.ClearValue(BackgroundProperty);
+    }
+
+    #endregion
 
     /// <summary>
     /// The saved bounds are used only when they are still on a screen, a monitor may have been disconnected.
