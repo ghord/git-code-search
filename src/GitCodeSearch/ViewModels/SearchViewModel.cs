@@ -402,7 +402,7 @@ public class SearchViewModel : ViewModelBase
         {
             if (directory.Exists)
             {
-                var files = directory.GetFiles("*.sln");
+                var files = directory.GetFiles("*.sln?");
                 if (files.Length != 0)
                 {
                     ExplorerHelper.OpenFileInDefaultProgram(files[0].FullName);
