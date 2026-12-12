@@ -370,6 +370,7 @@
         <ListBox Grid.Row="2" 
                  x:Name="ResultsListBox"
                  KeyDown="ResultsListBox_KeyDown"
+                 SelectionChanged="ResultsListBox_SelectionChanged"
                  Margin="6" 
                  Padding="0"
                  AlternationCount="2"

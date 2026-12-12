@@ -14,11 +14,12 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class MainViewModel : ViewModelBase
+public class MainViewModel : ViewModelBase, IPreviewHost
 {
     public MainViewModel()
     {
-        SearchController = new SearchController(UpdateCurrentRepository);
+        SearchController = new SearchController(UpdateCurrentRepository, this);
+        TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
         SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
         SettingsCommand = new RelayCommand(SettingsAsync);
@@ -32,6 +33,75 @@ public class MainViewModel : ViewModelBase
         _ = UpdateBranchesAsync();
         _ = RepositoryStatus.StartAsync();
     }
+
+    #region Preview pane
+
+    public bool IsPreviewVisible
+    {
+        get => Settings.Current.ShowPreview;
+        set => SetField(ref Settings.Current.ShowPreview, value);
+    }
+
+    public PreviewViewModel? FilePreview
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public DiffPreviewViewModel? DiffPreview
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>
+    /// Which of the two editors is shown; each keeps its own web view, so switching does not reload Monaco.
+    /// </summary>
+    public bool IsFilePreviewShown => Preview is PreviewViewModel;
+    public bool IsDiffPreviewShown => Preview is DiffPreviewViewModel;
+    public bool IsPreviewEmpty => Preview == null;
+
+    public ViewModelBase? Preview
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(IsFilePreviewShown));
+            RaisePropertyChanged(nameof(IsDiffPreviewShown));
+            RaisePropertyChanged(nameof(IsPreviewEmpty));
+            RaisePropertyChanged(nameof(PreviewTitle));
+        }
+    }
+
+    public string PreviewTitle => Preview switch
+    {
+        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {file.SearchResult.Path}",
+        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Path}  {diff.SearchResult.Message}",
+        _ => string.Empty
+    };
+
+    public ICommand TogglePreviewCommand { get; }
+
+    public void ShowPreview(ViewModelBase? preview, bool reveal)
+    {
+        switch (preview)
+        {
+            case PreviewViewModel file:
+                FilePreview = file;
+                break;
+            case DiffPreviewViewModel diff:
+                DiffPreview = diff;
+                break;
+        }
+
+        Preview = preview;
+
+        if (reveal)
+            IsPreviewVisible = true;
+    }
+
+    #endregion
 
     public bool IsCaseSensitive
     {
@@ -126,6 +196,7 @@ public class MainViewModel : ViewModelBase
     private async Task SearchAsync(CancellationToken cancellationToken)
     {
         UpdateSearchHistory();
+        ShowPreview(null, reveal: false);
         await SearchController.SearchAsync(cancellationToken);
     }
 

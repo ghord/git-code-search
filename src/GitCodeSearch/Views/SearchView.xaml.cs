@@ -9,6 +9,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
+using System;
 
 namespace GitCodeSearch.Views
 {
@@ -22,11 +24,35 @@ namespace GitCodeSearch.Views
         /// </summary>
         private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> collapsedGroups_ = new();
 
+        /// <summary>
+        /// Holding an arrow key moves the selection quickly, the preview loads only when it stops.
+        /// </summary>
+        private readonly DispatcherTimer previewTimer_ = new() { Interval = TimeSpan.FromMilliseconds(150) };
+
         public SearchView()
         {
             InitializeComponent();
             DataContextChanged += SearchView_DataContextChanged;
+            previewTimer_.Tick += PreviewTimer_Tick;
         }
+
+        private void ResultsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            previewTimer_.Stop();
+            previewTimer_.Start();
+        }
+
+        private void PreviewTimer_Tick(object? sender, EventArgs e)
+        {
+            previewTimer_.Stop();
+            if (DataContext is SearchViewModel viewModel)
+                viewModel.UpdatePreview(ResultsListBox.SelectedItem as ISearchResult);
+        }
+
+        /// <summary>
+        /// Shows the selected result when the hidden preview pane is opened.
+        /// </summary>
+        public void RefreshPreview() => PreviewTimer_Tick(null, EventArgs.Empty);
 
         /// <summary>
         /// The view is shared by the tabs, so only the selected tab may move the selection.
@@ -84,9 +110,6 @@ namespace GitCodeSearch.Views
                 ResultsListBox.UpdateLayout();
                 (ResultsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem)?.Focus();
             }
-
-            if (DataContext is SearchViewModel viewModel && item is ISearchResult result)
-                viewModel.UpdateOpenPreview(result);
         }
 
         private static IEnumerable<object> GetDisplayedItems(ICollectionView view)

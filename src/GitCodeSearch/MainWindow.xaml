@@ -18,6 +18,7 @@
         <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveResultsCommand}" />
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding SettingsCommand}" />
+        <KeyBinding Key="F4" Command="{Binding TogglePreviewCommand}" />
     </Window.InputBindings>
     <Window.Resources>
 
@@ -103,11 +104,20 @@
                     ToolTip="Settings (Ctrl+,)" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding FetchAllCommand}" Content=""
                     ToolTip="Fetch All" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
+            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding TogglePreviewCommand}" Content="Preview"
+                    ToolTip="Show or hide the preview (F4)" Padding="5,2" Style="{StaticResource GhostButton}" />
 
         </DockPanel>
         
-        <!-- Search results -->
-        <TabControl x:Name="TabControl" Grid.Row="2" Margin="4" ItemsSource="{Binding SearchController}"
+        <!-- Search results and the preview pane -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="250" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="Auto" />
+                <ColumnDefinition x:Name="PreviewColumn" Width="520" />
+            </Grid.ColumnDefinitions>
+
+        <TabControl x:Name="TabControl" Margin="4" ItemsSource="{Binding SearchController}"
                     SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000"
                     Style="{StaticResource ModernTabControl}"
                     SelectionChanged="TabControl_SelectionChanged">
@@ -187,6 +197,40 @@
                 </DataTemplate>
             </TabControl.ContentTemplate>
         </TabControl>
+
+            <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                          ToolTip="Drag to resize the preview" DragCompleted="PreviewSplitter_DragCompleted"
+                          Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Preview pane: the editors are created once and kept, loading Monaco takes a while -->
+            <Border x:Name="PreviewPane" Grid.Column="2" Margin="0,4,4,4" BorderThickness="1" CornerRadius="3"
+                    BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource CardBrush}"
+                    Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,4,4,4">
+                        <Button DockPanel.Dock="Right" Command="{Binding TogglePreviewCommand}" ToolTip="Hide preview (F4)"
+                                Padding="6,2" Style="{StaticResource GhostButton}" BorderThickness="0">
+                            <Path Data="M 0 0 L 8 8 M 8 0 L 0 8" Width="8" Height="8" StrokeThickness="1.3"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                        <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding PreviewTitle}" ToolTip="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid>
+                        <views:PreviewView DataContext="{Binding FilePreview}"
+                                           Visibility="{Binding DataContext.IsFilePreviewShown, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <views:DiffPreviewView DataContext="{Binding DiffPreview}"
+                                               Visibility="{Binding DataContext.IsDiffPreviewShown, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundBrush}"
+                                   Visibility="{Binding IsPreviewEmpty, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                   Text="Select a file or code history result to preview it here.&#x0a;Commit messages open in the browser (Enter)." />
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- Status bar -->
         <StatusBar Grid.Row="3" Background="{DynamicResource StatusBarBackgroundBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource StatusBarBorderBrush}">

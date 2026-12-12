@@ -19,12 +19,17 @@ namespace GitCodeSearch.ViewModels;
 
 public class SearchViewModel : ViewModelBase
 {
-    private static readonly PreviewView previewView_ = new();
-    private static readonly DiffPreviewView diffPreviewView_ = new();
+    /// <summary>
+    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane.
+    /// </summary>
+    private static int previewRequest_;
 
-    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch)
+    private readonly IPreviewHost previewHost_;
+
+    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost)
     {
         OnRepositorySearch = onRepositorySearch;
+        previewHost_ = previewHost;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
@@ -145,18 +150,40 @@ public class SearchViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Shows the result in the preview window if the window for its type is already open.
+    /// Shows the selected result in the preview pane when the pane is open; results without a preview empty it.
+    /// Not a command: a command cannot run again while it runs, so a quick selection change would be lost.
     /// </summary>
-    public void UpdateOpenPreview(ISearchResult result)
+    public async void UpdatePreview(ISearchResult? result)
     {
-        if ((result is FileContentSearchResult && DialogHelper.IsWindowOpen(previewView_))
-            || (result is CodeHistorySearchResult && DialogHelper.IsWindowOpen(diffPreviewView_)))
+        if (!previewHost_.IsPreviewVisible)
+            return;
+
+        try
         {
-            OpenResult(result);
+            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
         }
     }
 
-    private async Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
+    private async Task ShowPreviewInternalAsync(ISearchResult? result, bool reveal, CancellationToken cancellationToken)
+    {
+        int request = Interlocked.Increment(ref previewRequest_);
+
+        ViewModelBase? preview = result switch
+        {
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, cancellationToken),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, cancellationToken),
+            _ => null
+        };
+
+        if (request == previewRequest_ && !cancellationToken.IsCancellationRequested)
+            previewHost_.ShowPreview(preview, reveal);
+    }
+
+    private async Task<PreviewViewModel> CreateFilePreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
     {
         var hits = Results.OfType<FileContentSearchResult>()
             .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
@@ -164,13 +191,21 @@ public class SearchViewModel : ViewModelBase
             .ToList();
         var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
-        string content = previewView_.DataContext is PreviewViewModel previous && previous.IsSameFile(searchResult)
+        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.IsSameFile(searchResult)
             ? previous.Content
             : await searchResult.GetFileContentAsync(cancellationToken);
 
-        previewView_.DataContext = new PreviewViewModel(searchResult, content, hits, navigate);
-        DialogHelper.ShowWindow(previewView_, searchResult.Path);
+        return new PreviewViewModel(searchResult, content, hits, navigate);
     }
+
+    private async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    {
+        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
+        return new DiffPreviewViewModel(searchResult, original, modified);
+    }
+
+    private Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken) =>
+        ShowPreviewInternalAsync(searchResult, reveal: true, cancellationToken);
 
     private void OpenFile(FileContentSearchResult searchResult)
     {
@@ -242,12 +277,8 @@ public class SearchViewModel : ViewModelBase
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
     }
 
-    private async Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
-    {
-        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
-        diffPreviewView_.DataContext = new DiffPreviewViewModel(searchResult, original, modified);
-        DialogHelper.ShowWindow(diffPreviewView_, $"{searchResult.Hash} {searchResult.Path} - {searchResult.Message}", 1200, 700);
-    }
+    private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
+        ShowPreviewInternalAsync(searchResult, reveal: true, cancellationToken);
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {

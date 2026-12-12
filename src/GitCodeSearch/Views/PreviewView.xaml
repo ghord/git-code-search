@@ -12,17 +12,16 @@
              DataContextChanged="UserControl_DataContextChanged"
              PreviewKeyDown="UserControl_PreviewKeyDown">
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
-            <Button Content="Previous" ToolTip="Previous hit (Shift+F8)" Padding="8,2" Margin="0,0,4,0"
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,6,4">
+            <Button Content="↑ Previous" ToolTip="Previous result (Shift+F8)" Padding="8,1" Margin="0,0,4,0"
                     Command="{Binding PreviousHitCommand}"
-                    Style="{StaticResource PrimaryButton}"/>
-            <Button Content="Next" ToolTip="Next hit (F8)" Padding="8,2" Margin="0,0,8,0"
+                    Style="{StaticResource GhostButton}"/>
+            <Button Content="↓ Next" ToolTip="Next result (F8)" Padding="8,1" Margin="0,0,8,0"
                     Command="{Binding NextHitCommand}"
-                    Style="{StaticResource PrimaryButton}"/>
+                    Style="{StaticResource GhostButton}"/>
             <TextBlock Text="{Binding HitCounter}" VerticalAlignment="Center"
                        Foreground="{DynamicResource MutedForegroundBrush}" />
         </StackPanel>
-        <Separator DockPanel.Dock="Top" />
         <Wpf:WebView2 x:Name="WebView" />
     </DockPanel>
 </UserControl>
