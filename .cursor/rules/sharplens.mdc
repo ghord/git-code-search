@@ -1,0 +1,11 @@
+---
+description: Use SharpLens MCP for C# code
+alwaysApply: true
+---
+# C# code: use SharpLens
+For C# code in this repository, prefer the SharpLens MCP tools over plain text search and reading whole files:
+- Navigation: `search_symbols`, `go_to_definition`, `find_references`, `find_callers`, `find_implementations`.
+- Understanding code: `get_type_overview`, `get_file_overview`, `get_method_source`, `analyze_method`.
+- Before changing a signature or renaming: `analyze_change_impact`, then `rename_symbol` / `change_signature`.
+- After editing C# files with Edit/Write: call `sync_documents` with the changed files, then `get_diagnostics` to check for compile errors.
+XAML, HTML and JavaScript files are not covered by SharpLens; use regular tools for them.

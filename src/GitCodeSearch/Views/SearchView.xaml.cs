@@ -9,6 +9,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System;
 
 namespace GitCodeSearch.Views
 {
@@ -22,10 +25,101 @@ namespace GitCodeSearch.Views
         /// </summary>
         private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> collapsedGroups_ = new();
 
+        /// <summary>
+        /// Holding an arrow key moves the selection quickly, the preview loads only when it stops.
+        /// </summary>
+        private readonly DispatcherTimer previewTimer_ = new() { Interval = TimeSpan.FromMilliseconds(150) };
+
         public SearchView()
         {
             InitializeComponent();
+            DataContextChanged += SearchView_DataContextChanged;
+            previewTimer_.Tick += PreviewTimer_Tick;
         }
+
+        private void ResultsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            previewTimer_.Stop();
+            previewTimer_.Start();
+        }
+
+        private void PreviewTimer_Tick(object? sender, EventArgs e)
+        {
+            previewTimer_.Stop();
+            if (DataContext is SearchViewModel viewModel)
+                viewModel.UpdatePreview(ResultsListBox.SelectedItem as ISearchResult);
+        }
+
+        /// <summary>
+        /// Shows the selected result when the hidden preview pane is opened.
+        /// </summary>
+        public void RefreshPreview() => PreviewTimer_Tick(null, EventArgs.Empty);
+
+        /// <summary>
+        /// The view is shared by the tabs, so only the selected tab may move the selection.
+        /// </summary>
+        private void SearchView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.OldValue is SearchViewModel oldViewModel)
+                oldViewModel.AdjacentResultRequested -= SelectAdjacentFileContentResult;
+            if (e.NewValue is SearchViewModel newViewModel)
+            {
+                newViewModel.AdjacentResultRequested += SelectAdjacentFileContentResult;
+                newViewModel.UpdateGrouping();
+            }
+        }
+
+        private void ExpandAll_Click(object sender, RoutedEventArgs e) =>
+            SetGroupsExpanded(_ => true);
+
+        /// <summary>
+        /// Keeps the repositories expanded, so the list shows the matching files.
+        /// </summary>
+        private void CollapseFiles_Click(object sender, RoutedEventArgs e) =>
+            SetGroupsExpanded(group => group.Items.OfType<CollectionViewGroup>().Any());
+
+        /// <summary>
+        /// Group containers are virtualized, so the state is stored for every group and applied to the realized expanders.
+        /// </summary>
+        private void SetGroupsExpanded(Func<CollectionViewGroup, bool> isExpanded)
+        {
+            if (CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource)?.Groups is not { } groups)
+                return;
+
+            foreach (var group in AllGroups(groups))
+                collapsedGroups_.AddOrUpdate(group, new StrongBox<bool>(!isExpanded(group)));
+
+            foreach (var expander in FindVisualChildren<Expander>(ResultsListBox))
+            {
+                if (expander.DataContext is CollectionViewGroup group)
+                    expander.IsExpanded = isExpanded(group);
+            }
+
+            static IEnumerable<CollectionViewGroup> AllGroups(IEnumerable items)
+            {
+                foreach (var group in items.OfType<CollectionViewGroup>())
+                {
+                    yield return group;
+                    foreach (var child in AllGroups(group.Items))
+                        yield return child;
+                }
+            }
+        }
+
+        private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T found)
+                    yield return found;
+                foreach (var descendant in FindVisualChildren<T>(child))
+                    yield return descendant;
+            }
+        }
+
+        private void SelectAdjacentFileContentResult(ISearchResult current, int direction) =>
+            SelectAdjacentResult(direction, current, fileContentOnly: true, focus: false);
 
         private void GroupExpander_Loaded(object sender, RoutedEventArgs e)
         {
@@ -45,14 +139,18 @@ namespace GitCodeSearch.Views
 
         /// <summary>
         /// Selects the next (direction 1) or previous (direction -1) result in display order, skipping collapsed groups.
+        /// The move starts from <paramref name="current"/>, or from the selected result when it is not given.
         /// </summary>
-        public void SelectAdjacentResult(int direction)
+        public void SelectAdjacentResult(int direction, object? current = null, bool fileContentOnly = false, bool focus = true)
         {
-            var items = GetDisplayedItems(CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource)).ToList();
+            current ??= ResultsListBox.SelectedItem;
+            var items = GetDisplayedItems(CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource))
+                .Where(item => !fileContentOnly || item is FileContentSearchResult || item == current)
+                .ToList();
             if (items.Count == 0)
                 return;
 
-            int index = items.IndexOf(ResultsListBox.SelectedItem);
+            int index = items.IndexOf(current);
             index = index < 0
                 ? (direction > 0 ? 0 : items.Count - 1)
                 : (index + direction + items.Count) % items.Count;
@@ -60,11 +158,11 @@ namespace GitCodeSearch.Views
             var item = items[index];
             ResultsListBox.SelectedItem = item;
             ResultsListBox.ScrollIntoView(item);
-            ResultsListBox.UpdateLayout();
-            (ResultsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem)?.Focus();
-
-            if (DataContext is SearchViewModel viewModel && item is ISearchResult result)
-                viewModel.UpdateOpenPreview(result);
+            if (focus)
+            {
+                ResultsListBox.UpdateLayout();
+                (ResultsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem)?.Focus();
+            }
         }
 
         private static IEnumerable<object> GetDisplayedItems(ICollectionView view)

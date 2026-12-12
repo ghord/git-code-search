@@ -12,18 +12,29 @@
         xmlns:local="clr-namespace:GitCodeSearch"
         mc:Ignorable="d" x:Name="Root"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Title="Git Code Search" Height="768" Width="1024">
+        Title="Git Code Search" Height="820" Width="1320">
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding SearchCommand.CancelCommand}" />
         <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveResultsCommand}" />
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding SettingsCommand}" />
+        <KeyBinding Key="F4" Command="{Binding TogglePreviewCommand}" />
+        <KeyBinding Key="C" Modifiers="Alt" Command="{Binding ToggleCaseSensitiveCommand}" />
+        <KeyBinding Key="R" Modifiers="Alt" Command="{Binding ToggleRegexCommand}" />
+        <KeyBinding Key="W" Modifiers="Alt" Command="{Binding ToggleWholeWordCommand}" />
+        <!-- Alt+1/2/3, because ZoomIt takes Ctrl+1/2/3 as global hotkeys; Ctrl works without it -->
+        <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.FileContent}" />
+        <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.FileContent}" />
+        <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CommitMessage}" />
+        <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CommitMessage}" />
+        <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CodeHistory}" />
+        <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CodeHistory}" />
     </Window.InputBindings>
     <Window.Resources>
 
 
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <converters:EnumConverter EnumType="{x:Type m:SearchType}" x:Key="SearchTypeConverter" />
+        <converters:EnumMatchConverter x:Key="EnumMatchConverter" />
         <DataTemplate x:Key="BranchTemplate">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="★" FontFamily="Segoe UI Symbol" FontSize="13"
@@ -40,42 +51,77 @@
             <RowDefinition  Height="Auto" />
         </Grid.RowDefinitions>
 
-        <DockPanel LastChildFill="True" Margin="6,2">
-            <Button DockPanel.Dock="Right"  Margin="2" Grid.Column="1" Padding="5,2" MinWidth="75" IsDefault="True" TabIndex="2" Width="75"
-                    Command="{Binding SearchCommand}"
+        <!-- Search bar: search type, text with its options, branch, search and the tools -->
+        <DockPanel LastChildFill="True" Margin="8,6,8,3">
+            <Border DockPanel.Dock="Left" Style="{StaticResource SegmentPanelBorder}" Margin="0,0,6,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="Content" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
+                                 ToolTip="Search the content of files (Alt+1)"
+                                 IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=FileContent}" />
+                    <RadioButton Content="Commits" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
+                                 ToolTip="Search commit messages, optionally by author (Alt+2)"
+                                 IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=CommitMessage}" />
+                    <RadioButton Content="History" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
+                                 ToolTip="Find commits which added or removed the searched text (Alt+3)"
+                                 IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=CodeHistory}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Tools -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                <ToggleButton Style="{StaticResource IconToggleButton}" Content="&#xE8A0;" Height="28"
+                              IsChecked="{Binding IsPreviewVisible}" ToolTip="Show or hide the preview (F4)" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE896;" Height="28"
+                        Command="{Binding FetchAllCommand}" ToolTip="Fetch all repositories" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE74E;" Height="28"
+                        Command="{Binding SaveResultsCommand}" ToolTip="Save results (Ctrl+S)" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE713;" Height="28"
+                        Command="{Binding SettingsCommand}" ToolTip="Settings (Ctrl+,)" />
+            </StackPanel>
+
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,0" MinWidth="90" Height="28" IsDefault="True" TabIndex="2"
+                    Command="{Binding SearchCommand}" ToolTip="Search (Enter)"
                     Style="{StaticResource PrimaryButton}">
-                <Button.Content>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Viewbox Width="15" Height="15" Margin="0,0,5,0">
-                            <Path Data="M 6 2 C 3.79 2 2 3.79 2 6 C 2 8.21 3.79 10 6 10 C 6.9 10 7.72 9.7 8.41 9.19 L 12.22 13 L 13 12.22 L 9.19 8.41 C 9.7 7.72 10 6.9 10 6 C 10 3.79 8.21 2 6 2 Z M 6 3.5 C 7.38 3.5 8.5 4.62 8.5 6 C 8.5 7.38 7.38 8.5 6 8.5 C 4.62 8.5 3.5 7.38 3.5 6 C 3.5 4.62 4.62 3.5 6 3.5 Z"
-                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                        </Viewbox>
-                        <TextBlock Text="Search" VerticalAlignment="Center" FontWeight="Normal"/>
-                    </StackPanel>
-                </Button.Content>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Search" VerticalAlignment="Center" FontWeight="Normal"/>
+                </StackPanel>
             </Button>
 
-            <ComboBox Margin="2" VerticalAlignment="Center" DockPanel.Dock="Right" SelectedIndex="0" TabIndex="1" MinWidth="150"
-                      ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}" 
+            <ComboBox DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                      SelectedIndex="0" TabIndex="1" MinWidth="170" Height="28" ToolTip="Branch to search, empty for the working tree"
+                      ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
                       SelectedValue="{Binding Branch}"
-                      ItemTemplate="{StaticResource BranchTemplate}" 
-                      MinHeight="23.5"/>
+                      ItemTemplate="{StaticResource BranchTemplate}" />
 
-            <ComboBox x:Name="SearchBox" Margin="2" Padding="2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True"
-                      ToolTip="Search text (Ctrl+Shift+F). F8 / Shift+F8 go to the next / previous result."
-                     Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" 
-                     />
+            <!-- Search options sit right of the text, as in the find box of code editors -->
+            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentPanelBorder}" Margin="4,0,0,0" Padding="1" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton Style="{StaticResource OptionToggleButton}" Content="Aa" IsChecked="{Binding IsCaseSensitive}"
+                                  ToolTip="Match case (Alt+C)" />
+                    <ToggleButton Style="{StaticResource OptionToggleButton}" IsChecked="{Binding IsWholeWord}"
+                                  IsEnabled="{Binding IsWholeWordAvailable}"
+                                  ToolTip="Match whole word (Alt+W), file content only">
+                        <TextBlock Text="ab" TextDecorations="Underline" />
+                    </ToggleButton>
+                    <ToggleButton Style="{StaticResource OptionToggleButton}" Content=".*" IsChecked="{Binding IsRegex}"
+                                  ToolTip="Use regular expression (Alt+R)" />
+                </StackPanel>
+            </Border>
+
+            <ComboBox x:Name="SearchBox" Height="28" Padding="4,2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True"
+                      ToolTip="Search text (Ctrl+F). F8 / Shift+F8 go to the next / previous result."
+                      Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" />
         </DockPanel>
 
-        <DockPanel Grid.Row="1" Margin="6,0" LastChildFill="False">
-            <CheckBox Margin="2" IsChecked="{Binding IsCaseSensitive, Mode=TwoWay}" VerticalAlignment="Center" Content="Case sensitive" Style="{StaticResource ModernCheckBox}" />
-            <CheckBox Margin="20, 0, 0, 0" IsChecked="{Binding IsRegex, Mode=TwoWay}" VerticalAlignment="Center" Content="Regex" Style="{StaticResource ModernCheckBox}" />
-
-
-
-            <TextBlock VerticalAlignment="Center" Margin="20,0,5,0">File filter:</TextBlock>
-            <ComboBox MinWidth="100" Margin="2" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True" 
+        <!-- Filters -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,0,8,2">
+            <TextBlock VerticalAlignment="Center" Margin="2,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}"
+                       Text="Files" Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <ComboBox MinWidth="140" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
+                      ToolTip="File patterns separated by ';', e.g. *.cs;*.csproj"
+                      Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                       Text="{Binding Pattern, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
                 <ComboBoxItem>*</ComboBoxItem>
                 <ComboBoxItem>*.cs</ComboBoxItem>
@@ -85,43 +131,41 @@
                 <ComboBoxItem>*.css</ComboBoxItem>
             </ComboBox>
 
-            <TextBlock Margin="20,0,6,0" VerticalAlignment="Center">Search type:</TextBlock>
-            <ComboBox Margin="2" VerticalAlignment="Center" MinWidth="125" SelectedIndex="{Binding SearchType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SearchTypeConverter}}">
-                <ComboBoxItem>File content</ComboBoxItem>
-                <ComboBoxItem>Commit messages</ComboBoxItem>
-                <ComboBoxItem ToolTip="Commits which added or removed the searched text">Code history</ComboBoxItem>
-            </ComboBox>
-
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Margin="20,0,6,0" VerticalAlignment="Center">Author:</TextBlock>
-                <TextBox Margin="2" VerticalAlignment="Stretch" MinWidth="100" Text="{Binding SearchController.Author, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
+                <TextBlock Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}" Text="Author" />
+                <TextBox MinWidth="140" MinHeight="22" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
+                         Text="{Binding SearchController.Author, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
             </StackPanel>
-            
-            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding SaveResultsCommand}" Content=""
-                    ToolTip="Save results (Ctrl+S)" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
-            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding SettingsCommand}" Content="" 
-                    ToolTip="Settings (Ctrl+,)" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
-            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2" Command="{Binding FetchAllCommand}" Content=""
-                    ToolTip="Fetch All" FontFamily="Segoe UI Symbol" Padding="5,2" Style="{StaticResource GhostButton}" />
+        </StackPanel>
 
-        </DockPanel>
-        
-        <!-- Search results -->
-        <TabControl x:Name="TabControl" Grid.Row="2" Margin="4" ItemsSource="{Binding SearchController}"
-                    SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000">
+        <!-- Search results and the preview pane -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="250" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="Auto" />
+                <ColumnDefinition x:Name="PreviewColumn" Width="520" />
+            </Grid.ColumnDefinitions>
+
+        <TabControl x:Name="TabControl" Margin="4" ItemsSource="{Binding SearchController}"
+                    SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000"
+                    Style="{StaticResource ModernTabControl}"
+                    SelectionChanged="TabControl_SelectionChanged">
             <TabControl.ItemContainerStyle>
-                <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource {x:Type TabItem}}">
+                <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource ModernTabItem}">
                     <Setter Property="Visibility" Value="{Binding TabVisibility}"/>
                     <Setter Property="AllowDrop" Value="True"/>
                     <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove"/>
                     <EventSetter Event="Drop" Handler="TabItem_Drop"/>
+                    <EventSetter Event="MouseUp" Handler="TabItem_Click"/>
                     <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}" />
                     <Setter Property="ContextMenu">
                         <Setter.Value>
                             <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                                <MenuItem Header="Close tab" FontWeight="Bold" 
+                                <MenuItem Header="Close tab" InputGestureText="Ctrl+W" FontWeight="SemiBold" 
                                           Command="{Binding Tag.CloseTabCommand}" 
-                                          CommandParameter="{Binding DataContext}"/>
+                                          CommandParameter="{Binding DataContext}">
+                                    <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE711;" /></MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Close other tabs" 
                                           Command="{Binding Tag.CloseOtherTabsCommand}"
                                           CommandParameter="{Binding DataContext}"/>
@@ -135,28 +179,46 @@
             </TabControl.ItemContainerStyle>
             <TabControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid MouseUp="TabItem_Click" Background="Transparent" Margin="-6,-2">
-                        <Grid Margin="6,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Results.Count}" Margin="0,0,4,0" FontWeight="Bold" Foreground="Gray"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Search}" ToolTip="{Binding Search}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
-                            <TextBlock Grid.Column="2" Text="{Binding Author}" Margin="4,0,0,0" Foreground="Gray" />
-                            <TextBlock x:Name="CloseButton" Grid.Column="3"
-                                   Margin="3,0,0,0" Width="10" Height="10"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontFamily="Segoe UI Symbol" FontSize="10"
-                                   Text="" MouseDown="CloseButton_Click" Visibility="Hidden" />
-                        </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Results.Count}" Margin="0,0,6,0" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Search}" ToolTip="{Binding Search}" TextTrimming="CharacterEllipsis" MaxWidth="200"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Author}" Margin="4,0,0,0"
+                                   Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
+                        <!-- Hidden instead of collapsed, so the tab keeps its width -->
+                        <Border x:Name="CloseButton" Grid.Column="3" Margin="6,0,-4,0" Width="16" Height="16" CornerRadius="3"
+                                VerticalAlignment="Center" Cursor="Hand" ToolTip="Close tab (Ctrl+W)"
+                                MouseDown="CloseButton_Click" Visibility="Hidden">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock FontFamily="Segoe UI Symbol" FontSize="9"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                       Text="" />
+                        </Border>
                     </Grid>
                     <DataTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True" >
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
                             <Setter TargetName="CloseButton" Property="Visibility" Value="Visible"/>
-                        </Trigger>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                            <Setter TargetName="CloseButton" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </TabControl.ItemTemplate>
@@ -166,6 +228,62 @@
                 </DataTemplate>
             </TabControl.ContentTemplate>
         </TabControl>
+
+            <!-- Shown before the first search -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SearchController.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="Type the text to find and press Enter" FontSize="16" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,0,10" />
+                <TextBlock Foreground="{DynamicResource MutedForegroundBrush}" HorizontalAlignment="Left" LineHeight="20">
+                    <Run Text="Alt+1 / 2 / 3" FontWeight="SemiBold" /><Run Text="   search file content, commit messages or code history" /><LineBreak />
+                    <Run Text="Alt+C / W / R" FontWeight="SemiBold" /><Run Text="   match case, whole word, regular expression" /><LineBreak />
+                    <Run Text="↑ ↓, F8" FontWeight="SemiBold" /><Run Text="   move through the results, the preview follows" /><LineBreak />
+                    <Run Text="Enter" FontWeight="SemiBold" /><Run Text="   open the result, F4 shows or hides the preview" />
+                </TextBlock>
+            </StackPanel>
+
+            <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                          ToolTip="Drag to resize the preview" DragCompleted="PreviewSplitter_DragCompleted"
+                          Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Preview pane: the editors are created once and kept, loading Monaco takes a while -->
+            <Border x:Name="PreviewPane" Grid.Column="2" Margin="0,4,4,4" BorderThickness="1" CornerRadius="3"
+                    BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource CardBrush}"
+                    Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,4,4,4">
+                        <Button DockPanel.Dock="Right" Command="{Binding TogglePreviewCommand}" ToolTip="Hide preview (F4)"
+                                Padding="6,2" Style="{StaticResource GhostButton}" BorderThickness="0">
+                            <Path Data="M 0 0 L 8 8 M 8 0 L 0 8" Width="8" Height="8" StrokeThickness="1.3"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Button>
+                        <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding PreviewTitle}" ToolTip="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid>
+                        <views:PreviewView DataContext="{Binding FilePreview}"
+                                           Visibility="{Binding DataContext.IsFilePreviewShown, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <views:DiffPreviewView DataContext="{Binding DiffPreview}"
+                                               Visibility="{Binding DataContext.IsDiffPreviewShown, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundBrush}"
+                                   Visibility="{Binding IsPreviewEmpty, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                   Text="Select a file or code history result to preview it here.&#x0a;Commit messages open in the browser (Enter)." />
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- Status bar -->
         <StatusBar Grid.Row="3" Background="{DynamicResource StatusBarBackgroundBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource StatusBarBorderBrush}">
@@ -183,10 +301,10 @@
                         <TextBlock Text="{Binding RepositoryStatus.Summary}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="Gray" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding RepositoryStatus.NeedsAttention}" Value="True">
-                                            <Setter Property="Foreground" Value="DarkOrange" />
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -199,7 +317,7 @@
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,4">
                                     <TextBlock Text="Repository status" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding RepositoryStatus.AutoFetchDescription}" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RepositoryStatus.AutoFetchDescription}" Foreground="{DynamicResource MutedForegroundBrush}" Margin="10,0" VerticalAlignment="Center" />
                                     <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Fetch all"
                                             Command="{Binding FetchAllCommand}" Style="{StaticResource GhostButton}" />
                                     <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Refresh"
@@ -230,39 +348,43 @@
                     </Popup>
                 </Grid>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock>
-                    <Run Text="Auto fetch (" />
-                    <Hyperlink Command="{Binding RepositoryStatus.CancelAutoFetchCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <!-- Fixed widths and the repository path last, so the Cancel buttons stay in place while the work goes on;
+                 the background auto fetch comes last, so it does not move the others when it starts or ends -->
+            <StatusBarItem Margin="5,0" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Searching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
+                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                    <TextBlock Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /></TextBlock>
+                    <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding SearchCommand.CancelCommand}" ToolTip="Cancel (Esc)" />
+                    <TextBlock Width="260" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource MutedForegroundBrush}"
+                               Text="{Binding CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding CurrentRepository.Path, Mode=OneWay}" />
+                </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock>
-                    <Run Text="Searching (" />
-                    <Hyperlink Command="{Binding SearchCommand.CancelCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <StatusBarItem Margin="5,0" Visibility="{Binding FetchAllCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Fetching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
+                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                    <TextBlock Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /></TextBlock>
+                    <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding FetchAllCommand.CancelCommand}" ToolTip="Cancel" />
+                    <TextBlock Width="260" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource MutedForegroundBrush}"
+                               Text="{Binding CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding CurrentRepository.Path, Mode=OneWay}" />
+                </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding FetchAllCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
-
-                <TextBlock>
-                    <Run Text="Fetching (" />
-                    <Hyperlink Command="{Binding FetchAllCommand.CancelCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <StatusBarItem Margin="5,0" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Auto fetch" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding RepositoryStatus.CancelAutoFetchCommand}" ToolTip="Cancel" />
+                    <TextBlock Width="260" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource MutedForegroundBrush}"
+                               Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" />
+                </StackPanel>
             </StatusBarItem>
 
         </StatusBar>

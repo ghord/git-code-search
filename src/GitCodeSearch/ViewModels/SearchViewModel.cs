@@ -8,22 +8,29 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace GitCodeSearch.ViewModels;
 
 public class SearchViewModel : ViewModelBase
 {
-    private static readonly PreviewView previewView_ = new();
-    private static readonly DiffPreviewView diffPreviewView_ = new();
+    /// <summary>
+    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane.
+    /// </summary>
+    private static int previewRequest_;
 
-    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch)
+    private readonly IPreviewHost previewHost_;
+
+    public SearchViewModel(string searchText, string author, Action<Repository?> onRepositorySearch, IPreviewHost previewHost)
     {
         OnRepositorySearch = onRepositorySearch;
+        previewHost_ = previewHost;
         Initialize(searchText, author);
 
         ShowPreviewCommand = new RelayCommand<FileContentSearchResult>(ShowPreviewAsync);
@@ -42,28 +49,152 @@ public class SearchViewModel : ViewModelBase
         OpenRepositoryInCursorCommand = new RelayCommand<Repository>(OpenRepositoryInCursor);
         OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(OpenRepositoryInTerminal);
 
+        Results.CollectionChanged += (s, e) => ScheduleSummaryUpdate();
         UpdateGrouping();
     }
 
+    #region Grouping
+
+    private bool isGrouped_;
+
+    /// <summary>
+    /// Grouping is a setting of all tabs; a tab applies a change made in another tab when it is shown (<see cref="UpdateGrouping"/>).
+    /// </summary>
     public bool IsGrouped
+    {
+        get => isGrouped_;
+        set
+        {
+            Settings.Current.GroupResults = value;
+            UpdateGrouping();
+        }
+    }
+
+    public void UpdateGrouping()
+    {
+        bool grouped = Settings.Current.GroupResults;
+        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
+
+        if (grouped != groupDescriptions.Count > 0)
+        {
+            groupDescriptions.Clear();
+
+            if (grouped)
+            {
+                groupDescriptions.Add(new RepositoryGroupDescription());
+                groupDescriptions.Add(new FileGroupDescription());
+            }
+        }
+
+        isGrouped_ = grouped;
+        RaisePropertyChanged(nameof(IsGrouped));
+    }
+
+    #endregion
+
+    #region Summary, filter and empty state
+
+    private bool summaryScheduled_;
+    private readonly Stopwatch searchStopwatch_ = new();
+
+    public bool IsSearching
     {
         get => field;
         private set => SetField(ref field, value);
     }
 
-    public void UpdateGrouping()
+    public bool HasSearched
     {
-        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
-        groupDescriptions.Clear();
-
-        if (Settings.Current.GroupResults)
-        {
-            groupDescriptions.Add(new RepositoryGroupDescription());
-            groupDescriptions.Add(new FileGroupDescription());
-        }
-
-        IsGrouped = Settings.Current.GroupResults;
+        get => field;
+        private set => SetField(ref field, value);
     }
+
+    public string Summary
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    public bool IsEmptyStateVisible
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public string EmptyStateText
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    /// <summary>
+    /// Narrows the shown results without running git again.
+    /// </summary>
+    public string ResultFilter
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            CollectionViewSource.GetDefaultView(Results).Filter = string.IsNullOrEmpty(value) ? null : item => MatchesFilter(item, value);
+            UpdateSummary();
+        }
+    } = string.Empty;
+
+    private static bool MatchesFilter(object item, string filter) =>
+        item.ToString()?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Results arrive one by one, the summary is counted once per batch.
+    /// </summary>
+    private void ScheduleSummaryUpdate()
+    {
+        if (summaryScheduled_ || Application.Current?.Dispatcher is not { } dispatcher)
+            return;
+
+        summaryScheduled_ = true;
+        dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            summaryScheduled_ = false;
+            UpdateSummary();
+        });
+    }
+
+    private void UpdateSummary()
+    {
+        var hits = Results.Where(r => r is FileContentSearchResult or CommitMessageSearchResult).ToList();
+        int shown = string.IsNullOrEmpty(ResultFilter) ? hits.Count : hits.Count(r => MatchesFilter(r, ResultFilter));
+        int files = hits.Select(r => r switch
+        {
+            FileContentSearchResult file => (file.Query.Repository.Path, file.Path),
+            CodeHistorySearchResult history => (history.Query.Repository.Path, history.Path),
+            _ => default
+        }).Where(f => f != default).Distinct().Count();
+        int repositories = hits.Select(r => r switch
+        {
+            FileContentSearchResult file => file.Query.Repository.Path,
+            CommitMessageSearchResult commit => commit.Query.Repository.Path,
+            _ => string.Empty
+        }).Distinct().Count();
+
+        string count = shown == hits.Count ? Plural(hits.Count, "result") : $"{shown} of {Plural(hits.Count, "result")}";
+        string where = files > 0 ? $" in {Plural(files, "file")}" : string.Empty;
+        string summary = $"{count}{where} · {Plural(repositories, "repository", "repositories")}";
+        string time = IsSearching ? " · searching…" : HasSearched ? $" · {searchStopwatch_.Elapsed.TotalSeconds:0.0} s" : string.Empty;
+        Summary = HasSearched ? summary + time : string.Empty;
+
+        IsEmptyStateVisible = HasSearched && !IsSearching && shown == 0;
+        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits.Count > 0
+            ? $"No results match the filter \"{ResultFilter}\"."
+            : Results.Count > 0
+                ? "No results in the active repositories, see the messages below."
+                : $"No results for \"{Search}\".\nTry turning off Aa (match case) or ab (whole word), or widening the file filter.";
+    }
+
+    private static string Plural(int count, string singular, string? plural = null) =>
+        $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
+
+    #endregion
 
     [MemberNotNull(nameof(SearchEngine))]
     public void Initialize(string searchText, string author)
@@ -72,6 +203,8 @@ public class SearchViewModel : ViewModelBase
         Author = author;
         Results.Clear();
         SearchEngine = new SearchEngine(Search, Author, Results, OnRepositorySearch);
+        if (!string.IsNullOrEmpty(ResultFilter))
+            ResultFilter = string.Empty;
     }
 
     private SearchEngine SearchEngine { get; set; }
@@ -118,7 +251,29 @@ public class SearchViewModel : ViewModelBase
 
     public Action<Repository?> OnRepositorySearch { get; internal set; }
 
-    public async Task SearchAsync(CancellationToken cancellationToken) => await SearchEngine.SearchAsync(cancellationToken);
+    /// <summary>
+    /// Raised by the preview to move from its result to the next (1) or previous (-1) result in display order.
+    /// </summary>
+    public event Action<ISearchResult, int>? AdjacentResultRequested;
+
+    public async Task SearchAsync(CancellationToken cancellationToken)
+    {
+        HasSearched = true;
+        IsSearching = true;
+        searchStopwatch_.Restart();
+        UpdateSummary();
+
+        try
+        {
+            await SearchEngine.SearchAsync(cancellationToken);
+        }
+        finally
+        {
+            searchStopwatch_.Stop();
+            IsSearching = false;
+            UpdateSummary();
+        }
+    }
 
     /// <summary>
     /// Runs the default (double click) action of the result.
@@ -139,23 +294,62 @@ public class SearchViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Shows the result in the preview window if the window for its type is already open.
+    /// Shows the selected result in the preview pane when the pane is open; results without a preview empty it.
+    /// Not a command: a command cannot run again while it runs, so a quick selection change would be lost.
     /// </summary>
-    public void UpdateOpenPreview(ISearchResult result)
+    public async void UpdatePreview(ISearchResult? result)
     {
-        if ((result is FileContentSearchResult && DialogHelper.IsWindowOpen(previewView_))
-            || (result is CodeHistorySearchResult && DialogHelper.IsWindowOpen(diffPreviewView_)))
+        if (!previewHost_.IsPreviewVisible)
+            return;
+
+        try
         {
-            OpenResult(result);
+            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine(e);
         }
     }
 
-    private async Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
+    private async Task ShowPreviewInternalAsync(ISearchResult? result, bool reveal, CancellationToken cancellationToken)
     {
-        string content = await searchResult.GetFileContentAsync(cancellationToken);
-        previewView_.DataContext = new PreviewViewModel(searchResult, content);
-        DialogHelper.ShowWindow(previewView_, searchResult.Path);
+        int request = Interlocked.Increment(ref previewRequest_);
+
+        ViewModelBase? preview = result switch
+        {
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, cancellationToken),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, cancellationToken),
+            _ => null
+        };
+
+        if (request == previewRequest_ && !cancellationToken.IsCancellationRequested)
+            previewHost_.ShowPreview(preview, reveal);
     }
+
+    private async Task<PreviewViewModel> CreateFilePreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken)
+    {
+        var hits = Results.OfType<FileContentSearchResult>()
+            .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
+            .OrderBy(r => r.Line)
+            .ToList();
+        var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
+
+        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.IsSameFile(searchResult)
+            ? previous.Content
+            : await searchResult.GetFileContentAsync(cancellationToken);
+
+        return new PreviewViewModel(searchResult, content, hits, navigate);
+    }
+
+    private async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    {
+        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
+        return new DiffPreviewViewModel(searchResult, original, modified);
+    }
+
+    private Task ShowPreviewAsync(FileContentSearchResult searchResult, CancellationToken cancellationToken) =>
+        ShowPreviewInternalAsync(searchResult, reveal: true, cancellationToken);
 
     private void OpenFile(FileContentSearchResult searchResult)
     {
@@ -208,7 +402,7 @@ public class SearchViewModel : ViewModelBase
         {
             if (directory.Exists)
             {
-                var files = directory.GetFiles("*.sln");
+                var files = directory.GetFiles("*.sln?");
                 if (files.Length != 0)
                 {
                     ExplorerHelper.OpenFileInDefaultProgram(files[0].FullName);
@@ -227,12 +421,8 @@ public class SearchViewModel : ViewModelBase
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
     }
 
-    private async Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
-    {
-        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
-        diffPreviewView_.DataContext = new DiffPreviewViewModel(searchResult, original, modified);
-        DialogHelper.ShowWindow(diffPreviewView_, $"{searchResult.Hash} {searchResult.Path} - {searchResult.Message}", 1200, 700);
-    }
+    private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
+        ShowPreviewInternalAsync(searchResult, reveal: true, cancellationToken);
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {

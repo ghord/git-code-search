@@ -5,10 +5,13 @@ using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Web;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 #pragma warning disable CA1416 // Validate platform compatibility
 
@@ -27,12 +30,22 @@ namespace GitCodeSearch.Views
 
         private CoreWebView2Environment? _environment;
 
+        /// <summary>
+        /// The model whose file content is in the editor, moving within that file does not reload it.
+        /// </summary>
+        private PreviewViewModel? _loadedViewModel;
+
         private async void InitializeAsync()
         {
             _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
             await WebView.EnsureCoreWebView2Async(_environment);
 
-            WebView.NavigationCompleted += async (o, e) => await LoadContentToEditor();
+            WebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+            WebView.NavigationCompleted += async (o, e) =>
+            {
+                _loadedViewModel = null;
+                await LoadContentToEditor();
+            };
             WebView.Source = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Monaco\index.html"));
         }
 
@@ -41,18 +54,50 @@ namespace GitCodeSearch.Views
             await LoadContentToEditor();
         }
 
+        private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.F8 && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+            {
+                Navigate(Keyboard.Modifiers == ModifierKeys.Shift ? "prev" : "next");
+                e.Handled = true;
+            }
+        }
+
+        private void CoreWebView2_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            Navigate(e.TryGetWebMessageAsString());
+        }
+
+        private void Navigate(string message)
+        {
+            if (DataContext is not PreviewViewModel viewModel)
+                return;
+
+            var command = message switch
+            {
+                "next" => viewModel.NextHitCommand,
+                "prev" => viewModel.PreviousHitCommand,
+                _ => null
+            };
+
+            if (command?.CanExecute(null) == true)
+                command.Execute(null);
+        }
+
         private async Task LoadContentToEditor()
         {
-            if (WebView.CoreWebView2 != null)
+            if (WebView.CoreWebView2 != null && DataContext is PreviewViewModel viewModel)
             {
-                string javaScript = CreateJavascriptToLoadContent();
+                string javaScript = viewModel.IsSameFile(_loadedViewModel)
+                    ? CreateJavascriptToShowHit(viewModel)
+                    : CreateJavascriptToLoadContent(viewModel);
+                _loadedViewModel = viewModel;
                 await WebView.ExecuteScriptAsync(javaScript);
             }
         }
 
-        private string CreateJavascriptToLoadContent()
+        private static string CreateJavascriptToLoadContent(PreviewViewModel viewModel)
         {
-            PreviewViewModel viewModel = (PreviewViewModel)DataContext;
             FileContentSearchResult searchResult = viewModel.SearchResult;
 
             string language = DetectLanguageFromFileName(searchResult.FullPath);
@@ -63,7 +108,18 @@ namespace GitCodeSearch.Views
 
             return $@"loadContentToEditor('{language}', {searchResult.Line}, {searchResult.Column}, 
                                            {searchResult.Length}, '{ThemeManager.PreviewTheme}', '{content}',
-                                           '{expression}', {matchCase}, {isRegex})";
+                                           '{expression}', {matchCase}, {isRegex}, {SerializeHits(viewModel)})";
+        }
+
+        private static string CreateJavascriptToShowHit(PreviewViewModel viewModel)
+        {
+            FileContentSearchResult searchResult = viewModel.SearchResult;
+            return $"showHit({searchResult.Line}, {searchResult.Column}, {searchResult.Length}, {SerializeHits(viewModel)})";
+        }
+
+        private static string SerializeHits(PreviewViewModel viewModel)
+        {
+            return JsonSerializer.Serialize(viewModel.Hits.Select(hit => new { line = hit.Line, column = hit.Column, length = hit.Length }));
         }
 
         internal static string DetectLanguageFromFileName(string fullPath)

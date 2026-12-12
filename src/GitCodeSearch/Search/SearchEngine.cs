@@ -14,11 +14,17 @@ namespace GitCodeSearch.Search
 {
     public class SearchEngine(string Search, string Author, ObservableCollection<ISearchResult> Results, Action<Repository?> OnRepositorySearch)
     {
+        /// <summary>
+        /// Adding a result to the grouped list gets slower with every result, so the UI thread is given back after this much work.
+        /// </summary>
+        private static readonly TimeSpan TimeSlice = TimeSpan.FromMilliseconds(25);
+
         public SearchType SearchType { get; } = Settings.Current.SearchType;
         public string Pattern { get; } = Settings.Current.Pattern;
         public Branch Branch { get; } = Settings.Current.Branch;
         public bool IsCaseSensitive { get; } = Settings.Current.IsCaseSensitive;
         public bool IsRegex { get; } = Settings.Current.IsRegex;
+        public bool IsWholeWord { get; } = Settings.Current.IsWholeWord;
 
         public async Task SearchAsync(CancellationToken cancellationToken)
         {
@@ -35,10 +41,8 @@ namespace GitCodeSearch.Search
 
                 if (repository.IsActiveRepository())
                 {
-                    await foreach (var result in SearchRepositoryInternalAsync(searchProvider, cancellationToken))
-                    {
-                        Results.Add(result);
-                    }
+                    await SearchRepositoryInternalAsync(searchProvider, cancellationToken)
+                        .ForEachInTimeSlicesAsync(Results.Add, TimeSlice, cancellationToken);
                 }
                 else
                 {
@@ -65,7 +69,7 @@ namespace GitCodeSearch.Search
         {
             bool first = true;
             ISearchProvider searchProvider = CreateSearchProvider(repository);
-            await foreach (var result in SearchRepositoryInternalAsync(searchProvider, cancellationToken))
+            await SearchRepositoryInternalAsync(searchProvider, cancellationToken).ForEachInTimeSlicesAsync(result =>
             {
                 if (first)
                 {
@@ -78,7 +82,7 @@ namespace GitCodeSearch.Search
                 }
 
                 index++;
-            }
+            }, TimeSlice, cancellationToken);
         }
 
         private static async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -121,7 +125,7 @@ namespace GitCodeSearch.Search
         {
             return SearchType switch
             {
-                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
+                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex, IsWholeWord),
                 SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Branch, repository, IsCaseSensitive, IsRegex),
                 SearchType.CodeHistory => (T)(SearchQuery)new CodeHistorySearchQuery(Search, Author, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
                 _ => throw new InvalidOperationException("Invalid search type"),

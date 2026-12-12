@@ -1,10 +1,15 @@
-﻿using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
+using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace GitCodeSearch;
 
@@ -30,13 +35,87 @@ public partial class MainWindow : Window
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
 
-        ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
-        Closed += (s, e) => ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+        UpdatePreviewColumn();
+
+        RestorePlacement();
+        Closing += (s, e) => SavePlacement();
     }
 
-    private void ThemeManager_ThemeChanged(object? sender, System.EventArgs e)
+    /// <summary>
+    /// The saved bounds are used only when they are still on a screen, a monitor may have been disconnected.
+    /// </summary>
+    private void RestorePlacement()
     {
-        TabControl.ItemContainerStyle = ThemeManager.Rebase(TabControl.ItemContainerStyle);
+        if (Settings.Current.MainWindow is not { } placement || placement.Width < 300 || placement.Height < 200)
+            return;
+
+        var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        var bounds = new Rect(placement.Left, placement.Top, placement.Width, placement.Height);
+        if (!screen.IntersectsWith(bounds) || Rect.Intersect(screen, bounds).Width < 100)
+            return;
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = placement.Left;
+        Top = placement.Top;
+        Width = placement.Width;
+        Height = placement.Height;
+        if (placement.IsMaximized)
+            WindowState = WindowState.Maximized;
+    }
+
+    private void SavePlacement()
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        if (!bounds.IsEmpty)
+            Settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
+
+        if (ViewModel.IsPreviewVisible && PreviewColumn.ActualWidth > 0)
+            Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.IsPreviewVisible))
+            return;
+
+        UpdatePreviewColumn();
+
+        if (ViewModel.IsPreviewVisible)
+            FindVisualChild<SearchView>(TabControl)?.RefreshPreview();
+    }
+
+    /// <summary>
+    /// A hidden pane must not keep its width, the results then take the whole window.
+    /// </summary>
+    private void UpdatePreviewColumn()
+    {
+        PreviewColumn.MinWidth = ViewModel.IsPreviewVisible ? 200 : 0;
+        PreviewColumn.Width = ViewModel.IsPreviewVisible
+            ? new GridLength(Math.Max(200, Settings.Current.PreviewWidth))
+            : new GridLength(0);
+    }
+
+    private void PreviewSplitter_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
+    }
+
+    /// <summary>
+    /// The headers are in one scrolled row, so a new or selected tab may be out of view.
+    /// </summary>
+    private void TabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // selection changes of the result lists bubble up too
+        if (e.OriginalSource != TabControl)
+            return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (TabControl.ItemContainerGenerator.ContainerFromItem(TabControl.SelectedItem) is TabItem tabItem)
+                tabItem.BringIntoView();
+        });
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

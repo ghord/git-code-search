@@ -2,6 +2,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace GitCodeSearch.Views
 {
@@ -16,9 +17,21 @@ namespace GitCodeSearch.Views
             Loaded += SettingsView_Loaded;
         }
 
-        private void Button_Click(object sender, RoutedEventArgs e)
+        private void OkButton_Click(object sender, RoutedEventArgs e) => Accept();
+
+        private void SettingsView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            Window.GetWindow(this).DialogResult = true;
+            if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                Accept();
+                e.Handled = true;
+            }
+        }
+
+        private void Accept()
+        {
+            if (DataContext is SettingsViewModel { CanApply: true })
+                Window.GetWindow(this).DialogResult = true;
         }
 
         /// <summary>

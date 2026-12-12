@@ -11,82 +11,111 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <converters:FileTypeToColorConverter x:Key="FileTypeToColorConverter" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <converters:FileNameConverter x:Key="FileNameConverter" />
+        <converters:DirectoryNameConverter x:Key="DirectoryNameConverter" />
 
         <!-- Context menus -->
 
         <ContextMenu x:Key="FileContentContextMenu" x:Shared="False"
                      DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-            <MenuItem Header="Preview" FontWeight="Bold" 
+            <MenuItem Header="Preview" InputGestureText="Enter" FontWeight="SemiBold" 
                       Command="{Binding Tag.ShowPreviewCommand}" 
-                      CommandParameter="{Binding DataContext}"/>
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8A1;" /></MenuItem.Icon>
+            </MenuItem>
             <Separator/>
             <MenuItem Header="Open file"
                       Command="{Binding Tag.OpenFileCommand}" 
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8E5;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="View file in remote repository"
                       Command="{Binding Tag.ViewFileInRemoteCommand}" 
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE774;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Reveal in explorer"
                       Command="{Binding Tag.RevealInExplorerCommand}" 
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE838;" Foreground="{DynamicResource ExplorerBrush}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Open solution"
                       ToolTip="Open solution containing file"
                       Command="{Binding Tag.OpenSolutionCommand}"
                       CommandParameter="{Binding DataContext}">
+                <!-- Visual Studio logo drawn as an outline, like the icon font glyphs of the other items -->
                 <MenuItem.Icon>
                     <Path Data="M97.2,0L48.9,46.1L20.2,24.2L0,40.3L0,88.1L20.2,104.2L48.9,81.9L97.2,128L128,115.5L128,12.5L97.2,0ZM20.2,76.5L9.5,64L20.2,51.5L35.1,64L20.2,76.5ZM108.9,95.3L61.7,64L108.9,32.7V95.3Z"
-                          Fill="#FF5C2D91" 
-                          Stretch="Uniform" 
-                          Width="16" 
-                          Height="16" />
+                          Stroke="{DynamicResource VisualStudioBrush}" StrokeThickness="1" StrokeLineJoin="Round"
+                          Stretch="Uniform" Width="14" Height="14" SnapsToDevicePixels="True" />
                 </MenuItem.Icon>
             </MenuItem>
             <Separator/>
             <MenuItem Header="Copy path"
                       Command="{Binding Tag.CopyPathCommand}" 
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8C8;" /></MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="CommitMessageContextMenu" x:Shared="False"
                      DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-            <MenuItem Header="View commit in remote repository" FontWeight="Bold"
+            <MenuItem Header="View commit in remote repository" InputGestureText="Enter" FontWeight="SemiBold"
                       Command="{Binding Tag.ShowCommitCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE774;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Copy hash"
                       Command="{Binding Tag.CopyHashCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8C8;" /></MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="CodeHistoryContextMenu" x:Shared="False"
                      DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-            <MenuItem Header="Show changes" FontWeight="Bold"
+            <MenuItem Header="Show changes" InputGestureText="Enter" FontWeight="SemiBold"
                       Command="{Binding Tag.ShowDiffCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8A1;" /></MenuItem.Icon>
+            </MenuItem>
             <Separator/>
             <MenuItem Header="View commit in remote repository"
                       Command="{Binding Tag.ShowCommitCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE774;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="View file at this commit in remote repository"
                       Command="{Binding Tag.ViewHistoryFileInRemoteCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE774;" /></MenuItem.Icon>
+            </MenuItem>
             <Separator/>
             <MenuItem Header="Copy hash"
                       Command="{Binding Tag.CopyHashCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8C8;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Copy path"
                       Command="{Binding Tag.CopyHistoryPathCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE8C8;" /></MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="InactiveRepositoryContextMenu" x:Shared="False" Placement="Center"
                      DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-            <MenuItem Header="Search repository" FontWeight="Bold"
+            <MenuItem Header="Search repository" InputGestureText="Enter" FontWeight="SemiBold"
                       Command="{Binding Tag.SearchRepositoryCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE721;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Activate"
                       Command="{Binding Tag.ActivateRepositoryCommand}"
-                      CommandParameter="{Binding DataContext}" />
+                      CommandParameter="{Binding DataContext}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE73E;" /></MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <!-- The data context of a group header is the group, its name is the repository -->
@@ -94,10 +123,14 @@
                      DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
             <MenuItem Header="Open in Cursor"
                       Command="{Binding Tag.OpenRepositoryInCursorCommand}"
-                      CommandParameter="{Binding DataContext.Name}" />
+                      CommandParameter="{Binding DataContext.Name}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE943;" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="Open in Windows Terminal"
                       Command="{Binding Tag.OpenRepositoryInTerminalCommand}"
-                      CommandParameter="{Binding DataContext.Name}" />
+                      CommandParameter="{Binding DataContext.Name}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE756;" /></MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <!-- Result templates: flat list -->
@@ -117,7 +150,7 @@
                      ToolTipService.ShowDuration="60000"
                      Foreground="{Binding FileType, Converter={StaticResource FileTypeToColorConverter}}"
                      FontWeight="Bold" />
-                <Run Text="{Binding Text, Mode=OneWay}" />
+                <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
@@ -131,8 +164,8 @@
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray"/>
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}"/>
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
@@ -147,9 +180,9 @@
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="Gray" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray" />
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" />
                 <Run Text="{Binding ChangeTypeSymbol, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Path, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Message, Mode=OneWay}" />
@@ -157,7 +190,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="InactiveRepositoryTemplate">
-            <TextBlock Foreground="DarkGray" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                        ContextMenu="{StaticResource InactiveRepositoryContextMenu}">
                 <TextBlock.InputBindings>
@@ -171,14 +204,14 @@
         </DataTemplate>
 
         <DataTemplate x:Key="MissingBranchRepositoryTemplate">
-            <TextBlock Foreground="DarkGray" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
         <DataTemplate x:Key="ErrorTemplate">
-            <TextBlock Foreground="Red" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
+            <TextBlock Foreground="{DynamicResource ErrorBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Mode=OneWay}" />
             </TextBlock>
@@ -195,8 +228,8 @@
                                   Command="{Binding DataContext.ShowPreviewCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Line, Mode=OneWay, StringFormat={}{0\,5}:}" Foreground="Gray" />
-                <Run Text="{Binding Text, Mode=OneWay}" />
+                <Run Text="{Binding Line, Mode=OneWay, StringFormat={}{0\,5}:}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
@@ -209,8 +242,8 @@
                                   Command="{Binding DataContext.ShowCommitCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray"/>
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}"/>
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
@@ -224,9 +257,9 @@
                                   Command="{Binding DataContext.ShowDiffCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="Gray" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray" />
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" />
                 <Run Text="{Binding ChangeTypeSymbol, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
@@ -310,8 +343,8 @@
                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                            ContextMenu="{StaticResource RepositoryGroupContextMenu}">
                                     <Run Text="{Binding Name.Name, Mode=OneWay}" FontWeight="Bold" />
-                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
-                                    <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="DarkOrange"
+                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                                    <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="{DynamicResource WarningBrush}"
                                          ToolTip="{Binding Name.Status.Description}" />
                                 </TextBlock>
                             </Expander.Header>
@@ -341,7 +374,8 @@
                                         <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource FileNameConverter}}"
                                              Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
                                              FontWeight="Bold" />
-                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
+                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                                        <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource DirectoryNameConverter}}" Foreground="{DynamicResource MutedForegroundBrush}" />
                                     </TextBlock>
                                 </Border>
                             </Expander.Header>
@@ -365,9 +399,55 @@
 
     </UserControl.Resources>
     <Grid>
-        <ListBox Grid.Row="2" 
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+
+        <!-- Summary and tools of the list -->
+        <DockPanel Margin="8,4,6,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Expand" Padding="6,1" Margin="0,0,2,0" Click="ExpandAll_Click" Style="{StaticResource GhostButton}"
+                        BorderThickness="0" FontWeight="Normal" ToolTip="Expand all repositories and files"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <Button Content="Collapse" Padding="6,1" Margin="0,0,6,0" Click="CollapseFiles_Click" Style="{StaticResource GhostButton}"
+                        BorderThickness="0" FontWeight="Normal" ToolTip="Collapse all files, so only the file names are listed"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <ToggleButton Content="Group" FontFamily="Segoe UI" FontWeight="Normal" Padding="8,1" Margin="0,0,6,0"
+                              Style="{StaticResource OptionToggleButton}" IsChecked="{Binding IsGrouped}"
+                              ToolTip="Group results by repository and file" />
+                <Grid Width="160">
+                    <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1"
+                             Text="{Binding ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             ToolTip="Show only the results containing this text (path, line, hash, author or message)" />
+                    <TextBlock Text="Filter results" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Foreground="{DynamicResource MutedForegroundBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource MutedForegroundBrush}" />
+        </DockPanel>
+
+        <TextBlock Grid.Row="1" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                   TextWrapping="Wrap" Margin="24" IsHitTestVisible="False" Foreground="{DynamicResource MutedForegroundBrush}"
+                   Text="{Binding EmptyStateText}"
+                   Visibility="{Binding IsEmptyStateVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+        <ListBox Grid.Row="1" 
                  x:Name="ResultsListBox"
                  KeyDown="ResultsListBox_KeyDown"
+                 SelectionChanged="ResultsListBox_SelectionChanged"
                  Margin="6" 
                  Padding="0"
                  AlternationCount="2"

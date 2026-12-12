@@ -14,11 +14,12 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class MainViewModel : ViewModelBase
+public class MainViewModel : ViewModelBase, IPreviewHost
 {
     public MainViewModel()
     {
-        SearchController = new SearchController(UpdateCurrentRepository);
+        SearchController = new SearchController(UpdateCurrentRepository, this);
+        TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
         SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
         SettingsCommand = new RelayCommand(SettingsAsync);
@@ -33,6 +34,75 @@ public class MainViewModel : ViewModelBase
         _ = RepositoryStatus.StartAsync();
     }
 
+    #region Preview pane
+
+    public bool IsPreviewVisible
+    {
+        get => Settings.Current.ShowPreview;
+        set => SetField(ref Settings.Current.ShowPreview, value);
+    }
+
+    public PreviewViewModel? FilePreview
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public DiffPreviewViewModel? DiffPreview
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>
+    /// Which of the two editors is shown; each keeps its own web view, so switching does not reload Monaco.
+    /// </summary>
+    public bool IsFilePreviewShown => Preview is PreviewViewModel;
+    public bool IsDiffPreviewShown => Preview is DiffPreviewViewModel;
+    public bool IsPreviewEmpty => Preview == null;
+
+    public ViewModelBase? Preview
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(IsFilePreviewShown));
+            RaisePropertyChanged(nameof(IsDiffPreviewShown));
+            RaisePropertyChanged(nameof(IsPreviewEmpty));
+            RaisePropertyChanged(nameof(PreviewTitle));
+        }
+    }
+
+    public string PreviewTitle => Preview switch
+    {
+        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {file.SearchResult.Path}",
+        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Path}  {diff.SearchResult.Message}",
+        _ => string.Empty
+    };
+
+    public ICommand TogglePreviewCommand { get; }
+
+    public void ShowPreview(ViewModelBase? preview, bool reveal)
+    {
+        switch (preview)
+        {
+            case PreviewViewModel file:
+                FilePreview = file;
+                break;
+            case DiffPreviewViewModel diff:
+                DiffPreview = diff;
+                break;
+        }
+
+        Preview = preview;
+
+        if (reveal)
+            IsPreviewVisible = true;
+    }
+
+    #endregion
+
     public bool IsCaseSensitive
     {
         get => Settings.Current.IsCaseSensitive;
@@ -44,6 +114,19 @@ public class MainViewModel : ViewModelBase
         get => Settings.Current.IsRegex;
         set => SetField(ref Settings.Current.IsRegex, value);
     }
+
+    public bool IsWholeWord
+    {
+        get => Settings.Current.IsWholeWord;
+        set => SetField(ref Settings.Current.IsWholeWord, value);
+    }
+
+    public bool IsWholeWordAvailable => SearchType == SearchType.FileContent;
+
+    public ICommand ToggleCaseSensitiveCommand => field ??= new RelayCommand(() => IsCaseSensitive = !IsCaseSensitive);
+    public ICommand ToggleRegexCommand => field ??= new RelayCommand(() => IsRegex = !IsRegex);
+    public ICommand ToggleWholeWordCommand => field ??= new RelayCommand(() => IsWholeWord = !IsWholeWord, () => IsWholeWordAvailable);
+    public ICommand SetSearchTypeCommand => field ??= new RelayCommand<SearchType>(type => SearchType = type);
 
     public Branch Branch
     {
@@ -58,6 +141,8 @@ public class MainViewModel : ViewModelBase
         {
             SetField(ref Settings.Current.SearchType, value);
             RaisePropertyChanged(nameof(IsAuthorVisible));
+            RaisePropertyChanged(nameof(IsWholeWordAvailable));
+            RaisePropertyChanged(nameof(IsFileFilterVisible));
         }
     }
 
@@ -67,7 +152,9 @@ public class MainViewModel : ViewModelBase
         set => SetField(ref Settings.Current.Pattern, value);
     }
 
-    public bool IsAuthorVisible => SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
+    public bool IsFileFilterVisible => SearchType is SearchType.FileContent or SearchType.CodeHistory;
+
+    public bool IsAuthorVisible =>SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
 
     public Repository? CurrentRepository
     {
@@ -111,6 +198,30 @@ public class MainViewModel : ViewModelBase
     private void UpdateCurrentRepository(Repository? repository)
     {
         CurrentRepository = repository;
+
+        if (repository != null)
+            ProcessedRepositories = Math.Min(ProcessedRepositories + 1, RepositoryCount);
+    }
+
+    /// <summary>
+    /// Progress of the running search or fetch, which go through the repositories one by one.
+    /// </summary>
+    public int ProcessedRepositories
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public int RepositoryCount
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    private void StartRepositoryProgress()
+    {
+        RepositoryCount = Settings.Current.Repositories.Count;
+        ProcessedRepositories = 0;
     }
 
     #region Commands declaration and methods
@@ -126,6 +237,8 @@ public class MainViewModel : ViewModelBase
     private async Task SearchAsync(CancellationToken cancellationToken)
     {
         UpdateSearchHistory();
+        ShowPreview(null, reveal: false);
+        StartRepositoryProgress();
         await SearchController.SearchAsync(cancellationToken);
     }
 
@@ -141,10 +254,18 @@ public class MainViewModel : ViewModelBase
         var viewModel = new SettingsViewModel();
         var view = new SettingsView { DataContext = viewModel };
 
-        bool accepted = DialogHelper.ShowDialog(view, "Settings", 1200, 600);
+        var size = Settings.Current.SettingsWindow;
+        bool accepted = DialogHelper.ShowDialog(view, "Settings", size?.Width ?? 1000, size?.Height ?? 640, 760, 480,
+            window => Settings.Current.SettingsWindow = window.WindowState == WindowState.Normal
+                ? new WindowPlacement(0, 0, window.ActualWidth, window.ActualHeight, false)
+                : new WindowPlacement(0, 0, window.RestoreBounds.Width, window.RestoreBounds.Height, true));
         viewModel.CancelStatus();
 
-        if (accepted)
+        if (!accepted)
+        {
+            viewModel.RevertPreview();
+        }
+        else
         {
             viewModel.ApplySettings();
             await UpdateBranchesAsync();
@@ -160,6 +281,7 @@ public class MainViewModel : ViewModelBase
     private async Task FetchAllAsync(CancellationToken cancellationToken)
     {
         RepositoryStatus.CancelAutoFetch();
+        StartRepositoryProgress();
         await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken);
         await RepositoryStatus.RefreshAsync();
     }

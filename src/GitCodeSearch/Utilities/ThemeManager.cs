@@ -23,11 +23,6 @@ public static class ThemeManager
     public static bool IsDark { get; private set; }
 
     /// <summary>
-    /// Raised after a theme switch at runtime. Styles with BasedOn a theme style must be rebuilt then.
-    /// </summary>
-    public static event EventHandler? ThemeChanged;
-
-    /// <summary>
     /// Monaco theme for previews; "auto" follows the application theme.
     /// </summary>
     public static string PreviewTheme => Settings.Current.PreviewTheme == AutoPreviewTheme
@@ -57,7 +52,6 @@ public static class ThemeManager
         if (isApplied_ && dark == IsDark)
             return;
 
-        bool isSwitch = isApplied_;
         isApplied_ = true;
         IsDark = dark;
         Application.Current.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.None;
@@ -78,29 +72,6 @@ public static class ThemeManager
 
         if (compactFluentResources_ != null)
             dictionaries.Add(compactFluentResources_);
-
-        if (isSwitch)
-            ThemeChanged?.Invoke(null, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// Copies the setters of the style onto the current theme style of the same type.
-    /// </summary>
-    public static Style Rebase(Style style)
-    {
-        var rebased = new Style(style.TargetType, Application.Current.TryFindResource(style.TargetType) as Style);
-
-        foreach (var setterBase in style.Setters)
-        {
-            rebased.Setters.Add(setterBase switch
-            {
-                EventSetter eventSetter => new EventSetter(eventSetter.Event, eventSetter.Handler) { HandledEventsToo = eventSetter.HandledEventsToo },
-                Setter setter => new Setter(setter.Property, setter.Value, setter.TargetName),
-                _ => throw new NotSupportedException(setterBase.GetType().Name)
-            });
-        }
-
-        return rebased;
     }
 
     /// <summary>

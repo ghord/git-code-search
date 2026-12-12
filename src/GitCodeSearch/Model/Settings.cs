@@ -19,6 +19,8 @@ public enum AppTheme
     System = 2
 }
 
+public record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximized);
+
 public class Settings
 {
     [JsonPropertyName("GitRepositores")]
@@ -33,17 +35,31 @@ public class Settings
     [JsonIgnore]
     public SearchType SearchType;
 
+    [StringSyntax("Regex")]
+    public const string DefaultInvalidBranchRegex = @"(.*\/cherry-pick-\w*)|(.*\/revert-\w*)|(.*\/.*-patch-\d*)|(.*\/TFS-\d+.*)";
+
     /// <summary>
-    /// Gets or sets the regular expression for invalid branch names.
+    /// Gets or sets the regular expression for invalid branch names, which are left out of the branch list.
     /// </summary>
     [StringSyntax("Regex")]
-    public string InvalidBranchRegex { get; set; } = @"(.*\/cherry-pick-\w*)|(.*\/revert-\w*)|(.*\/.*-patch-\d*)|(.*\/TFS-\d+.*)";
+    public string InvalidBranchRegex { get; set; } = DefaultInvalidBranchRegex;
+
+    /// <summary>
+    /// Size of the settings window, null before it is first resized.
+    /// </summary>
+    public WindowPlacement? SettingsWindow { get; set; }
 
     [JsonInclude]
     public bool IsCaseSensitive;
 
     [JsonInclude]
     public bool IsRegex;
+
+    /// <summary>
+    /// Only file content search supports whole words (git grep --word-regexp), git log has no such option.
+    /// </summary>
+    [JsonInclude]
+    public bool IsWholeWord;
 
     public bool ShowInactiveRepositoriesInSearchResult { get; set; }
 
@@ -58,6 +74,19 @@ public class Settings
     public bool UseTabs { get; set; }
 
     public bool GroupResults { get; set; }
+
+    [JsonInclude]
+    public bool ShowPreview = true;
+
+    /// <summary>
+    /// Width of the preview pane next to the results, in device independent pixels.
+    /// </summary>
+    public double PreviewWidth { get; set; } = 520;
+
+    /// <summary>
+    /// Bounds of the main window when it was closed, null before the first run.
+    /// </summary>
+    public WindowPlacement? MainWindow { get; set; }
 
     /// <summary>
     /// Interval of the automatic fetch of all repositories in minutes, 0 disables it.

@@ -3,11 +3,11 @@
 namespace GitCodeSearch.Views;
 
 /// <summary>
-/// Interaction logic for GitSettingsView.xaml
+/// Interaction logic for SearchSettingsView.xaml
 /// </summary>
-public partial class GitSettingsView : UserControl
+public partial class SearchSettingsView : UserControl
 {
-    public GitSettingsView()
+    public SearchSettingsView()
     {
         InitializeComponent();
     }

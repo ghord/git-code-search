@@ -9,7 +9,7 @@ using System.Windows;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SearchController(Action<Repository?> OnRepositorySearch) : ObservableCollection<SearchViewModel>
+public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost) : ObservableCollection<SearchViewModel>
 {
     public string SearchText 
     { 
@@ -118,7 +118,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch) : Observab
 
     private SearchViewModel AddSearchViewModel()
     {
-        var searchResults = new SearchViewModel(SearchText, Author, OnRepositorySearch);
+        var searchResults = new SearchViewModel(SearchText, Author, OnRepositorySearch, PreviewHost);
         Add(searchResults);
         return searchResults;
     }

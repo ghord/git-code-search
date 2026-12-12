@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -32,14 +33,60 @@ public class RepositoryViewModel : ViewModelBase
     public string Path
     {
         get => field;
-        set => SetField(ref field, value);
+        set
+        {
+            SetField(ref field, value);
+            Exists = IsRepository();
+            RaisePropertyChanged(nameof(Name));
+            RaisePropertyChanged(nameof(Exists));
+        }
     }
+
+    public string Name => System.IO.Path.GetFileName(Path.TrimEnd('\\', '/'));
+
+    /// <summary>
+    /// False for a path that is gone or is not a git repository, such a repository is skipped by searches.
+    /// </summary>
+    public bool Exists { get; private set; }
 
     public RepositoryStatus? Status
     {
         get => field;
-        set => SetField(ref field, value);
+        set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(SyncText));
+            RaisePropertyChanged(nameof(ChangesText));
+            RaisePropertyChanged(nameof(LastFetchText));
+            RaisePropertyChanged(nameof(StatusDescription));
+        }
     }
+
+    /// <summary>
+    /// Commits to pull and to push, empty when the branch is up to date.
+    /// </summary>
+    public string SyncText => Status is { } s
+        ? string.Join(" ", new[] { s.Behind > 0 ? $"↓{s.Behind}" : null, s.Ahead > 0 ? $"↑{s.Ahead}" : null }.Where(t => t != null))
+        : string.Empty;
+
+    public string ChangesText => Status is { } s
+        ? string.Join(", ", new[] { s.Changes > 0 ? $"{s.Changes} changed" : null, s.Untracked > 0 ? $"{s.Untracked} untracked" : null }.Where(t => t != null))
+        : string.Empty;
+
+    public string LastFetchText => Status?.LastFetch is DateTime lastFetch ? FormatRelative(DateTime.Now - lastFetch) : string.Empty;
+
+    public string? StatusDescription => Exists ? Status?.Description : "The folder does not exist or is not a git repository";
+
+    public static string FormatRelative(TimeSpan age) => age switch
+    {
+        { TotalMinutes: < 1 } => "just now",
+        { TotalHours: < 1 } => Plural((int)age.TotalMinutes, "minute"),
+        { TotalDays: < 1 } => Plural((int)age.TotalHours, "hour"),
+        { TotalDays: < 30 } => Plural((int)age.TotalDays, "day"),
+        _ => Plural((int)(age.TotalDays / 30), "month")
+    };
+
+    private static string Plural(int count, string unit) => $"{count} {unit}{(count == 1 ? "" : "s")} ago";
 
     /// <summary>
     /// Unlike the status bar, the settings query inactive repositories too.
