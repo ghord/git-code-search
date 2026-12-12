@@ -23,6 +23,9 @@
     <SolidColorBrush x:Key="MatchHighlightBrush" Color="#FFFFE58A"/>
     <SolidColorBrush x:Key="MatchForegroundBrush" Color="#FF1F2937"/>
 
+    <!-- Brand color of the Visual Studio icon -->
+    <SolidColorBrush x:Key="VisualStudioBrush" Color="#FF68217A"/>
+
     <SolidColorBrush x:Key="PopupBorderBrush" Color="Silver"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="Silver"/>
     <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="{x:Static SystemColors.ControlColor}"/>

@@ -44,12 +44,11 @@
                       ToolTip="Open solution containing file"
                       Command="{Binding Tag.OpenSolutionCommand}"
                       CommandParameter="{Binding DataContext}">
+                <!-- Visual Studio logo drawn as an outline, like the icon font glyphs of the other items -->
                 <MenuItem.Icon>
                     <Path Data="M97.2,0L48.9,46.1L20.2,24.2L0,40.3L0,88.1L20.2,104.2L48.9,81.9L97.2,128L128,115.5L128,12.5L97.2,0ZM20.2,76.5L9.5,64L20.2,51.5L35.1,64L20.2,76.5ZM108.9,95.3L61.7,64L108.9,32.7V95.3Z"
-                          Fill="#FF5C2D91" 
-                          Stretch="Uniform" 
-                          Width="16" 
-                          Height="16" />
+                          Stroke="{DynamicResource VisualStudioBrush}" StrokeThickness="1" StrokeLineJoin="Round"
+                          Stretch="Uniform" Width="14" Height="14" SnapsToDevicePixels="True" />
                 </MenuItem.Icon>
             </MenuItem>
             <Separator/>
