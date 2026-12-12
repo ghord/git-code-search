@@ -13,6 +13,7 @@
                 <ResourceDictionary Source="Styles/ModernTabControl.xaml"/>
                 <ResourceDictionary Source="Styles/ModernToggle.xaml"/>
                 <ResourceDictionary Source="Styles/SettingsCard.xaml"/>
+                <ResourceDictionary Source="Styles/ModernContextMenu.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <PopupAnimation x:Key="{x:Static SystemParameters.MenuPopupAnimationKey}">None</PopupAnimation>
         </ResourceDictionary>
