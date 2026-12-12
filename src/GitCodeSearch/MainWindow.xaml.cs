@@ -1,8 +1,12 @@
-﻿using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
+using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -30,6 +34,36 @@ public partial class MainWindow : Window
         ViewModel = new MainViewModel();
         Activated += (s, e) => ViewModel.RepositoryStatus.RefreshOnActivation();
         Closing += (s, e) => ViewModel.RepositoryStatus.CancelAutoFetch();
+
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+        UpdatePreviewColumn();
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.IsPreviewVisible))
+            return;
+
+        UpdatePreviewColumn();
+
+        if (ViewModel.IsPreviewVisible)
+            FindVisualChild<SearchView>(TabControl)?.RefreshPreview();
+    }
+
+    /// <summary>
+    /// A hidden pane must not keep its width, the results then take the whole window.
+    /// </summary>
+    private void UpdatePreviewColumn()
+    {
+        PreviewColumn.MinWidth = ViewModel.IsPreviewVisible ? 200 : 0;
+        PreviewColumn.Width = ViewModel.IsPreviewVisible
+            ? new GridLength(Math.Max(200, Settings.Current.PreviewWidth))
+            : new GridLength(0);
+    }
+
+    private void PreviewSplitter_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
     }
 
     /// <summary>

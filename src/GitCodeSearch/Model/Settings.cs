@@ -59,6 +59,14 @@ public class Settings
 
     public bool GroupResults { get; set; }
 
+    [JsonInclude]
+    public bool ShowPreview = true;
+
+    /// <summary>
+    /// Width of the preview pane next to the results, in device independent pixels.
+    /// </summary>
+    public double PreviewWidth { get; set; } = 520;
+
     /// <summary>
     /// Interval of the automatic fetch of all repositories in minutes, 0 disables it.
     /// </summary>
