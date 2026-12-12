@@ -13,6 +13,17 @@
         mc:Ignorable="d" x:Name="Root"
         PreviewKeyDown="Window_PreviewKeyDown"
         Title="Git Code Search" Height="820" Width="1320">
+    <!-- Own title bar: the search bar takes the place of the system caption -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static SystemCommands.MinimizeWindowCommand}" Executed="MinimizeWindow_Executed" />
+        <CommandBinding Command="{x:Static SystemCommands.MaximizeWindowCommand}" Executed="MaximizeWindow_Executed" />
+        <CommandBinding Command="{x:Static SystemCommands.RestoreWindowCommand}" Executed="RestoreWindow_Executed" />
+        <CommandBinding Command="{x:Static SystemCommands.CloseWindowCommand}" Executed="CloseWindow_Executed" />
+    </Window.CommandBindings>
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding SearchCommand.CancelCommand}" />
         <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
@@ -43,7 +54,7 @@
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
-    <Grid FocusManager.FocusedElement="{Binding ElementName=SearchBox}">
+    <Grid x:Name="RootGrid" FocusManager.FocusedElement="{Binding ElementName=SearchBox}">
         <Grid.RowDefinitions>
             <RowDefinition  Height="Auto" />
             <RowDefinition  Height="Auto" />
@@ -51,8 +62,26 @@
             <RowDefinition  Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Search bar: search type, text with its options, branch, search and the tools -->
-        <DockPanel LastChildFill="True" Margin="8,6,8,3">
+        <!-- Title bar with the search bar: search type, text with its options, branch, search, the tools and the window buttons.
+             The bar itself drags the window; its controls take the clicks (IsHitTestVisibleInChrome is inherited). -->
+        <Border x:Name="TitleBar" Height="40" Background="{DynamicResource TitleBarBrush}">
+        <DockPanel LastChildFill="True" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Image DockPanel.Dock="Left" Source="GitCodeSearch.ico" Width="16" Height="16" Margin="12,0,10,0"
+                   VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="False"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+
+            <!-- Window buttons, rightmost -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimize"
+                        Command="{x:Static SystemCommands.MinimizeWindowCommand}" />
+                <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximize"
+                        Command="{x:Static SystemCommands.MaximizeWindowCommand}" />
+                <Button x:Name="RestoreButton" Style="{StaticResource CaptionButton}" Content="&#xE923;" ToolTip="Restore"
+                        Command="{x:Static SystemCommands.RestoreWindowCommand}" Visibility="Collapsed" />
+                <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="Close"
+                        Command="{x:Static SystemCommands.CloseWindowCommand}" />
+            </StackPanel>
+
             <Border DockPanel.Dock="Left" Style="{StaticResource SegmentPanelBorder}" Margin="0,0,6,0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Content="Content" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
@@ -114,9 +143,10 @@
                       Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                       ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" />
         </DockPanel>
+        </Border>
 
         <!-- Filters -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,0,8,2">
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,4,8,2">
             <TextBlock VerticalAlignment="Center" Margin="2,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}"
                        Text="Files" Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ComboBox MinWidth="140" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
