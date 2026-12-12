@@ -24,6 +24,16 @@ public class FileContentSearchProviderTests
     }
 
     [Fact]
+    public void SplitsTrimmedTextAroundMatch()
+    {
+        var result = Parse(new FileContentSearchProvider(TestData.FileContentQuery()), "a.cs:1:9:    var foo = 1;");
+
+        Assert.Equal("var ", result.TextBeforeMatch);
+        Assert.Equal("foo", result.MatchText);
+        Assert.Equal(" = 1;", result.TextAfterMatch);
+    }
+
+    [Fact]
     public void ParsesLocalLine()
     {
         var result = Parse(new FileContentSearchProvider(TestData.FileContentQuery()), "src/a.cs:12:9:    var x = foo;");

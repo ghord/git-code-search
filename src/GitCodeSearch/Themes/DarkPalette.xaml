@@ -15,6 +15,14 @@
     <SolidColorBrush x:Key="PressedOverlayBrush" Color="#22FFFFFF"/>
     <SolidColorBrush x:Key="SelectionBrush" Color="#FF1E3A5A"/>
 
+    <!-- Search results -->
+    <SolidColorBrush x:Key="HashBrush" Color="#FF6CB6FF"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FFFFA94D"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FFFF7B72"/>
+    <SolidColorBrush x:Key="InactiveForegroundBrush" Color="#FF7D8590"/>
+    <SolidColorBrush x:Key="MatchHighlightBrush" Color="#FF6B5A1E"/>
+    <SolidColorBrush x:Key="MatchForegroundBrush" Color="#FFFFF4C2"/>
+
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="#FF3F3F46"/>
     <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#FF1F1F1F"/>

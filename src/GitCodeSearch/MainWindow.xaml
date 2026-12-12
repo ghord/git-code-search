@@ -12,7 +12,7 @@
         xmlns:local="clr-namespace:GitCodeSearch"
         mc:Ignorable="d" x:Name="Root"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Title="Git Code Search" Height="768" Width="1024">
+        Title="Git Code Search" Height="820" Width="1320">
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding SearchCommand.CancelCommand}" />
         <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseTabCommand}" CommandParameter="{Binding SearchController.Current}" />
@@ -223,6 +223,28 @@
             </TabControl.ContentTemplate>
         </TabControl>
 
+            <!-- Shown before the first search -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SearchController.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="Type the text to find and press Enter" FontSize="16" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,0,10" />
+                <TextBlock Foreground="{DynamicResource MutedForegroundBrush}" HorizontalAlignment="Left" LineHeight="20">
+                    <Run Text="Ctrl+1 / 2 / 3" FontWeight="SemiBold" /><Run Text="   search file content, commit messages or code history" /><LineBreak />
+                    <Run Text="Alt+C / W / R" FontWeight="SemiBold" /><Run Text="   match case, whole word, regular expression" /><LineBreak />
+                    <Run Text="↑ ↓, F8" FontWeight="SemiBold" /><Run Text="   move through the results, the preview follows" /><LineBreak />
+                    <Run Text="Enter" FontWeight="SemiBold" /><Run Text="   open the result, F4 shows or hides the preview" />
+                </TextBlock>
+            </StackPanel>
+
             <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
                           ToolTip="Drag to resize the preview" DragCompleted="PreviewSplitter_DragCompleted"
@@ -273,10 +295,10 @@
                         <TextBlock Text="{Binding RepositoryStatus.Summary}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="Gray" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding RepositoryStatus.NeedsAttention}" Value="True">
-                                            <Setter Property="Foreground" Value="DarkOrange" />
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -289,7 +311,7 @@
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,4">
                                     <TextBlock Text="Repository status" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding RepositoryStatus.AutoFetchDescription}" Foreground="Gray" Margin="10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RepositoryStatus.AutoFetchDescription}" Foreground="{DynamicResource MutedForegroundBrush}" Margin="10,0" VerticalAlignment="Center" />
                                     <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Fetch all"
                                             Command="{Binding FetchAllCommand}" Style="{StaticResource GhostButton}" />
                                     <Button DockPanel.Dock="Right" Margin="2" Padding="5,2" Content="Refresh"

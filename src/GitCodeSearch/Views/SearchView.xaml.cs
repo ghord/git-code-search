@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System;
 
@@ -62,7 +63,59 @@ namespace GitCodeSearch.Views
             if (e.OldValue is SearchViewModel oldViewModel)
                 oldViewModel.AdjacentResultRequested -= SelectAdjacentFileContentResult;
             if (e.NewValue is SearchViewModel newViewModel)
+            {
                 newViewModel.AdjacentResultRequested += SelectAdjacentFileContentResult;
+                newViewModel.UpdateGrouping();
+            }
+        }
+
+        private void ExpandAll_Click(object sender, RoutedEventArgs e) =>
+            SetGroupsExpanded(_ => true);
+
+        /// <summary>
+        /// Keeps the repositories expanded, so the list shows the matching files.
+        /// </summary>
+        private void CollapseFiles_Click(object sender, RoutedEventArgs e) =>
+            SetGroupsExpanded(group => group.Items.OfType<CollectionViewGroup>().Any());
+
+        /// <summary>
+        /// Group containers are virtualized, so the state is stored for every group and applied to the realized expanders.
+        /// </summary>
+        private void SetGroupsExpanded(Func<CollectionViewGroup, bool> isExpanded)
+        {
+            if (CollectionViewSource.GetDefaultView(ResultsListBox.ItemsSource)?.Groups is not { } groups)
+                return;
+
+            foreach (var group in AllGroups(groups))
+                collapsedGroups_.AddOrUpdate(group, new StrongBox<bool>(!isExpanded(group)));
+
+            foreach (var expander in FindVisualChildren<Expander>(ResultsListBox))
+            {
+                if (expander.DataContext is CollectionViewGroup group)
+                    expander.IsExpanded = isExpanded(group);
+            }
+
+            static IEnumerable<CollectionViewGroup> AllGroups(IEnumerable items)
+            {
+                foreach (var group in items.OfType<CollectionViewGroup>())
+                {
+                    yield return group;
+                    foreach (var child in AllGroups(group.Items))
+                        yield return child;
+                }
+            }
+        }
+
+        private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T found)
+                    yield return found;
+                foreach (var descendant in FindVisualChildren<T>(child))
+                    yield return descendant;
+            }
         }
 
         private void SelectAdjacentFileContentResult(ISearchResult current, int direction) =>

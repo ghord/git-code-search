@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace GitCodeSearch.ViewModels;
 
@@ -48,28 +49,152 @@ public class SearchViewModel : ViewModelBase
         OpenRepositoryInCursorCommand = new RelayCommand<Repository>(OpenRepositoryInCursor);
         OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(OpenRepositoryInTerminal);
 
+        Results.CollectionChanged += (s, e) => ScheduleSummaryUpdate();
         UpdateGrouping();
     }
 
+    #region Grouping
+
+    private bool isGrouped_;
+
+    /// <summary>
+    /// Grouping is a setting of all tabs; a tab applies a change made in another tab when it is shown (<see cref="UpdateGrouping"/>).
+    /// </summary>
     public bool IsGrouped
+    {
+        get => isGrouped_;
+        set
+        {
+            Settings.Current.GroupResults = value;
+            UpdateGrouping();
+        }
+    }
+
+    public void UpdateGrouping()
+    {
+        bool grouped = Settings.Current.GroupResults;
+        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
+
+        if (grouped != groupDescriptions.Count > 0)
+        {
+            groupDescriptions.Clear();
+
+            if (grouped)
+            {
+                groupDescriptions.Add(new RepositoryGroupDescription());
+                groupDescriptions.Add(new FileGroupDescription());
+            }
+        }
+
+        isGrouped_ = grouped;
+        RaisePropertyChanged(nameof(IsGrouped));
+    }
+
+    #endregion
+
+    #region Summary, filter and empty state
+
+    private bool summaryScheduled_;
+    private readonly Stopwatch searchStopwatch_ = new();
+
+    public bool IsSearching
     {
         get => field;
         private set => SetField(ref field, value);
     }
 
-    public void UpdateGrouping()
+    public bool HasSearched
     {
-        var groupDescriptions = CollectionViewSource.GetDefaultView(Results).GroupDescriptions;
-        groupDescriptions.Clear();
-
-        if (Settings.Current.GroupResults)
-        {
-            groupDescriptions.Add(new RepositoryGroupDescription());
-            groupDescriptions.Add(new FileGroupDescription());
-        }
-
-        IsGrouped = Settings.Current.GroupResults;
+        get => field;
+        private set => SetField(ref field, value);
     }
+
+    public string Summary
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    public bool IsEmptyStateVisible
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public string EmptyStateText
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    /// <summary>
+    /// Narrows the shown results without running git again.
+    /// </summary>
+    public string ResultFilter
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            CollectionViewSource.GetDefaultView(Results).Filter = string.IsNullOrEmpty(value) ? null : item => MatchesFilter(item, value);
+            UpdateSummary();
+        }
+    } = string.Empty;
+
+    private static bool MatchesFilter(object item, string filter) =>
+        item.ToString()?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Results arrive one by one, the summary is counted once per batch.
+    /// </summary>
+    private void ScheduleSummaryUpdate()
+    {
+        if (summaryScheduled_ || Application.Current?.Dispatcher is not { } dispatcher)
+            return;
+
+        summaryScheduled_ = true;
+        dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            summaryScheduled_ = false;
+            UpdateSummary();
+        });
+    }
+
+    private void UpdateSummary()
+    {
+        var hits = Results.Where(r => r is FileContentSearchResult or CommitMessageSearchResult).ToList();
+        int shown = string.IsNullOrEmpty(ResultFilter) ? hits.Count : hits.Count(r => MatchesFilter(r, ResultFilter));
+        int files = hits.Select(r => r switch
+        {
+            FileContentSearchResult file => (file.Query.Repository.Path, file.Path),
+            CodeHistorySearchResult history => (history.Query.Repository.Path, history.Path),
+            _ => default
+        }).Where(f => f != default).Distinct().Count();
+        int repositories = hits.Select(r => r switch
+        {
+            FileContentSearchResult file => file.Query.Repository.Path,
+            CommitMessageSearchResult commit => commit.Query.Repository.Path,
+            _ => string.Empty
+        }).Distinct().Count();
+
+        string count = shown == hits.Count ? Plural(hits.Count, "result") : $"{shown} of {Plural(hits.Count, "result")}";
+        string where = files > 0 ? $" in {Plural(files, "file")}" : string.Empty;
+        string summary = $"{count}{where} · {Plural(repositories, "repository", "repositories")}";
+        string time = IsSearching ? " · searching…" : HasSearched ? $" · {searchStopwatch_.Elapsed.TotalSeconds:0.0} s" : string.Empty;
+        Summary = HasSearched ? summary + time : string.Empty;
+
+        IsEmptyStateVisible = HasSearched && !IsSearching && shown == 0;
+        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits.Count > 0
+            ? $"No results match the filter \"{ResultFilter}\"."
+            : Results.Count > 0
+                ? "No results in the active repositories, see the messages below."
+                : $"No results for \"{Search}\".\nTry turning off Aa (match case) or ab (whole word), or widening the file filter.";
+    }
+
+    private static string Plural(int count, string singular, string? plural = null) =>
+        $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
+
+    #endregion
 
     [MemberNotNull(nameof(SearchEngine))]
     public void Initialize(string searchText, string author)
@@ -78,6 +203,8 @@ public class SearchViewModel : ViewModelBase
         Author = author;
         Results.Clear();
         SearchEngine = new SearchEngine(Search, Author, Results, OnRepositorySearch);
+        if (!string.IsNullOrEmpty(ResultFilter))
+            ResultFilter = string.Empty;
     }
 
     private SearchEngine SearchEngine { get; set; }
@@ -129,7 +256,24 @@ public class SearchViewModel : ViewModelBase
     /// </summary>
     public event Action<ISearchResult, int>? AdjacentResultRequested;
 
-    public async Task SearchAsync(CancellationToken cancellationToken) => await SearchEngine.SearchAsync(cancellationToken);
+    public async Task SearchAsync(CancellationToken cancellationToken)
+    {
+        HasSearched = true;
+        IsSearching = true;
+        searchStopwatch_.Restart();
+        UpdateSummary();
+
+        try
+        {
+            await SearchEngine.SearchAsync(cancellationToken);
+        }
+        finally
+        {
+            searchStopwatch_.Stop();
+            IsSearching = false;
+            UpdateSummary();
+        }
+    }
 
     /// <summary>
     /// Runs the default (double click) action of the result.
