@@ -24,6 +24,7 @@ namespace GitCodeSearch.Search
         public Branch Branch { get; } = Settings.Current.Branch;
         public bool IsCaseSensitive { get; } = Settings.Current.IsCaseSensitive;
         public bool IsRegex { get; } = Settings.Current.IsRegex;
+        public bool IsWholeWord { get; } = Settings.Current.IsWholeWord;
 
         public async Task SearchAsync(CancellationToken cancellationToken)
         {
@@ -124,7 +125,7 @@ namespace GitCodeSearch.Search
         {
             return SearchType switch
             {
-                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
+                SearchType.FileContent => (T)(SearchQuery)new FileContentSearchQuery(Search, Pattern, Branch, repository, IsCaseSensitive, IsRegex, IsWholeWord),
                 SearchType.CommitMessage => (T)(SearchQuery)new CommitMessageSearchQuery(Search, Author, Branch, repository, IsCaseSensitive, IsRegex),
                 SearchType.CodeHistory => (T)(SearchQuery)new CodeHistorySearchQuery(Search, Author, Pattern, Branch, repository, IsCaseSensitive, IsRegex),
                 _ => throw new InvalidOperationException("Invalid search type"),

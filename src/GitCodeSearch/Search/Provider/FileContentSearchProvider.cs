@@ -46,6 +46,11 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
             yield return "--ignore-case";
         }
 
+        if (Query.IsWholeWord)
+        {
+            yield return "--word-regexp";
+        }
+
         yield return "-e";
         yield return Query.Expression;
 

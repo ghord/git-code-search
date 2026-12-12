@@ -1,5 +1,6 @@
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Search.Result;
+using System.Linq;
 
 namespace GitCodeSearch.Tests;
 
@@ -9,6 +10,17 @@ public class FileContentSearchProviderTests
     {
         Assert.True(provider.TryParseSearchResult(line, out var result));
         return Assert.IsType<FileContentSearchResult>(result);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PassesWholeWordToGrep(bool isWholeWord)
+    {
+        var provider = new FileContentSearchProvider(TestData.FileContentQuery(isWholeWord: isWholeWord));
+
+        Assert.Equal(isWholeWord, provider.GetArguments().Contains("--word-regexp"));
+        Assert.Equal(isWholeWord, provider.GetCountArguments().Contains("--word-regexp"));
     }
 
     [Fact]

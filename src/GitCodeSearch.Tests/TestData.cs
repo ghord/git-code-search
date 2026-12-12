@@ -10,8 +10,8 @@ internal static class TestData
     public static readonly Branch RemoteBranch = new("origin/main");
 
     public static FileContentSearchQuery FileContentQuery(string expression = "foo", string pattern = "*", Branch? branch = null,
-        bool isCaseSensitive = false, bool isRegex = false) =>
-        new(expression, pattern, branch ?? Branch.Empty, Repository, isCaseSensitive, isRegex);
+        bool isCaseSensitive = false, bool isRegex = false, bool isWholeWord = false) =>
+        new(expression, pattern, branch ?? Branch.Empty, Repository, isCaseSensitive, isRegex, isWholeWord);
 
     public static CommitMessageSearchQuery CommitMessageQuery(string expression = "fix", string author = "", Branch? branch = null,
         bool isCaseSensitive = false, bool isRegex = false) =>

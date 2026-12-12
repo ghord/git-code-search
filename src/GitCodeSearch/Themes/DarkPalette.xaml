@@ -13,6 +13,7 @@
     <SolidColorBrush x:Key="BorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="FocusBrush" Color="#FF4DA3FF"/>
     <SolidColorBrush x:Key="PressedOverlayBrush" Color="#22FFFFFF"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#FF1E3A5A"/>
 
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="#FF3F3F46"/>
