@@ -114,16 +114,22 @@
             <!-- No row style: a style based on the theme style would keep the old theme when it is switched live -->
             <DataGrid.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="Open folder" FontWeight="Bold"
+                    <MenuItem Header="Open folder" FontWeight="SemiBold"
                               Command="{Binding OpenRepositoryFolderCommand}"
-                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE838;" /></MenuItem.Icon>
+                    </MenuItem>
                     <MenuItem Header="Open in Windows Terminal"
                               Command="{Binding OpenRepositoryInTerminalCommand}"
-                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE756;" /></MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="Remove selected" InputGestureText="Del"
                               Command="{Binding RemoveRepositoriesCommand}"
-                              CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                              CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                        <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE738;" /></MenuItem.Icon>
+                    </MenuItem>
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>

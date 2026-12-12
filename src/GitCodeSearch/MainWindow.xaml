@@ -161,9 +161,11 @@
                     <Setter Property="ContextMenu">
                         <Setter.Value>
                             <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
-                                <MenuItem Header="Close tab" FontWeight="Bold" 
+                                <MenuItem Header="Close tab" InputGestureText="Ctrl+W" FontWeight="SemiBold" 
                                           Command="{Binding Tag.CloseTabCommand}" 
-                                          CommandParameter="{Binding DataContext}"/>
+                                          CommandParameter="{Binding DataContext}">
+                                    <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE711;" /></MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Close other tabs" 
                                           Command="{Binding Tag.CloseOtherTabsCommand}"
                                           CommandParameter="{Binding DataContext}"/>
