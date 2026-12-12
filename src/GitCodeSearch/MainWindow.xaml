@@ -133,7 +133,7 @@
 
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}" Text="Author" />
-                <TextBox MinWidth="140" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
+                <TextBox MinWidth="140" MinHeight="22" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
                          Text="{Binding SearchController.Author, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
             </StackPanel>
         </StackPanel>
