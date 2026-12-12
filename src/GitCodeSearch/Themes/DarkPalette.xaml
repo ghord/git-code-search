@@ -26,6 +26,9 @@
     <!-- Brand color of the Visual Studio icon, lighter to stay readable on the dark background -->
     <SolidColorBrush x:Key="VisualStudioBrush" Color="#FFB180D7"/>
 
+    <!-- Folder color of the Explorer icon -->
+    <SolidColorBrush x:Key="ExplorerBrush" Color="#FFFFC83D"/>
+
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="#FF3F3F46"/>
     <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#FF1F1F1F"/>

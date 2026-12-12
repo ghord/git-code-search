@@ -38,7 +38,7 @@
             <MenuItem Header="Reveal in explorer"
                       Command="{Binding Tag.RevealInExplorerCommand}" 
                       CommandParameter="{Binding DataContext}">
-                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE838;" /></MenuItem.Icon>
+                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xE838;" Foreground="{DynamicResource ExplorerBrush}" /></MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="Open solution"
                       ToolTip="Open solution containing file"
