@@ -22,8 +22,12 @@
         <KeyBinding Key="C" Modifiers="Alt" Command="{Binding ToggleCaseSensitiveCommand}" />
         <KeyBinding Key="R" Modifiers="Alt" Command="{Binding ToggleRegexCommand}" />
         <KeyBinding Key="W" Modifiers="Alt" Command="{Binding ToggleWholeWordCommand}" />
+        <!-- Alt+1/2/3, because ZoomIt takes Ctrl+1/2/3 as global hotkeys; Ctrl works without it -->
+        <KeyBinding Key="D1" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.FileContent}" />
         <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.FileContent}" />
+        <KeyBinding Key="D2" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CommitMessage}" />
         <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CommitMessage}" />
+        <KeyBinding Key="D3" Modifiers="Alt" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CodeHistory}" />
         <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding SetSearchTypeCommand}" CommandParameter="{x:Static m:SearchType.CodeHistory}" />
     </Window.InputBindings>
     <Window.Resources>
@@ -52,13 +56,13 @@
             <Border DockPanel.Dock="Left" Style="{StaticResource SegmentPanelBorder}" Margin="0,0,6,0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Content="Content" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
-                                 ToolTip="Search the content of files (Ctrl+1)"
+                                 ToolTip="Search the content of files (Alt+1)"
                                  IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=FileContent}" />
                     <RadioButton Content="Commits" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
-                                 ToolTip="Search commit messages, optionally by author (Ctrl+2)"
+                                 ToolTip="Search commit messages, optionally by author (Alt+2)"
                                  IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=CommitMessage}" />
                     <RadioButton Content="History" Style="{StaticResource SegmentRadioButton}" GroupName="SearchType"
-                                 ToolTip="Find commits which added or removed the searched text (Ctrl+3)"
+                                 ToolTip="Find commits which added or removed the searched text (Alt+3)"
                                  IsChecked="{Binding SearchType, Converter={StaticResource EnumMatchConverter}, ConverterParameter=CodeHistory}" />
                 </StackPanel>
             </Border>
@@ -238,7 +242,7 @@
                 <TextBlock Text="Type the text to find and press Enter" FontSize="16" HorizontalAlignment="Center"
                            Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,0,10" />
                 <TextBlock Foreground="{DynamicResource MutedForegroundBrush}" HorizontalAlignment="Left" LineHeight="20">
-                    <Run Text="Ctrl+1 / 2 / 3" FontWeight="SemiBold" /><Run Text="   search file content, commit messages or code history" /><LineBreak />
+                    <Run Text="Alt+1 / 2 / 3" FontWeight="SemiBold" /><Run Text="   search file content, commit messages or code history" /><LineBreak />
                     <Run Text="Alt+C / W / R" FontWeight="SemiBold" /><Run Text="   match case, whole word, regular expression" /><LineBreak />
                     <Run Text="↑ ↓, F8" FontWeight="SemiBold" /><Run Text="   move through the results, the preview follows" /><LineBreak />
                     <Run Text="Enter" FontWeight="SemiBold" /><Run Text="   open the result, F4 shows or hides the preview" />
