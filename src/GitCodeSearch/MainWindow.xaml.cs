@@ -37,6 +37,42 @@ public partial class MainWindow : Window
 
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         UpdatePreviewColumn();
+
+        RestorePlacement();
+        Closing += (s, e) => SavePlacement();
+    }
+
+    /// <summary>
+    /// The saved bounds are used only when they are still on a screen, a monitor may have been disconnected.
+    /// </summary>
+    private void RestorePlacement()
+    {
+        if (Settings.Current.MainWindow is not { } placement || placement.Width < 300 || placement.Height < 200)
+            return;
+
+        var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        var bounds = new Rect(placement.Left, placement.Top, placement.Width, placement.Height);
+        if (!screen.IntersectsWith(bounds) || Rect.Intersect(screen, bounds).Width < 100)
+            return;
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = placement.Left;
+        Top = placement.Top;
+        Width = placement.Width;
+        Height = placement.Height;
+        if (placement.IsMaximized)
+            WindowState = WindowState.Maximized;
+    }
+
+    private void SavePlacement()
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        if (!bounds.IsEmpty)
+            Settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
+
+        if (ViewModel.IsPreviewVisible && PreviewColumn.ActualWidth > 0)
+            Settings.Current.PreviewWidth = PreviewColumn.ActualWidth;
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
