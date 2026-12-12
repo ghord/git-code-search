@@ -4,11 +4,15 @@ using Microsoft.WindowsAPICodePack.Dialogs;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
 
 #pragma warning disable CA1416 // This call site is reachable on all platforms. '{0}' is only supported on: 'Windows' 7.0 and later.
@@ -19,101 +23,178 @@ public class SettingsViewModel : ViewModelBase
 {
     public enum SettingsSection
     {
-        [Description("Git")]
-        Git,
-
-        [Description("User interface")]
-        UserInterface,
-
-        [Description("Branches")]
-        Branches
+        Repositories,
+        Search,
+        Branches,
+        Appearance
     }
+
+    /// <param name="Glyph">Icon of the section in the icon font.</param>
+    public record SectionInfo(SettingsSection Section, string Title, string Glyph, string Description);
+
+    public static IReadOnlyList<SectionInfo> Sections { get; } =
+    [
+        new(SettingsSection.Repositories, "Repositories", "", "The repositories to search; only the active ones are searched."),
+        new(SettingsSection.Search, "Search", "", "How results are shown and what is reported besides the matches."),
+        new(SettingsSection.Branches, "Branches", "", "Favourite branches come first in the branch list, matching branches are hidden from it."),
+        new(SettingsSection.Appearance, "Appearance", "", "Themes of the application and of the preview editor."),
+    ];
+
+    /// <summary>
+    /// Intervals offered for the automatic fetch, in minutes.
+    /// </summary>
+    public static IReadOnlyList<int> DefaultAutoFetchIntervals { get; } = [5, 10, 15, 30, 60];
+
+    private const int DefaultAutoFetchInterval = 15;
+
+    private readonly CancellationTokenSource statusCts_ = new();
+    private readonly AppTheme originalTheme_ = Settings.Current.Theme;
 
     public SettingsViewModel()
     {
         AddRepositoriesCommand = new RelayCommand(AddRepositories);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
-        ActivateAllRepositoriesCommand = new RelayCommand<bool?>(ActivateAllRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         FetchAllCommand = new RelayCommand(FetchAllAsync);
+        OpenRepositoryFolderCommand = new RelayCommand<RepositoryViewModel>(r => ExplorerHelper.OpenFileInDefaultProgram(r.Path), r => r.Exists);
+        OpenRepositoryInTerminalCommand = new RelayCommand<RepositoryViewModel>(r => ExplorerHelper.OpenFolderInWindowsTerminal(r.Path), r => r.Exists);
 
+        AddFavouriteCommand = new RelayCommand(AddFavourite, () => !string.IsNullOrWhiteSpace(NewFavourite));
+        RemoveFavouriteCommand = new RelayCommand<string>(branch => FavouriteBranches.Remove(branch));
+        MoveFavouriteUpCommand = new RelayCommand<string>(branch => MoveFavourite(branch, -1), branch => FavouriteBranches.IndexOf(branch) > 0);
+        MoveFavouriteDownCommand = new RelayCommand<string>(branch => MoveFavourite(branch, 1), branch => FavouriteBranches.IndexOf(branch) is int i && i >= 0 && i < FavouriteBranches.Count - 1);
+        ResetInvalidBranchRegexCommand = new RelayCommand(() => InvalidBranchRegex = Settings.DefaultInvalidBranchRegex);
+
+        int interval = Settings.Current.AutoFetchInterval;
+        isAutoFetchEnabled_ = interval > 0;
+        AutoFetchMinutes = interval > 0 ? interval : DefaultAutoFetchInterval;
+        AutoFetchIntervals = [.. DefaultAutoFetchIntervals.Append(AutoFetchMinutes).Distinct().Order()];
+
+        Repositories.CollectionChanged += Repositories_CollectionChanged;
+        foreach (var repository in Repositories)
+            repository.PropertyChanged += Repository_PropertyChanged;
+
+        UpdateInvalidBranchRegex();
         _ = RefreshStatusAsync();
+        _ = LoadBranchesAsync();
     }
 
-    private readonly CancellationTokenSource statusCts_ = new();
+    public SettingsSection SelectedSection
+    {
+        get => field;
+        set => SetField(ref field, value);
+    }
 
-    // Git section
-    public RepositoriesViewModel Repositories { get; set; } = new RepositoriesViewModel(Settings.Current.Repositories);
-    public bool ShowInactiveRepositoriesInSearchResult { get; set; } = Settings.Current.ShowInactiveRepositoriesInSearchResult;
-    public bool WarnOnMissingBranch { get; set; } = Settings.Current.WarnOnMissingBranch;
-    public int AutoFetchInterval { get; set; } = Settings.Current.AutoFetchInterval;
+    #region Repositories
+
+    public RepositoriesViewModel Repositories { get; } = new RepositoriesViewModel(Settings.Current.Repositories);
+
     public ICommand AddRepositoriesCommand { get; }
     public ICommand RemoveRepositoriesCommand { get; }
-    public ICommand ActivateAllRepositoriesCommand { get; }
     public ICommand RefreshStatusCommand { get; }
     public ICommand FetchAllCommand { get; }
+    public ICommand OpenRepositoryFolderCommand { get; }
+    public ICommand OpenRepositoryInTerminalCommand { get; }
 
-    // User interface section
-    public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
-    public AppTheme Theme { get; set; } = Settings.Current.Theme;
-    public bool UseTabs { get; set; } = Settings.Current.UseTabs;
-    public bool GroupResults { get; set; } = Settings.Current.GroupResults;
-
-    // Branches section
-    public string FavouriteBranches { get; set; } = string.Join("\r\n", Settings.Current.FavouriteBranches);
-    public string InvalidBranchRegex { get; set; } = Settings.Current.InvalidBranchRegex;
-
-    public static IEnumerable<SettingsSection> SettingsSections => Enum.GetValues<SettingsSection>();
-
-    internal void ApplySettings()
+    public string RepositoryFilter
     {
-        Settings.Current.Repositories = Repositories;
-        Settings.Current.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
-        Settings.Current.WarnOnMissingBranch = WarnOnMissingBranch;
-        Settings.Current.AutoFetchInterval = Math.Max(0, AutoFetchInterval);
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            CollectionViewSource.GetDefaultView(Repositories).Filter = string.IsNullOrEmpty(value)
+                ? null
+                : item => item is RepositoryViewModel r && r.Path.Contains(value, StringComparison.OrdinalIgnoreCase);
+        }
+    } = string.Empty;
 
-        Settings.Current.PreviewTheme = PreviewTheme;
-        Settings.Current.Theme = Theme;
-        ThemeManager.Apply(Theme);
-        Settings.Current.UseTabs = UseTabs;
-        Settings.Current.GroupResults = GroupResults;
+    public string RepositorySummary
+    {
+        get
+        {
+            int active = Repositories.Count(r => r.Active);
+            int missing = Repositories.Count(r => !r.Exists);
+            string summary = $"{Repositories.Count} {(Repositories.Count == 1 ? "repository" : "repositories")} · {active} active";
+            return missing > 0 ? $"{summary} · {missing} not found" : summary;
+        }
+    }
 
-        Settings.Current.FavouriteBranches = FavouriteBranches
-            .Split("\r\n")
-            .Where(b => !string.IsNullOrEmpty(b))
-            .Distinct()
-            .Select(b => new Branch(b))
-            .ToList();
-        Settings.Current.InvalidBranchRegex = InvalidBranchRegex;
+    /// <summary>
+    /// True when all repositories are active, false when none is, null for a mix; setting it activates or deactivates all.
+    /// </summary>
+    public bool? AreAllRepositoriesActive
+    {
+        get => Repositories.Count == 0 || Repositories.All(r => !r.Active) ? false
+            : Repositories.All(r => r.Active) ? true
+            : null;
+        set
+        {
+            // a two-state check box turns the mixed state into false on a click, which activates all, as in Explorer
+            bool active = value == true || AreAllRepositoriesActive == null;
+            foreach (var repository in Repositories)
+                repository.Active = active;
+        }
+    }
 
-        SettingsManager.SaveSettings();
+    public bool IsFetching
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public string FetchProgress
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    private void Repositories_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        foreach (var repository in e.OldItems?.OfType<RepositoryViewModel>() ?? [])
+            repository.PropertyChanged -= Repository_PropertyChanged;
+        foreach (var repository in e.NewItems?.OfType<RepositoryViewModel>() ?? [])
+            repository.PropertyChanged += Repository_PropertyChanged;
+
+        RaiseRepositoryStateChanged();
+    }
+
+    private void Repository_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(RepositoryViewModel.Active) or nameof(RepositoryViewModel.Path))
+            RaiseRepositoryStateChanged();
+    }
+
+    private void RaiseRepositoryStateChanged()
+    {
+        RaisePropertyChanged(nameof(RepositorySummary));
+        RaisePropertyChanged(nameof(AreAllRepositoriesActive));
     }
 
     private void AddRepositories()
     {
-        CommonOpenFileDialog dialog = new() { IsFolderPicker = true };
-        if (dialog.ShowDialog() == CommonFileDialogResult.Ok)
+        CommonOpenFileDialog dialog = new() { IsFolderPicker = true, Title = "Folder with git repositories" };
+        if (dialog.ShowDialog() == CommonFileDialogResult.Ok && dialog.FileName != null)
         {
-            if (dialog.FileName != null)
+            var gitRepositories = Repositories
+                .Select(g => g.Path.ToLowerInvariant())
+                .ToHashSet();
+
+            List<string> repositories = [];
+            FindRepositories(ref repositories, dialog.FileName);
+            List<RepositoryViewModel> added = [];
+            foreach (string repositoryPath in repositories)
             {
-                var gitRepositories = Repositories
-                    .Select(g => g.Path.ToLowerInvariant())
-                    .ToHashSet();
-
-                List<string> repositories = [];
-                FindRepositories(ref repositories, dialog.FileName);
-                List<RepositoryViewModel> added = [];
-                foreach (string repositoryPath in repositories)
-                {
-                    if (!gitRepositories.Contains(repositoryPath.ToLowerInvariant()))
-                        added.Add(new RepositoryViewModel(repositoryPath));
-                }
-
-                foreach (var repository in added)
-                    Repositories.Add(repository);
-
-                _ = RefreshStatusAsync(added);
+                if (!gitRepositories.Contains(repositoryPath.ToLowerInvariant()))
+                    added.Add(new RepositoryViewModel(repositoryPath));
             }
+
+            foreach (var repository in added)
+                Repositories.Add(repository);
+
+            if (repositories.Count == 0)
+                MessageBox.Show($"There is no git repository in {dialog.FileName}.", "Add repositories");
+
+            _ = RefreshStatusAsync(added);
         }
     }
 
@@ -128,14 +209,6 @@ public class SettingsViewModel : ViewModelBase
     private bool CanRemoveRepositories(IList selectedItems)
     {
         return selectedItems.Count > 0;
-    }
-
-    private void ActivateAllRepositories(bool? active)
-    {
-        foreach (var repository in Repositories)
-        {
-            repository.Active = active == true;
-        }
     }
 
     /// <summary>
@@ -175,16 +248,25 @@ public class SettingsViewModel : ViewModelBase
 
     private async Task FetchAllAsync()
     {
+        var repositories = Repositories.ToList();
+        IsFetching = true;
+
         try
         {
-            foreach (var repository in Repositories.ToList())
+            for (int i = 0; i < repositories.Count; i++)
             {
-                await repository.FetchAsync(statusCts_.Token);
+                FetchProgress = $"Fetching {i + 1} of {repositories.Count}: {repositories[i].Name}";
+                await repositories[i].FetchAsync(statusCts_.Token);
             }
         }
         catch (OperationCanceledException)
         {
             return;
+        }
+        finally
+        {
+            IsFetching = false;
+            FetchProgress = string.Empty;
         }
 
         await RefreshStatusAsync();
@@ -203,5 +285,214 @@ public class SettingsViewModel : ViewModelBase
                 FindRepositories(ref repositories, directory);
             }
         }
+    }
+
+    #endregion
+
+    #region Automatic fetch
+
+    private bool isAutoFetchEnabled_;
+
+    public bool IsAutoFetchEnabled
+    {
+        get => isAutoFetchEnabled_;
+        set => SetField(ref isAutoFetchEnabled_, value);
+    }
+
+    public int AutoFetchMinutes
+    {
+        get => field;
+        set => SetField(ref field, value);
+    }
+
+    public IReadOnlyList<int> AutoFetchIntervals { get; }
+
+    /// <summary>
+    /// The stored interval, 0 disables the automatic fetch.
+    /// </summary>
+    public int AutoFetchInterval => IsAutoFetchEnabled ? Math.Max(1, AutoFetchMinutes) : 0;
+
+    #endregion
+
+    #region Search
+
+    public bool ShowInactiveRepositoriesInSearchResult { get; set; } = Settings.Current.ShowInactiveRepositoriesInSearchResult;
+    public bool WarnOnMissingBranch { get; set; } = Settings.Current.WarnOnMissingBranch;
+    public bool UseTabs { get; set; } = Settings.Current.UseTabs;
+    public bool GroupResults { get; set; } = Settings.Current.GroupResults;
+
+    #endregion
+
+    #region Branches
+
+    public ObservableCollection<string> FavouriteBranches { get; } = [.. Settings.Current.FavouriteBranches.Select(b => b.ToString())];
+
+    /// <summary>
+    /// Branches of the active repositories, for the suggestions and the count of hidden branches.
+    /// </summary>
+    public IReadOnlyList<string> AvailableBranches
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            UpdateInvalidBranchRegex();
+        }
+    } = [];
+
+    public string NewFavourite
+    {
+        get => field;
+        set => SetField(ref field, value);
+    } = string.Empty;
+
+    public ICommand AddFavouriteCommand { get; }
+    public ICommand RemoveFavouriteCommand { get; }
+    public ICommand MoveFavouriteUpCommand { get; }
+    public ICommand MoveFavouriteDownCommand { get; }
+    public ICommand ResetInvalidBranchRegexCommand { get; }
+
+    public string InvalidBranchRegex
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            UpdateInvalidBranchRegex();
+        }
+    } = Settings.Current.InvalidBranchRegex;
+
+    public string? InvalidBranchRegexError
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(CanApply));
+        }
+    }
+
+    public string HiddenBranchesSummary
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    } = string.Empty;
+
+    private async Task LoadBranchesAsync()
+    {
+        try
+        {
+            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync();
+            AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception e)
+        {
+            System.Diagnostics.Debug.WriteLine(e);
+        }
+    }
+
+    private void AddFavourite()
+    {
+        string branch = NewFavourite.Trim();
+        if (!FavouriteBranches.Contains(branch))
+            FavouriteBranches.Add(branch);
+        NewFavourite = string.Empty;
+    }
+
+    private void MoveFavourite(string branch, int offset)
+    {
+        int index = FavouriteBranches.IndexOf(branch);
+        int target = index + offset;
+        if (index >= 0 && target >= 0 && target < FavouriteBranches.Count)
+            FavouriteBranches.Move(index, target);
+    }
+
+    private void UpdateInvalidBranchRegex()
+    {
+        if (!GitCodeSearch.Model.Repositories.TryCreateInvalidBranchRegex(InvalidBranchRegex, out var regex, out var error))
+        {
+            InvalidBranchRegexError = error;
+            HiddenBranchesSummary = string.Empty;
+            return;
+        }
+
+        InvalidBranchRegexError = null;
+
+        if (AvailableBranches.Count == 0)
+        {
+            HiddenBranchesSummary = string.Empty;
+            return;
+        }
+
+        int hidden = regex == null ? 0 : CountMatches(regex, AvailableBranches);
+        HiddenBranchesSummary = $"Hides {hidden} of {AvailableBranches.Count} branches of the active repositories";
+    }
+
+    private static int CountMatches(System.Text.RegularExpressions.Regex regex, IEnumerable<string> branches)
+    {
+        try
+        {
+            return branches.Count(regex.IsMatch);
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return 0;
+        }
+    }
+
+    #endregion
+
+    #region Appearance
+
+    public AppTheme Theme
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            // shown at once, Cancel restores the previous theme
+            ThemeManager.Apply(value);
+        }
+    } = Settings.Current.Theme;
+
+    public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
+
+    public static IReadOnlyList<string> PreviewThemes { get; } =
+        ["auto", "vs", "vs-dark", "hc-black", "monokai", "github-dark", "github-light", "clouds", "clouds-midnight", "xcode-default", "pastels-on-dark"];
+
+    #endregion
+
+    public bool CanApply => InvalidBranchRegexError == null;
+
+    /// <summary>
+    /// Undoes what the window applied while it was open.
+    /// </summary>
+    internal void RevertPreview()
+    {
+        ThemeManager.Apply(originalTheme_);
+    }
+
+    internal void ApplySettings()
+    {
+        Settings.Current.Repositories = Repositories;
+        Settings.Current.ShowInactiveRepositoriesInSearchResult = ShowInactiveRepositoriesInSearchResult;
+        Settings.Current.WarnOnMissingBranch = WarnOnMissingBranch;
+        Settings.Current.AutoFetchInterval = AutoFetchInterval;
+
+        Settings.Current.PreviewTheme = PreviewTheme;
+        Settings.Current.Theme = Theme;
+        ThemeManager.Apply(Theme);
+        Settings.Current.UseTabs = UseTabs;
+        Settings.Current.GroupResults = GroupResults;
+
+        Settings.Current.FavouriteBranches = FavouriteBranches
+            .Select(b => b.Trim())
+            .Where(b => !string.IsNullOrEmpty(b))
+            .Distinct()
+            .Select(b => new Branch(b))
+            .ToList();
+        Settings.Current.InvalidBranchRegex = InvalidBranchRegex;
+
+        SettingsManager.SaveSettings();
     }
 }

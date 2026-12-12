@@ -11,8 +11,20 @@ public class Repositories : List<Repository>
 {
     public async Task<HashSet<string>> GetAllBranchesAsync()
     {
-        Regex? invalidBranchNameRegex = CreateInvalidBranchRegex();
+        TryCreateInvalidBranchRegex(Settings.Current.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
 
+        var branches = await GetAllBranchNamesAsync();
+        if (invalidBranchNameRegex != null)
+            branches.RemoveWhere(invalidBranchNameRegex.IsMatch);
+
+        return branches;
+    }
+
+    /// <summary>
+    /// Branches of the active repositories, including the ones the invalid branch regex leaves out.
+    /// </summary>
+    public async Task<HashSet<string>> GetAllBranchNamesAsync()
+    {
         HashSet<string> branches = [];
 
         foreach (var repository in this)
@@ -21,28 +33,33 @@ public class Repositories : List<Repository>
                 continue;
 
             await foreach (var branch in repository.GetBranchesAsync())
-            {
-                if (invalidBranchNameRegex?.IsMatch(branch) != true)
-                    branches.Add(branch);
-            }
+                branches.Add(branch);
         }
 
         return branches;
+    }
 
-        static Regex? CreateInvalidBranchRegex()
+    /// <summary>
+    /// An empty pattern hides no branch and is valid; an invalid one gives the parser message as <paramref name="error"/>.
+    /// </summary>
+    public static bool TryCreateInvalidBranchRegex(string? pattern, out Regex? regex, out string? error)
+    {
+        regex = null;
+        error = null;
+
+        if (string.IsNullOrEmpty(pattern))
+            return true;
+
+        try
         {
-            if(string.IsNullOrEmpty(Settings.Current.InvalidBranchRegex))
-                return null;
-
-            try
-            {
-                return new Regex(Settings.Current.InvalidBranchRegex, RegexOptions.Compiled);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"CreateInvalidBranchRegex: {ex.Message}");
-                return null;
-            }
+            regex = new Regex(pattern, RegexOptions.None, TimeSpan.FromMilliseconds(100));
+            return true;
+        }
+        catch (ArgumentException ex)
+        {
+            Debug.WriteLine($"TryCreateInvalidBranchRegex: {ex.Message}");
+            error = ex.Message;
+            return false;
         }
     }
 

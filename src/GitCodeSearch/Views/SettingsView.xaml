@@ -1,59 +1,82 @@
 ﻿<UserControl x:Class="GitCodeSearch.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:GitCodeSearch.Views"
-             xmlns:converters="clr-namespace:GitCodeSearch.Converters" 
              xmlns:viewmodels="clr-namespace:GitCodeSearch.ViewModels"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewmodels:SettingsViewModel}"
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid Margin="6">
-        <Grid.Resources>
-            <converters:EnumDescriptionConverter x:Key="EnumDescriptionConverter"/>
-        </Grid.Resources>
+             d:DesignHeight="640" d:DesignWidth="1000"
+             PreviewKeyDown="SettingsView_PreviewKeyDown">
+    <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="170" />
             <ColumnDefinition />
         </Grid.ColumnDefinitions>
-
         <Grid.RowDefinitions>
             <RowDefinition />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Sections -->
-        <ListBox x:Name="SettingsSections" ItemsSource="{Binding SettingsSections}" SelectionMode="Single" Margin="2">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <Border Grid.RowSpan="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <ListBox x:Name="SettingsSections" ItemsSource="{Binding Sections}" SelectionMode="Single" Margin="0,10,0,0"
+                     Background="Transparent" BorderThickness="0"
+                     SelectedValuePath="Section" SelectedValue="{Binding SelectedSection}"
+                     ItemContainerStyle="{StaticResource SettingsNavItem}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
 
-        <!-- TabControl with settings views -->
-        <TabControl Grid.Column="1" SelectedIndex="{Binding ElementName=SettingsSections, Path=SelectedIndex}" BorderThickness="0">
-            <TabControl.ItemContainerStyle>
-                <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource {x:Type TabItem}}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                </Style>
-            </TabControl.ItemContainerStyle>
-            <TabItem>
-                <local:GitSettingsView />
-            </TabItem>
-            <TabItem>
-                <local:UserInterfaceSettingsView />
-            </TabItem>
-            <TabItem>
-                <local:BranchesSettingsView />
-            </TabItem>
-        </TabControl>
-        
-        <!-- Ok, Cancel buttons -->
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Ok" Click="Button_Click" Style="{StaticResource PrimaryButton}" />
-            <Button Padding="5,2" MinWidth="75" Margin="2" Content="Cancel" IsCancel="True" Style="{StaticResource GhostButton}" />
-        </StackPanel>
+        <!-- Selected section -->
+        <DockPanel Grid.Column="1" Margin="22,14,22,6">
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12" DataContext="{Binding SelectedItem, ElementName=SettingsSections}">
+                <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                <TextBlock Text="{Binding Description}" Style="{StaticResource SettingDescription}" FontSize="12" />
+            </StackPanel>
+
+            <TabControl SelectedIndex="{Binding SelectedIndex, ElementName=SettingsSections}" BorderThickness="0" Padding="0"
+                        Background="Transparent">
+                <TabControl.ItemContainerStyle>
+                    <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource {x:Type TabItem}}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Style>
+                </TabControl.ItemContainerStyle>
+                <TabItem>
+                    <local:RepositoriesSettingsView />
+                </TabItem>
+                <TabItem>
+                    <local:SearchSettingsView />
+                </TabItem>
+                <TabItem>
+                    <local:BranchesSettingsView />
+                </TabItem>
+                <TabItem>
+                    <local:AppearanceSettingsView />
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+
+        <!-- OK, Cancel -->
+        <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="22,10">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{StaticResource SettingDescription}" Margin="0"
+                           Text="Changes apply when you press OK (Ctrl+S)." />
+                <Button DockPanel.Dock="Right" Padding="5,3" MinWidth="80" Margin="6,0,0,0" Content="Cancel" IsCancel="True"
+                        Style="{StaticResource GhostButton}" />
+                <Button DockPanel.Dock="Right" Padding="5,3" MinWidth="80" Content="OK" Click="OkButton_Click"
+                        IsEnabled="{Binding CanApply}" Style="{StaticResource PrimaryButton}"
+                        ToolTip="Save the settings and close (Ctrl+S)" />
+            </DockPanel>
+        </Border>
     </Grid>
 </UserControl>
