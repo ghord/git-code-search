@@ -3,11 +3,11 @@
 namespace GitCodeSearch.Views
 {
     /// <summary>
-    /// Interaction logic for UserInterfaceSettingsView.xaml
+    /// Interaction logic for AppearanceSettingsView.xaml
     /// </summary>
-    public partial class UserInterfaceSettingsView : UserControl
+    public partial class AppearanceSettingsView : UserControl
     {
-        public UserInterfaceSettingsView()
+        public AppearanceSettingsView()
         {
             InitializeComponent();
         }

@@ -35,11 +35,19 @@ public class Settings
     [JsonIgnore]
     public SearchType SearchType;
 
+    [StringSyntax("Regex")]
+    public const string DefaultInvalidBranchRegex = @"(.*\/cherry-pick-\w*)|(.*\/revert-\w*)|(.*\/.*-patch-\d*)|(.*\/TFS-\d+.*)";
+
     /// <summary>
-    /// Gets or sets the regular expression for invalid branch names.
+    /// Gets or sets the regular expression for invalid branch names, which are left out of the branch list.
     /// </summary>
     [StringSyntax("Regex")]
-    public string InvalidBranchRegex { get; set; } = @"(.*\/cherry-pick-\w*)|(.*\/revert-\w*)|(.*\/.*-patch-\d*)|(.*\/TFS-\d+.*)";
+    public string InvalidBranchRegex { get; set; } = DefaultInvalidBranchRegex;
+
+    /// <summary>
+    /// Size of the settings window, null before it is first resized.
+    /// </summary>
+    public WindowPlacement? SettingsWindow { get; set; }
 
     [JsonInclude]
     public bool IsCaseSensitive;

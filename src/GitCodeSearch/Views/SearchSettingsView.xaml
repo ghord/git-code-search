@@ -1,0 +1,61 @@
+﻿<UserControl x:Class="GitCodeSearch.Views.SearchSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:viewmodels="clr-namespace:GitCodeSearch.ViewModels"
+             d:DataContext="{d:DesignInstance Type=viewmodels:SettingsViewModel}"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                              IsChecked="{Binding UseTabs}" />
+                    <StackPanel>
+                        <TextBlock Text="Open each search in its own tab" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Keeps the results of earlier searches; a search with the same text reuses its tab. Otherwise every search replaces the results." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                              IsChecked="{Binding GroupResults}" />
+                    <StackPanel>
+                        <TextBlock Text="Group results by repository and file" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Can also be switched with the Group button above the results." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                              IsChecked="{Binding ShowInactiveRepositoriesInSearchResult}" />
+                    <StackPanel>
+                        <TextBlock Text="Count matches in inactive repositories" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Adds a line with the number of matches for every inactive repository; a double click searches it." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                              IsChecked="{Binding WarnOnMissingBranch}" />
+                    <StackPanel>
+                        <TextBlock Text="Report repositories without the searched branch" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Adds a line for every repository that has no branch with the selected name." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

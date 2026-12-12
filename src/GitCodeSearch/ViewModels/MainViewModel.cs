@@ -254,10 +254,18 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         var viewModel = new SettingsViewModel();
         var view = new SettingsView { DataContext = viewModel };
 
-        bool accepted = DialogHelper.ShowDialog(view, "Settings", 1200, 600);
+        var size = Settings.Current.SettingsWindow;
+        bool accepted = DialogHelper.ShowDialog(view, "Settings", size?.Width ?? 1000, size?.Height ?? 640, 760, 480,
+            window => Settings.Current.SettingsWindow = window.WindowState == WindowState.Normal
+                ? new WindowPlacement(0, 0, window.ActualWidth, window.ActualHeight, false)
+                : new WindowPlacement(0, 0, window.RestoreBounds.Width, window.RestoreBounds.Height, true));
         viewModel.CancelStatus();
 
-        if (accepted)
+        if (!accepted)
+        {
+            viewModel.RevertPreview();
+        }
+        else
         {
             viewModel.ApplySettings();
             await UpdateBranchesAsync();
