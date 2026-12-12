@@ -342,39 +342,36 @@
                     </Popup>
                 </Grid>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock>
-                    <Run Text="Auto fetch (" />
-                    <Hyperlink Command="{Binding RepositoryStatus.CancelAutoFetchCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <StatusBarItem Margin="5,0" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Auto fetch" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="600"
+                               Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding RepositoryStatus.CurrentRepository.Path, Mode=OneWay}" /></TextBlock>
+                    <Button Content="Cancel" Margin="8,0,0,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding RepositoryStatus.CancelAutoFetchCommand}" ToolTip="Cancel" />
+                </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock>
-                    <Run Text="Searching (" />
-                    <Hyperlink Command="{Binding SearchCommand.CancelCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <StatusBarItem Margin="5,0" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Searching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
+                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="600"
+                               Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" /></TextBlock>
+                    <Button Content="Cancel" Margin="8,0,0,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding SearchCommand.CancelCommand}" ToolTip="Cancel (Esc)" />
+                </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,2" Visibility="{Binding FetchAllCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
-
-                <TextBlock>
-                    <Run Text="Fetching (" />
-                    <Hyperlink Command="{Binding FetchAllCommand.CancelCommand}">
-                        <Run Text="Cancel" />
-                    </Hyperlink>
-                    <Run Text=")" />
-                    <Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" />
-                    <Run Text=" ..." />
-                </TextBlock>
+            <StatusBarItem Margin="5,0" Visibility="{Binding FetchAllCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Fetching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
+                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="600"
+                               Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding CurrentRepository.Path, Mode=OneWay}" /></TextBlock>
+                    <Button Content="Cancel" Margin="8,0,0,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
+                            Command="{Binding FetchAllCommand.CancelCommand}" ToolTip="Cancel" />
+                </StackPanel>
             </StatusBarItem>
 
         </StatusBar>

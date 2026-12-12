@@ -19,6 +19,8 @@ public enum AppTheme
     System = 2
 }
 
+public record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximized);
+
 public class Settings
 {
     [JsonPropertyName("GitRepositores")]
@@ -72,6 +74,11 @@ public class Settings
     /// Width of the preview pane next to the results, in device independent pixels.
     /// </summary>
     public double PreviewWidth { get; set; } = 520;
+
+    /// <summary>
+    /// Bounds of the main window when it was closed, null before the first run.
+    /// </summary>
+    public WindowPlacement? MainWindow { get; set; }
 
     /// <summary>
     /// Interval of the automatic fetch of all repositories in minutes, 0 disables it.

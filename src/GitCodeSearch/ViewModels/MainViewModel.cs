@@ -198,6 +198,30 @@ public class MainViewModel : ViewModelBase, IPreviewHost
     private void UpdateCurrentRepository(Repository? repository)
     {
         CurrentRepository = repository;
+
+        if (repository != null)
+            ProcessedRepositories = Math.Min(ProcessedRepositories + 1, RepositoryCount);
+    }
+
+    /// <summary>
+    /// Progress of the running search or fetch, which go through the repositories one by one.
+    /// </summary>
+    public int ProcessedRepositories
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    public int RepositoryCount
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
+    private void StartRepositoryProgress()
+    {
+        RepositoryCount = Settings.Current.Repositories.Count;
+        ProcessedRepositories = 0;
     }
 
     #region Commands declaration and methods
@@ -214,6 +238,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
     {
         UpdateSearchHistory();
         ShowPreview(null, reveal: false);
+        StartRepositoryProgress();
         await SearchController.SearchAsync(cancellationToken);
     }
 
@@ -248,6 +273,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
     private async Task FetchAllAsync(CancellationToken cancellationToken)
     {
         RepositoryStatus.CancelAutoFetch();
+        StartRepositoryProgress();
         await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken);
         await RepositoryStatus.RefreshAsync();
     }
