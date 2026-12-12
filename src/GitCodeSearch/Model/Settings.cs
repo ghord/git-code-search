@@ -45,6 +45,12 @@ public class Settings
     [JsonInclude]
     public bool IsRegex;
 
+    /// <summary>
+    /// Only file content search supports whole words (git grep --word-regexp), git log has no such option.
+    /// </summary>
+    [JsonInclude]
+    public bool IsWholeWord;
+
     public bool ShowInactiveRepositoriesInSearchResult { get; set; }
 
     public bool WarnOnMissingBranch { get; set; } = true;

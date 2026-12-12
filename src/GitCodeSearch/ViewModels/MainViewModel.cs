@@ -115,6 +115,19 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         set => SetField(ref Settings.Current.IsRegex, value);
     }
 
+    public bool IsWholeWord
+    {
+        get => Settings.Current.IsWholeWord;
+        set => SetField(ref Settings.Current.IsWholeWord, value);
+    }
+
+    public bool IsWholeWordAvailable => SearchType == SearchType.FileContent;
+
+    public ICommand ToggleCaseSensitiveCommand => field ??= new RelayCommand(() => IsCaseSensitive = !IsCaseSensitive);
+    public ICommand ToggleRegexCommand => field ??= new RelayCommand(() => IsRegex = !IsRegex);
+    public ICommand ToggleWholeWordCommand => field ??= new RelayCommand(() => IsWholeWord = !IsWholeWord, () => IsWholeWordAvailable);
+    public ICommand SetSearchTypeCommand => field ??= new RelayCommand<SearchType>(type => SearchType = type);
+
     public Branch Branch
     {
         get => Settings.Current.Branch;
@@ -128,6 +141,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         {
             SetField(ref Settings.Current.SearchType, value);
             RaisePropertyChanged(nameof(IsAuthorVisible));
+            RaisePropertyChanged(nameof(IsWholeWordAvailable));
+            RaisePropertyChanged(nameof(IsFileFilterVisible));
         }
     }
 
@@ -137,7 +152,9 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         set => SetField(ref Settings.Current.Pattern, value);
     }
 
-    public bool IsAuthorVisible => SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
+    public bool IsFileFilterVisible => SearchType is SearchType.FileContent or SearchType.CodeHistory;
+
+    public bool IsAuthorVisible =>SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
 
     public Repository? CurrentRepository
     {
