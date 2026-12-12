@@ -94,8 +94,9 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         int column = GetCharColumn(lineText, byteColumn);
         int length = GetMatchLength(lineText, column);
 
-        string trimmedLine = lineText.Substring(0, Math.Min(lineText.Length, MaxLineLength)).TrimStart();
-        searchResult = new FileContentSearchResult(trimmedLine, path, line, column, length, Query);
+        string shortLine = lineText.Substring(0, Math.Min(lineText.Length, MaxLineLength));
+        string trimmedLine = shortLine.TrimStart();
+        searchResult = new FileContentSearchResult(trimmedLine, path, line, column, length, Query, shortLine.Length - trimmedLine.Length);
 
         return true;
     }

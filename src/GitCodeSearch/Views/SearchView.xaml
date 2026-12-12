@@ -11,6 +11,7 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <converters:FileTypeToColorConverter x:Key="FileTypeToColorConverter" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <converters:FileNameConverter x:Key="FileNameConverter" />
         <converters:DirectoryNameConverter x:Key="DirectoryNameConverter" />
 
@@ -118,7 +119,7 @@
                      ToolTipService.ShowDuration="60000"
                      Foreground="{Binding FileType, Converter={StaticResource FileTypeToColorConverter}}"
                      FontWeight="Bold" />
-                <Run Text="{Binding Text, Mode=OneWay}" />
+                <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
@@ -132,8 +133,8 @@
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray"/>
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}"/>
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
@@ -148,9 +149,9 @@
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="Gray" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray" />
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" />
                 <Run Text="{Binding ChangeTypeSymbol, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Path, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Message, Mode=OneWay}" />
@@ -158,7 +159,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="InactiveRepositoryTemplate">
-            <TextBlock Foreground="DarkGray" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap"
                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                        ContextMenu="{StaticResource InactiveRepositoryContextMenu}">
                 <TextBlock.InputBindings>
@@ -172,14 +173,14 @@
         </DataTemplate>
 
         <DataTemplate x:Key="MissingBranchRepositoryTemplate">
-            <TextBlock Foreground="DarkGray" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
         <DataTemplate x:Key="ErrorTemplate">
-            <TextBlock Foreground="Red" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
+            <TextBlock Foreground="{DynamicResource ErrorBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Mode=OneWay}" />
             </TextBlock>
@@ -196,8 +197,8 @@
                                   Command="{Binding DataContext.ShowPreviewCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Line, Mode=OneWay, StringFormat={}{0\,5}:}" Foreground="Gray" />
-                <Run Text="{Binding Text, Mode=OneWay}" />
+                <Run Text="{Binding Line, Mode=OneWay, StringFormat={}{0\,5}:}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
 
@@ -210,8 +211,8 @@
                                   Command="{Binding DataContext.ShowCommitCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray"/>
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}"/>
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
         </DataTemplate>
@@ -225,9 +226,9 @@
                                   Command="{Binding DataContext.ShowDiffCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                   CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TextBlock}}" />
                 </TextBlock.InputBindings>
-                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="CornflowerBlue" FontWeight="Bold" />
-                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="Gray" />
-                <Run Text="{Binding Author, Mode=OneWay}" Foreground="Gray" />
+                <Run Text="{Binding Hash, Mode=OneWay}" Foreground="{DynamicResource HashBrush}" FontWeight="Bold" />
+                <Run Text="{Binding DateTime, Mode=OneWay, StringFormat=yyyy-MM-dd}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                <Run Text="{Binding Author, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" />
                 <Run Text="{Binding ChangeTypeSymbol, Mode=OneWay}" FontWeight="Bold" />
                 <Run Text="{Binding Message, Mode=OneWay}" />
             </TextBlock>
@@ -311,8 +312,8 @@
                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                            ContextMenu="{StaticResource RepositoryGroupContextMenu}">
                                     <Run Text="{Binding Name.Name, Mode=OneWay}" FontWeight="Bold" />
-                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
-                                    <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="DarkOrange"
+                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                                    <Run Text="{Binding Name.Status.Badge, Mode=OneWay}" Foreground="{DynamicResource WarningBrush}"
                                          ToolTip="{Binding Name.Status.Description}" />
                                 </TextBlock>
                             </Expander.Header>
@@ -342,8 +343,8 @@
                                         <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource FileNameConverter}}"
                                              Foreground="{Binding Name, Converter={StaticResource FileTypeToColorConverter}}"
                                              FontWeight="Bold" />
-                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="Gray" />
-                                        <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource DirectoryNameConverter}}" Foreground="Gray" />
+                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat={}({0})}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                                        <Run Text="{Binding Name, Mode=OneWay, Converter={StaticResource DirectoryNameConverter}}" Foreground="{DynamicResource MutedForegroundBrush}" />
                                     </TextBlock>
                                 </Border>
                             </Expander.Header>
@@ -367,7 +368,52 @@
 
     </UserControl.Resources>
     <Grid>
-        <ListBox Grid.Row="2" 
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+        </Grid.RowDefinitions>
+
+        <!-- Summary and tools of the list -->
+        <DockPanel Margin="8,4,6,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Expand" Padding="6,1" Margin="0,0,2,0" Click="ExpandAll_Click" Style="{StaticResource GhostButton}"
+                        BorderThickness="0" FontWeight="Normal" ToolTip="Expand all repositories and files"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <Button Content="Collapse" Padding="6,1" Margin="0,0,6,0" Click="CollapseFiles_Click" Style="{StaticResource GhostButton}"
+                        BorderThickness="0" FontWeight="Normal" ToolTip="Collapse all files, so only the file names are listed"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <ToggleButton Content="Group" FontFamily="Segoe UI" FontWeight="Normal" Padding="8,1" Margin="0,0,6,0"
+                              Style="{StaticResource OptionToggleButton}" IsChecked="{Binding IsGrouped}"
+                              ToolTip="Group results by repository and file" />
+                <Grid Width="160">
+                    <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1"
+                             Text="{Binding ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             ToolTip="Show only the results containing this text (path, line, hash, author or message)" />
+                    <TextBlock Text="Filter results" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Foreground="{DynamicResource MutedForegroundBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource MutedForegroundBrush}" />
+        </DockPanel>
+
+        <TextBlock Grid.Row="1" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                   TextWrapping="Wrap" Margin="24" IsHitTestVisible="False" Foreground="{DynamicResource MutedForegroundBrush}"
+                   Text="{Binding EmptyStateText}"
+                   Visibility="{Binding IsEmptyStateVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+        <ListBox Grid.Row="1" 
                  x:Name="ResultsListBox"
                  KeyDown="ResultsListBox_KeyDown"
                  SelectionChanged="ResultsListBox_SelectionChanged"
