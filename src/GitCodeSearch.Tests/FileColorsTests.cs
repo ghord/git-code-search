@@ -73,6 +73,22 @@ public sealed class FileColorsTests : IDisposable
     }
 
     [Fact]
+    public void PresetColorsFillTheGridWithValidDistinctColors()
+    {
+        var presets = SettingsViewModel.PresetColors;
+
+        Assert.Equal(SettingsViewModel.PresetColorColumns * 5, presets.Count);
+        Assert.Equal(presets.Count, presets.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(presets, preset => Assert.True(FileColors.TryParseColor(preset, out _), preset));
+    }
+
+    [Fact]
+    public void FormatsPickedColorsAsHex()
+    {
+        Assert.Equal("#0A1BFF", ColorDialog.ToHex(Color.FromRgb(0x0A, 0x1B, 0xFF)));
+    }
+
+    [Fact]
     public void InvalidColorDisablesApply()
     {
         Settings.Current = new Settings();

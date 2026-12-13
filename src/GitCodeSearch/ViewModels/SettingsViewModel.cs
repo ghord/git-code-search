@@ -482,12 +482,21 @@ public class SettingsViewModel : ViewModelBase
     public FileColorViewModel OtherFilesColor { get; }
 
     /// <summary>
-    /// Colors offered next to the hex box, readable on both the light and the dark background.
+    /// Number of hues in <see cref="PresetColors"/>, one column each.
+    /// </summary>
+    public const int PresetColorColumns = 9;
+
+    /// <summary>
+    /// Colors offered next to the hex box: blue, teal, green, gold, orange, red, pink, purple and gray,
+    /// a row per shade from light to dark. The light shades suit the dark theme, the dark ones the light theme.
     /// </summary>
     public static IReadOnlyList<string> PresetColors { get; } =
     [
-        "#1E90FF", "#0F6CBD", "#008080", "#008000", "#9ACD32", "#FFD700", "#CD853F", "#E3008C",
-        "#DC143C", "#F08080", "#BA55D3", "#8764B8", "#87CEFA", "#808080", "#5C2D91", "#D69E00",
+        "#93C5FD", "#5EEAD4", "#86EFAC", "#FDE047", "#FDBA74", "#FCA5A5", "#F9A8D4", "#C4B5FD", "#D1D5DB",
+        "#60A5FA", "#2DD4BF", "#4ADE80", "#FACC15", "#FB923C", "#F87171", "#F472B6", "#A78BFA", "#9CA3AF",
+        "#3B82F6", "#14B8A6", "#22C55E", "#EAB308", "#F97316", "#EF4444", "#EC4899", "#8B5CF6", "#6B7280",
+        "#2563EB", "#0D9488", "#16A34A", "#CA8A04", "#EA580C", "#DC2626", "#DB2777", "#7C3AED", "#4B5563",
+        "#1D4ED8", "#0F766E", "#15803D", "#A16207", "#C2410C", "#B91C1C", "#BE185D", "#6D28D9", "#374151",
     ];
 
     public ICommand AddFileColorCommand { get; }
