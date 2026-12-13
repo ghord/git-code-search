@@ -28,6 +28,7 @@ public class FileColorViewModel : ViewModelBase
         {
             SetField(ref field, value);
             RaisePropertyChanged(nameof(Sample));
+            onChanged_();
         }
     } = string.Empty;
 
@@ -60,4 +61,14 @@ public class FileColorViewModel : ViewModelBase
     public RelayCommand<string> PickColorCommand { get; }
 
     public FileColor ToModel() => new(Extensions.Trim(), Color.Trim());
+
+    /// <summary>
+    /// Same extensions and color as <paramref name="fileColor"/>, however they are written.
+    /// </summary>
+    public bool Matches(FileColor fileColor) =>
+        FileColors.ParseExtensions(Extensions).SequenceEqual(FileColors.ParseExtensions(fileColor.Extensions))
+        && SameColor(Color, fileColor.Color);
+
+    public static bool SameColor(string a, string b) =>
+        FileColors.TryParseColor(a, out var first) && FileColors.TryParseColor(b, out var second) && first == second;
 }
