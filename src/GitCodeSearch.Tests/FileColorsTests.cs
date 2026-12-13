@@ -89,6 +89,41 @@ public sealed class FileColorsTests : IDisposable
     }
 
     [Fact]
+    public void SchemesHaveValidColorsAndDistinctNames()
+    {
+        Assert.True(FileColorScheme.All.Count >= 5);
+        Assert.Equal(FileColorScheme.All.Count, FileColorScheme.All.Select(s => s.Name).Distinct().Count());
+        Assert.All(FileColorScheme.All, scheme =>
+        {
+            Assert.True(FileColors.TryParseColor(scheme.OtherFilesColor, out _), scheme.Name);
+            Assert.All(scheme.Colors, c => Assert.True(FileColors.TryParseColor(c.Color, out _), scheme.Name + " " + c.Color));
+        });
+    }
+
+    [Fact]
+    public void PickingASchemeFillsTheColorsAndEditingMakesThemCustom()
+    {
+        Settings.Current = new Settings();
+        var viewModel = new SettingsViewModel();
+        Assert.Same(FileColorScheme.Default, viewModel.SelectedScheme);
+
+        var vivid = FileColorScheme.All.Single(s => s.Name == "Vivid");
+        viewModel.SelectedScheme = vivid;
+        Assert.Same(vivid, viewModel.SelectedScheme);
+        Assert.Equal(vivid.Colors.Count, viewModel.FileColors.Count);
+        Assert.Equal(vivid.OtherFilesColor, viewModel.OtherFilesColor.Color);
+
+        // the same colors written differently still match
+        viewModel.FileColors[0].Color = vivid.Colors[0].Color.ToLowerInvariant();
+        viewModel.FileColors[0].Extensions = "*.CS";
+        Assert.Same(vivid, viewModel.SelectedScheme);
+
+        viewModel.FileColors[0].Color = "#000000";
+        Assert.Null(viewModel.SelectedScheme);
+        Assert.True(viewModel.IsCustomScheme);
+    }
+
+    [Fact]
     public void InvalidColorDisablesApply()
     {
         Settings.Current = new Settings();
@@ -116,7 +151,7 @@ public sealed class FileColorsTests : IDisposable
         viewModel.RemoveFileColorCommand.Execute(viewModel.FileColors[0]);
         Assert.Single(viewModel.FileColors);
 
-        viewModel.ResetFileColorsCommand.Execute(null);
+        viewModel.SelectedScheme = FileColorScheme.Default;
         Assert.Equal(FileColor.Defaults().Select(c => c.Extensions), viewModel.FileColors.Select(c => c.Extensions));
     }
 }

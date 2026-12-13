@@ -69,11 +69,6 @@ public class SettingsViewModel : ViewModelBase
         SetFileColors(Settings.Current.FileColors);
         AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, FileColor.DefaultOtherFilesColor, RaiseFileColorsChanged)));
         RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
-        ResetFileColorsCommand = new RelayCommand(() =>
-        {
-            SetFileColors(FileColor.Defaults());
-            OtherFilesColor.Color = FileColor.DefaultOtherFilesColor;
-        });
 
         int interval = Settings.Current.AutoFetchInterval;
         isAutoFetchEnabled_ = interval > 0;
@@ -501,7 +496,31 @@ public class SettingsViewModel : ViewModelBase
 
     public ICommand AddFileColorCommand { get; }
     public ICommand RemoveFileColorCommand { get; }
-    public ICommand ResetFileColorsCommand { get; }
+
+    public static IReadOnlyList<FileColorScheme> FileColorSchemes => FileColorScheme.All;
+
+    /// <summary>
+    /// The scheme the file colors match, null for own colors; setting a scheme replaces the file colors with it.
+    /// </summary>
+    public FileColorScheme? SelectedScheme
+    {
+        get => OtherFilesColor == null ? null : FileColorSchemes.FirstOrDefault(MatchesScheme);
+        set
+        {
+            if (value == null)
+                return;
+
+            SetFileColors(value.Colors);
+            OtherFilesColor.Color = value.OtherFilesColor;
+        }
+    }
+
+    public bool IsCustomScheme => SelectedScheme == null;
+
+    private bool MatchesScheme(FileColorScheme scheme) =>
+        FileColors.Count == scheme.Colors.Count
+        && FileColors.Zip(scheme.Colors).All(pair => pair.First.Matches(pair.Second))
+        && FileColorViewModel.SameColor(OtherFilesColor.Color, scheme.OtherFilesColor);
 
     public bool AreFileColorsValid => OtherFilesColor?.IsValid != false && FileColors.All(c => c.IsValid);
 
@@ -517,6 +536,8 @@ public class SettingsViewModel : ViewModelBase
     {
         RaisePropertyChanged(nameof(AreFileColorsValid));
         RaisePropertyChanged(nameof(CanApply));
+        RaisePropertyChanged(nameof(SelectedScheme));
+        RaisePropertyChanged(nameof(IsCustomScheme));
     }
 
     #endregion

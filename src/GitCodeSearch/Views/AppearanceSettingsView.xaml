@@ -10,6 +10,7 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <converters:EnumMatchConverter x:Key="EnumMatchConverter" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
         <!-- Color of a file color row: a swatch which opens the preset colors, and the hex value -->
         <DataTemplate x:Key="ColorEditorTemplate" DataType="{x:Type viewmodels:FileColorViewModel}">
@@ -131,11 +132,32 @@
                 <StackPanel>
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                            <Button Content="Add" Padding="10,2" FontWeight="Normal" Margin="0,0,6,0"
+                            <TextBlock Text="Scheme" VerticalAlignment="Center" Margin="0,0,6,0"
+                                       Foreground="{DynamicResource MutedForegroundBrush}" />
+                            <!-- own colors match no scheme, the box then shows Custom -->
+                            <Grid Width="160" Margin="0,0,10,0">
+                                <ComboBox Height="24" VerticalContentAlignment="Center"
+                                          ItemsSource="{Binding FileColorSchemes}" SelectedItem="{Binding SelectedScheme}"
+                                          ToolTip="Fill the file colors from a predefined scheme; the colors stay editable">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.ItemContainerStyle>
+                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                            <Setter Property="ToolTip" Value="{Binding Description}" />
+                                            <!-- screen readers would read the whole record otherwise -->
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                        </Style>
+                                    </ComboBox.ItemContainerStyle>
+                                </ComboBox>
+                                <TextBlock Text="Custom" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Visibility="{Binding IsCustomScheme, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </Grid>
+                            <Button Content="Add" Padding="10,2" FontWeight="Normal"
                                     Command="{Binding AddFileColorCommand}" Style="{StaticResource GhostButton}"
                                     ToolTip="Add a color for more extensions" />
-                            <Button Content="Reset to defaults" Padding="8,2" FontWeight="Normal"
-                                    Command="{Binding ResetFileColorsCommand}" Style="{StaticResource GhostButton}" />
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="File colors" Style="{StaticResource SettingTitle}" />
