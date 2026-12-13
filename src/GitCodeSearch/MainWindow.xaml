@@ -11,13 +11,13 @@
         WindowStartupLocation="CenterScreen"
         xmlns:local="clr-namespace:GitCodeSearch"
         mc:Ignorable="d" x:Name="Root"
-        PreviewKeyDown="Window_PreviewKeyDown"
+        PreviewKeyDown="Window_PreviewKeyDown" Background="{DynamicResource WindowBackgroundBrush}"
         Title="Git Code Search" Height="820" Width="1320">
     <!-- Own title bar: the search bar takes the place of the system caption.
          A glass frame keeps the DWM frame, which draws the shadow and the Windows 11 rounded corners;
          with no glass WindowChrome clips the window with a region, which loses both. -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0"
+        <WindowChrome CaptionHeight="74" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.CommandBindings>
@@ -98,18 +98,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Tools -->
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
-                <ToggleButton Style="{StaticResource IconToggleButton}" Content="&#xE8A0;" Height="28"
-                              IsChecked="{Binding IsPreviewVisible}" ToolTip="Show or hide the preview (F4)" />
-                <Button Style="{StaticResource IconButton}" Content="&#xE896;" Height="28"
-                        Command="{Binding FetchAllCommand}" ToolTip="Fetch all repositories" />
-                <Button Style="{StaticResource IconButton}" Content="&#xE74E;" Height="28"
-                        Command="{Binding SaveResultsCommand}" ToolTip="Save results (Ctrl+S)" />
-                <Button Style="{StaticResource IconButton}" Content="&#xE713;" Height="28"
-                        Command="{Binding SettingsCommand}" ToolTip="Settings (Ctrl+,)" />
-            </StackPanel>
-
             <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,0" MinWidth="90" Height="28" IsDefault="True" TabIndex="2"
                     Command="{Binding SearchCommand}" ToolTip="Search (Enter)"
                     Style="{StaticResource PrimaryButton}">
@@ -143,34 +131,66 @@
 
         <!-- Filters -->
         <!-- One height for all the filters, the editable and the read-only templates differ by a pixel -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,4,8,2">
-            <TextBlock VerticalAlignment="Center" Margin="2,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
-            <ComboBox VerticalAlignment="Center" VerticalContentAlignment="Center"
+
+        <Border Grid.Row="1" x:Name="TitleBar2" Background="{DynamicResource TitleBarGradientBrush}">
+            <DockPanel Grid.Row="1" WindowChrome.IsHitTestVisibleInChrome="True">
+                <!-- Tools -->
+                <Border DockPanel.Dock="Right" Style="{StaticResource SegmentPanelBorder}" Margin="4,0,0,0" Padding="1" VerticalAlignment="Center">
+                    <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource LabeledIconButton}" Command="{Binding SettingsCommand}" ToolTip="Settings (Ctrl+,)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" VerticalAlignment="Center" />
+                                <TextBlock Text="Settings" Style="{StaticResource ToolLabel}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource LabeledIconButton}" Command="{Binding FetchAllCommand}" ToolTip="Fetch all repositories">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE896;" VerticalAlignment="Center" />
+                                <TextBlock Text="Fetch all" Style="{StaticResource ToolLabel}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource LabeledIconButton}" Command="{Binding SaveResultsCommand}" ToolTip="Save results (Ctrl+S)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74E;" VerticalAlignment="Center" />
+                                <TextBlock Text="Save" Style="{StaticResource ToolLabel}" />
+                            </StackPanel>
+                        </Button>
+                        <ToggleButton Style="{StaticResource LabeledIconToggleButton}" IsChecked="{Binding IsPreviewVisible}" ToolTip="Show or hide the preview (F4)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A0;" VerticalAlignment="Center" />
+                                <TextBlock Text="Preview" Style="{StaticResource ToolLabel}" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </Border>
+                <ComboBox DockPanel.Dock="Right" VerticalAlignment="Center" VerticalContentAlignment="Center"
                       SelectedIndex="0" TabIndex="1" MinWidth="170" Height="24" ToolTip="Branch to search, empty for the working tree"
                       ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
                       SelectedValue="{Binding Branch}"
                       ItemTemplate="{StaticResource BranchTemplate}" />
+                <TextBlock DockPanel.Dock="Right"  VerticalAlignment="Center" Margin="2,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
 
-            <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}"
+                <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}"
                        Text="Files" Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <ComboBox MinWidth="140" Height="24" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
+                <ComboBox MinWidth="140" Height="24" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
                       ToolTip="File patterns separated by ';', e.g. *.cs;*.csproj"
                       Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                       Text="{Binding Pattern, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
-                <ComboBoxItem>*</ComboBoxItem>
-                <ComboBoxItem>*.cs</ComboBoxItem>
-                <ComboBoxItem>*.csproj</ComboBoxItem>
-                <ComboBoxItem>*.cs;*.csproj</ComboBoxItem>
-                <ComboBoxItem>*.js;*.ts</ComboBoxItem>
-                <ComboBoxItem>*.css</ComboBoxItem>
-            </ComboBox>
+                    <ComboBoxItem>*</ComboBoxItem>
+                    <ComboBoxItem>*.cs</ComboBoxItem>
+                    <ComboBoxItem>*.csproj</ComboBoxItem>
+                    <ComboBoxItem>*.cs;*.csproj</ComboBoxItem>
+                    <ComboBoxItem>*.js;*.ts</ComboBoxItem>
+                    <ComboBoxItem>*.css</ComboBoxItem>
+                </ComboBox>
 
-            <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}" Text="Author" />
-                <TextBox MinWidth="140" Height="24" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}" Text="Author" />
+                    <TextBox MinWidth="140" Height="24" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
                          Text="{Binding SearchController.Author, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
-            </StackPanel>
-        </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
         <!-- Search results and the preview pane -->
         <Grid Grid.Row="2">
