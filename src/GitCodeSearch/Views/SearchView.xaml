@@ -446,6 +446,7 @@
 
         <ListBox Grid.Row="1" 
                  x:Name="ResultsListBox"
+                 Background="{DynamicResource CardBrush}"
                  KeyDown="ResultsListBox_KeyDown"
                  SelectionChanged="ResultsListBox_SelectionChanged"
                  Margin="6" 
