@@ -148,7 +148,7 @@
                 <Run Text="{Binding ShortPath, Mode=OneWay}"
                      ToolTip="{Binding Path}"
                      ToolTipService.ShowDuration="60000"
-                     Foreground="{Binding FileType, Converter={StaticResource FileTypeToColorConverter}}"
+                     Foreground="{Binding Path, Converter={StaticResource FileTypeToColorConverter}}"
                      FontWeight="Bold" />
                 <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>

@@ -10,6 +10,75 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <converters:EnumMatchConverter x:Key="EnumMatchConverter" />
+
+        <!-- Color of a file color row: a swatch which opens the preset colors, and the hex value -->
+        <DataTemplate x:Key="ColorEditorTemplate" DataType="{x:Type viewmodels:FileColorViewModel}">
+            <StackPanel Orientation="Horizontal">
+                <Grid>
+                    <ToggleButton x:Name="Swatch" Width="24" Height="24" Cursor="Hand" ToolTip="Pick a color"
+                                  Style="{StaticResource OptionToggleButton}" Padding="2">
+                        <Border Width="16" Height="16" CornerRadius="3" Background="{Binding Brush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                    </ToggleButton>
+                    <Popup IsOpen="{Binding IsChecked, ElementName=Swatch}" StaysOpen="False" Placement="Bottom"
+                           PlacementTarget="{Binding ElementName=Swatch}" AllowsTransparency="True">
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="6" Margin="0,2,8,8">
+                            <ItemsControl ItemsSource="{Binding Source={x:Static viewmodels:SettingsViewModel.PresetColors}}" Width="200">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Width="22" Height="22" Margin="2" Cursor="Hand" ToolTip="{Binding}"
+                                                Click="PresetColor_Click"
+                                                Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Chip" CornerRadius="4" Background="{Binding}"
+                                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                                                            <Setter TargetName="Chip" Property="BorderThickness" Value="2" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </Popup>
+                </Grid>
+                <!-- A border instead of a TextBox style, which would keep the old theme when it is switched live -->
+                <Border Margin="6,0,0,0" BorderThickness="2" CornerRadius="3">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBox Width="84" Height="24" VerticalContentAlignment="Center" FontFamily="Consolas"
+                             Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" ToolTip="#RRGGBB" />
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <Style x:Key="SampleText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
@@ -44,6 +113,76 @@
                                    Text="Color theme of the file and change previews; auto uses vs or vs-dark to match the application theme." />
                     </StackPanel>
                 </DockPanel>
+            </Border>
+
+            <!-- File colors -->
+            <Border Style="{StaticResource SettingCard}">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Content="Add" Padding="10,2" FontWeight="Normal" Margin="0,0,6,0"
+                                    Command="{Binding AddFileColorCommand}" Style="{StaticResource GhostButton}"
+                                    ToolTip="Add a color for more extensions" />
+                            <Button Content="Reset to defaults" Padding="8,2" FontWeight="Normal"
+                                    Command="{Binding ResetFileColorsCommand}" Style="{StaticResource GhostButton}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="File colors" Style="{StaticResource SettingTitle}" />
+                            <TextBlock Style="{StaticResource SettingDescription}"
+                                       Text="Colors of the file names in the search results by extension; extensions separated by ';', e.g. .xml; .props. The first row with an extension wins." />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid Margin="0,10,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="128" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="30" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Color" Style="{StaticResource SettingDescription}" Margin="0" />
+                        <TextBlock Grid.Column="1" Text="Extensions" Style="{StaticResource SettingDescription}" Margin="8,0,0,0" />
+                        <TextBlock Grid.Column="2" Text="Sample" Style="{StaticResource SettingDescription}" Margin="12,0,0,0" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding FileColors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="128" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="30" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ColorEditorTemplate}" />
+                                    <TextBox Grid.Column="1" Margin="8,0,0,0" Height="24" VerticalContentAlignment="Center"
+                                             Text="{Binding Extensions, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding Sample}" Foreground="{Binding Brush}"
+                                               Style="{StaticResource SampleText}" />
+                                    <Button Grid.Column="3" Content="&#xE711;" Style="{StaticResource IconButton}" ToolTip="Remove"
+                                            HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.RemoveFileColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="128" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="30" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Content="{Binding OtherFilesColor}" ContentTemplate="{StaticResource ColorEditorTemplate}" />
+                        <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="Other files" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedForegroundBrush}" />
+                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="File.txt" Foreground="{Binding OtherFilesColor.Brush}"
+                                   Style="{StaticResource SampleText}" />
+                    </Grid>
+                </StackPanel>
             </Border>
         </StackPanel>
     </ScrollViewer>
