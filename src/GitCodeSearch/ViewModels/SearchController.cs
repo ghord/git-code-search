@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
 
 namespace GitCodeSearch.ViewModels;
 
@@ -53,6 +54,17 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
         foreach (var searchViewModel in this)
         {
             searchViewModel.TabVisibility = Settings.Current.UseTabs ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>
+    /// Draws the results again, e.g. after the file colors changed.
+    /// </summary>
+    public void RefreshResults()
+    {
+        foreach (var searchViewModel in this)
+        {
+            CollectionViewSource.GetDefaultView(searchViewModel.Results).Refresh();
         }
     }
 

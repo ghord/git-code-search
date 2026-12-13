@@ -37,7 +37,7 @@ public class SettingsViewModel : ViewModelBase
         new(SettingsSection.Repositories, "Repositories", "", "The repositories to search; only the active ones are searched."),
         new(SettingsSection.Search, "Search", "", "How results are shown and what is reported besides the matches."),
         new(SettingsSection.Branches, "Branches", "", "Favourite branches come first in the branch list, matching branches are hidden from it."),
-        new(SettingsSection.Appearance, "Appearance", "", "Themes of the application and of the preview editor."),
+        new(SettingsSection.Appearance, "Appearance", "", "Themes, and the colors of the file names in the search results."),
     ];
 
     /// <summary>
@@ -64,6 +64,16 @@ public class SettingsViewModel : ViewModelBase
         MoveFavouriteUpCommand = new RelayCommand<string>(branch => MoveFavourite(branch, -1), branch => FavouriteBranches.IndexOf(branch) > 0);
         MoveFavouriteDownCommand = new RelayCommand<string>(branch => MoveFavourite(branch, 1), branch => FavouriteBranches.IndexOf(branch) is int i && i >= 0 && i < FavouriteBranches.Count - 1);
         ResetInvalidBranchRegexCommand = new RelayCommand(() => InvalidBranchRegex = Settings.DefaultInvalidBranchRegex);
+
+        OtherFilesColor = new FileColorViewModel(string.Empty, Settings.Current.OtherFilesColor, RaiseFileColorsChanged);
+        SetFileColors(Settings.Current.FileColors);
+        AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, FileColor.DefaultOtherFilesColor, RaiseFileColorsChanged)));
+        RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
+        ResetFileColorsCommand = new RelayCommand(() =>
+        {
+            SetFileColors(FileColor.Defaults());
+            OtherFilesColor.Color = FileColor.DefaultOtherFilesColor;
+        });
 
         int interval = Settings.Current.AutoFetchInterval;
         isAutoFetchEnabled_ = interval > 0;
@@ -462,7 +472,47 @@ public class SettingsViewModel : ViewModelBase
 
     #endregion
 
-    public bool CanApply => InvalidBranchRegexError == null;
+    #region File colors
+
+    public ObservableCollection<FileColorViewModel> FileColors { get; } = [];
+
+    /// <summary>
+    /// Color of the files no rule names; its extensions are not used.
+    /// </summary>
+    public FileColorViewModel OtherFilesColor { get; }
+
+    /// <summary>
+    /// Colors offered next to the hex box, readable on both the light and the dark background.
+    /// </summary>
+    public static IReadOnlyList<string> PresetColors { get; } =
+    [
+        "#1E90FF", "#0F6CBD", "#008080", "#008000", "#9ACD32", "#FFD700", "#CD853F", "#E3008C",
+        "#DC143C", "#F08080", "#BA55D3", "#8764B8", "#87CEFA", "#808080", "#5C2D91", "#D69E00",
+    ];
+
+    public ICommand AddFileColorCommand { get; }
+    public ICommand RemoveFileColorCommand { get; }
+    public ICommand ResetFileColorsCommand { get; }
+
+    public bool AreFileColorsValid => OtherFilesColor?.IsValid != false && FileColors.All(c => c.IsValid);
+
+    private void SetFileColors(IEnumerable<FileColor> fileColors)
+    {
+        FileColors.Clear();
+        foreach (var fileColor in fileColors)
+            FileColors.Add(new FileColorViewModel(fileColor.Extensions, fileColor.Color, RaiseFileColorsChanged));
+        RaiseFileColorsChanged();
+    }
+
+    private void RaiseFileColorsChanged()
+    {
+        RaisePropertyChanged(nameof(AreFileColorsValid));
+        RaisePropertyChanged(nameof(CanApply));
+    }
+
+    #endregion
+
+    public bool CanApply => InvalidBranchRegexError == null && AreFileColorsValid;
 
     /// <summary>
     /// Undoes what the window applied while it was open.
@@ -492,6 +542,11 @@ public class SettingsViewModel : ViewModelBase
             .Select(b => new Branch(b))
             .ToList();
         Settings.Current.InvalidBranchRegex = InvalidBranchRegex;
+
+        // rules without extensions would do nothing
+        Settings.Current.FileColors = [.. FileColors.Select(c => c.ToModel()).Where(c => c.Extensions.Length > 0)];
+        Settings.Current.OtherFilesColor = OtherFilesColor.Color.Trim();
+        Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
 
         SettingsManager.SaveSettings();
     }

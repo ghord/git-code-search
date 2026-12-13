@@ -22,7 +22,6 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
     public string Expression => Query.Expression;
     public string ShortPath { get; } = System.IO.Path.GetFileName(Path);
     public string FullPath => System.IO.Path.Combine(Query.Repository.Path, Path);
-    public FileType FileType { get; } = GetFileType(Path);
 
     public async Task<string> GetFileRemotePathAsync()
     {
@@ -45,26 +44,5 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
     }
 
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";
-
-    internal static FileType GetFileType(string path)
-    {
-        var extension = System.IO.Path.GetExtension(path).ToLower();
-        return extension switch
-        {
-            ".cs" => FileType.Cs,
-            ".csproj" => FileType.Csproj,
-            ".xml" => FileType.Xml,
-            ".props" => FileType.Xml,
-            ".json" => FileType.Json,
-            ".yaml" => FileType.Yaml,
-            ".js" => FileType.Js,
-            ".ts" => FileType.Ts,
-            ".css" => FileType.Css,
-            ".htm" => FileType.Html,
-            ".html" => FileType.Html,
-            ".sql" => FileType.Sql,
-            _ => FileType.None,
-        };
-    }
 }
 
