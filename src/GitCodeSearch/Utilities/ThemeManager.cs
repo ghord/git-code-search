@@ -44,7 +44,7 @@ public static class ThemeManager
     }
 
     /// <summary>
-    /// Light keeps the classic WPF look, dark uses the Fluent dark theme for the standard controls.
+    /// Both themes use the Fluent theme for the standard controls, so combo boxes and text boxes look the same in both.
     /// </summary>
     public static void Apply(AppTheme theme)
     {
@@ -54,7 +54,7 @@ public static class ThemeManager
 
         isApplied_ = true;
         IsDark = dark;
-        Application.Current.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.None;
+        Application.Current.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
 
         var dictionaries = Application.Current.Resources.MergedDictionaries;
         var palette = new ResourceDictionary { Source = new Uri($"pack://application:,,,/GitCodeSearch;component/Themes/{(dark ? "Dark" : "Light")}{PaletteSuffix}") };
@@ -68,10 +68,9 @@ public static class ThemeManager
         if (compactFluentResources_ != null)
             dictionaries.Remove(compactFluentResources_);
 
-        compactFluentResources_ = dark ? CreateCompactFluentResources() : null;
-
-        if (compactFluentResources_ != null)
-            dictionaries.Add(compactFluentResources_);
+        // the derived styles are based on the Fluent styles of the theme just applied
+        compactFluentResources_ = CreateCompactFluentResources();
+        dictionaries.Add(compactFluentResources_);
     }
 
     /// <summary>
@@ -118,13 +117,10 @@ public static class ThemeManager
 
     /// <summary>
     /// Fixes the sizes hardcoded in the Fluent templates; template parts are recreated on a theme switch,
-    /// so nothing has to be restored for the classic theme.
+    /// so the fix runs again for the new theme.
     /// </summary>
     private static void CompactFluentTemplatePart(object sender, RoutedEventArgs e)
     {
-        if (!IsDark)
-            return;
-
         switch (sender)
         {
             case TextBox { Name: "PART_EditableTextBox", TemplatedParent: ComboBox } textBox:

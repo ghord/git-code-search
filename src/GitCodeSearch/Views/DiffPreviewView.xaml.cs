@@ -3,6 +3,8 @@ using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using System.Web;
@@ -24,19 +26,30 @@ namespace GitCodeSearch.Views
         public DiffPreviewView()
         {
             InitializeComponent();
-            InitializeAsync();
+
+            // the designer creates the view with the main window, but cannot start WebView2
+            if (!DesignerProperties.GetIsInDesignMode(this))
+                InitializeAsync();
         }
 
         private async void InitializeAsync()
         {
-            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
-            await WebView.EnsureCoreWebView2Async(environment);
+            try
+            {
+                var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
+                await WebView.EnsureCoreWebView2Async(environment);
 
-            WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(MonacoHostName,
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Monaco"), CoreWebView2HostResourceAccessKind.Allow);
+                WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(MonacoHostName,
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Monaco"), CoreWebView2HostResourceAccessKind.Allow);
 
-            WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor();
-            WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
+                WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor();
+                WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
+            }
+            catch (Exception e)
+            {
+                // an async void method would take the application down, without WebView2 only the preview stays empty
+                Debug.WriteLine(e);
+            }
         }
 
         private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
