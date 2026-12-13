@@ -31,7 +31,14 @@
 
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#FF4A4A4A"/>
     <SolidColorBrush x:Key="GridLineBrush" Color="#FF3F3F46"/>
+    <!-- Background of the main window; the Fluent theme leaves it transparent for Mica, which the own title bar does not get -->
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FF202020"/>
     <SolidColorBrush x:Key="TitleBarBrush" Color="#FF1F1F1F"/>
+    <!-- Second row of the title bar: from the title bar color to the window background of the Fluent dark theme -->
+    <LinearGradientBrush x:Key="TitleBarGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF1F1F1F" Offset="0"/>
+        <GradientStop Color="#FF202020" Offset="1"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#FF1F1F1F"/>
     <SolidColorBrush x:Key="StatusBarBorderBrush" Color="#FF3F3F46"/>
 
