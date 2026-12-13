@@ -24,15 +24,17 @@
                            PlacementTarget="{Binding ElementName=Swatch}" AllowsTransparency="True">
                         <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1" CornerRadius="6" Padding="6" Margin="0,2,8,8">
-                            <ItemsControl ItemsSource="{Binding Source={x:Static viewmodels:SettingsViewModel.PresetColors}}" Width="200">
+                            <StackPanel>
+                            <!-- a column per hue, a row per shade -->
+                            <ItemsControl ItemsSource="{Binding Source={x:Static viewmodels:SettingsViewModel.PresetColors}}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel />
+                                        <UniformGrid Columns="{x:Static viewmodels:SettingsViewModel.PresetColorColumns}" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Width="22" Height="22" Margin="2" Cursor="Hand" ToolTip="{Binding}"
+                                        <Button Width="20" Height="20" Margin="2" Cursor="Hand" ToolTip="{Binding}"
                                                 Click="PresetColor_Click"
                                                 Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}">
@@ -52,6 +54,15 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <Button Margin="2,6,2,0" Padding="8,3" HorizontalAlignment="Stretch" FontWeight="Normal"
+                                    Style="{StaticResource GhostButton}" Click="MoreColors_Click"
+                                    ToolTip="Pick any color in the Windows color dialog">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="More colors…" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            </StackPanel>
                         </Border>
                     </Popup>
                 </Grid>

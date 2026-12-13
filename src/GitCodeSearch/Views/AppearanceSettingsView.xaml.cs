@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using GitCodeSearch.Utilities;
+using GitCodeSearch.ViewModels;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -13,6 +15,22 @@ namespace GitCodeSearch.Views
         public AppearanceSettingsView()
         {
             InitializeComponent();
+        }
+
+        /// <summary>
+        /// Closes the palette and lets the Windows color dialog pick the color, starting from the current one.
+        /// </summary>
+        private void MoreColors_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not FrameworkElement { DataContext: FileColorViewModel fileColor })
+                return;
+
+            // the dialog is modal, the palette popup would stay above it
+            PresetColor_Click(sender, e);
+
+            var initial = FileColors.TryParseColor(fileColor.Color, out var color) ? color : Colors.Gray;
+            if (ColorDialog.Show(Window.GetWindow(this), initial) is Color picked)
+                fileColor.Color = ColorDialog.ToHex(picked);
         }
 
         /// <summary>
