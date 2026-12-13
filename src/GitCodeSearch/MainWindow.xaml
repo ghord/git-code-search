@@ -140,17 +140,18 @@
         </Border>
 
         <!-- Filters -->
+        <!-- One height for all the filters, the editable and the read-only templates differ by a pixel -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,4,8,2">
             <TextBlock VerticalAlignment="Center" Margin="2,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}" Text="Branch" />
             <ComboBox VerticalAlignment="Center" VerticalContentAlignment="Center"
-                      SelectedIndex="0" TabIndex="1" MinWidth="170" ToolTip="Branch to search, empty for the working tree"
+                      SelectedIndex="0" TabIndex="1" MinWidth="170" Height="24" ToolTip="Branch to search, empty for the working tree"
                       ItemsSource="{Binding Branches, UpdateSourceTrigger=PropertyChanged}"
                       SelectedValue="{Binding Branch}"
                       ItemTemplate="{StaticResource BranchTemplate}" />
 
             <TextBlock VerticalAlignment="Center" Margin="16,0,6,0" Foreground="{DynamicResource MutedForegroundBrush}"
                        Text="Files" Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <ComboBox MinWidth="140" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
+            <ComboBox MinWidth="140" Height="24" Padding="2" VerticalContentAlignment="Center" VerticalAlignment="Center" IsEditable="True"
                       ToolTip="File patterns separated by ';', e.g. *.cs;*.csproj"
                       Visibility="{Binding IsFileFilterVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                       Text="{Binding Pattern, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
@@ -164,7 +165,7 @@
 
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsAuthorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}" Text="Author" />
-                <TextBox MinWidth="140" MinHeight="22" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
+                <TextBox MinWidth="140" Height="24" VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip="Part of the author name or e-mail"
                          Text="{Binding SearchController.Author, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
             </StackPanel>
         </StackPanel>
