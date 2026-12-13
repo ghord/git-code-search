@@ -4,6 +4,7 @@ using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -25,7 +26,10 @@ namespace GitCodeSearch.Views
         public PreviewView()
         {
             InitializeComponent();
-            InitializeAsync();
+
+            // the designer creates the view with the main window, but cannot start WebView2
+            if (!DesignerProperties.GetIsInDesignMode(this))
+                InitializeAsync();
         }
 
         private CoreWebView2Environment? _environment;
@@ -37,16 +41,24 @@ namespace GitCodeSearch.Views
 
         private async void InitializeAsync()
         {
-            _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
-            await WebView.EnsureCoreWebView2Async(_environment);
-
-            WebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-            WebView.NavigationCompleted += async (o, e) =>
+            try
             {
-                _loadedViewModel = null;
-                await LoadContentToEditor();
-            };
-            WebView.Source = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Monaco\index.html"));
+                _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
+                await WebView.EnsureCoreWebView2Async(_environment);
+
+                WebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+                WebView.NavigationCompleted += async (o, e) =>
+                {
+                    _loadedViewModel = null;
+                    await LoadContentToEditor();
+                };
+                WebView.Source = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Monaco\index.html"));
+            }
+            catch (Exception e)
+            {
+                // an async void method would take the application down, without WebView2 only the preview stays empty
+                System.Diagnostics.Debug.WriteLine(e);
+            }
         }
 
         private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
