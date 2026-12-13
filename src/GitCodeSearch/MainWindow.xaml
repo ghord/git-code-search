@@ -13,9 +13,11 @@
         mc:Ignorable="d" x:Name="Root"
         PreviewKeyDown="Window_PreviewKeyDown"
         Title="Git Code Search" Height="820" Width="1320">
-    <!-- Own title bar: the search bar takes the place of the system caption -->
+    <!-- Own title bar: the search bar takes the place of the system caption.
+         A glass frame keeps the DWM frame, which draws the shadow and the Windows 11 rounded corners;
+         with no glass WindowChrome clips the window with a region, which loses both. -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0"
                       UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.CommandBindings>
