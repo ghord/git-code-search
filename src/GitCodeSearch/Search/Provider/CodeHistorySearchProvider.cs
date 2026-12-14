@@ -56,6 +56,8 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
 
         if (Query.Branch != Branch.Empty)
         {
+            // a favourite branch is typed by the user, "--output=..." must not become an option
+            yield return "--end-of-options";
             yield return Query.Branch;
         }
 

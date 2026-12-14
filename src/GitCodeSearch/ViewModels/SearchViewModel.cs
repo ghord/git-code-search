@@ -216,6 +216,16 @@ public class SearchViewModel : ViewModelBase
             ResultFilter = string.Empty;
     }
 
+    /// <summary>
+    /// Stops the search and the searches of inactive repositories running in the tab, when it is closed.
+    /// </summary>
+    public void Close() => resultsCts_.Cancel();
+
+    /// <summary>
+    /// Cancelled when the tab is closed or its results are cleared.
+    /// </summary>
+    internal CancellationToken ResultsToken => resultsCts_.Token;
+
     private SearchEngine SearchEngine { get; set; }
 
     public string Search
@@ -274,7 +284,9 @@ public class SearchViewModel : ViewModelBase
 
         try
         {
-            await SearchEngine.SearchAsync(cancellationToken);
+            // also stopped when the tab is closed or used for the next search
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+            await SearchEngine.SearchAsync(cts.Token);
         }
         finally
         {
@@ -344,7 +356,7 @@ public class SearchViewModel : ViewModelBase
             .ToList();
         var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
-        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.IsSameFile(searchResult)
+        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
             ? previous.Content
             : await searchResult.GetFileContentAsync(cancellationToken);
 

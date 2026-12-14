@@ -292,9 +292,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         try
         {
             var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
-            if (dialog.ShowDialog(Application.Current.MainWindow) == true)
+            if (SearchController.Current is { } search && dialog.ShowDialog(Application.Current.MainWindow) == true)
             {
-                var search = SearchController.Current;
                 List<ISearchResult> results = [.. search.Results];
 
                 if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
@@ -319,12 +318,11 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         SearchHistory = [with(Settings.Current.SearchHistory)];
     }
 
+    /// <summary>
+    /// A closed tab stops its own search (<see cref="SearchViewModel.Close"/>), also when another tab is shown.
+    /// </summary>
     internal void CloseTab(SearchViewModel searchResultViewModel)
     {
-        if (SearchController.Current == searchResultViewModel)
-        {
-            SearchCommand.Cancel();
-        }
         SearchController.Remove(searchResultViewModel);
     }
 

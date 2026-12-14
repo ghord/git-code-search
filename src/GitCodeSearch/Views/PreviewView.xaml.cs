@@ -100,7 +100,7 @@ namespace GitCodeSearch.Views
         {
             if (WebView.CoreWebView2 != null && DataContext is PreviewViewModel viewModel)
             {
-                string javaScript = viewModel.IsSameFile(_loadedViewModel)
+                string javaScript = viewModel.SharesContentWith(_loadedViewModel)
                     ? CreateJavascriptToShowHit(viewModel)
                     : CreateJavascriptToLoadContent(viewModel);
                 _loadedViewModel = viewModel;

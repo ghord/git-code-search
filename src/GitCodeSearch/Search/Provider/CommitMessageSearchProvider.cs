@@ -24,6 +24,8 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
 
         if (Query.Branch != Branch.Empty)
         {
+            // a favourite branch is typed by the user, "--output=..." must not become an option
+            yield return "--end-of-options";
             yield return Query.Branch;
         }
     }
@@ -39,6 +41,7 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
         }
 
         // unlike log, rev-list has no default revision
+        yield return "--end-of-options";
         yield return Query.Branch != Branch.Empty ? Query.Branch : "HEAD";
     }
 

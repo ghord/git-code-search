@@ -39,10 +39,15 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
         {
             field = value;
             OnPropertyChanged(new PropertyChangedEventArgs(nameof(CurrentIndex)));
-        } 
+            // bound too, e.g. as the parameter of Ctrl+W
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(Current)));
+        }
     } = -1;
 
-    public SearchViewModel Current => this[CurrentIndex];
+    /// <summary>
+    /// The shown tab, null when there is none.
+    /// </summary>
+    public SearchViewModel? Current => CurrentIndex >= 0 && CurrentIndex < Count ? this[CurrentIndex] : null;
 
     public async Task SearchAsync(CancellationToken cancellationToken)
     {
@@ -114,18 +119,52 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
 
     internal void MoveTo(SearchViewModel source, SearchViewModel target)
     {
+        int sourceIndex = IndexOf(source);
         int targetIndex = IndexOf(target);
 
-        Remove(source);
-        Insert(targetIndex, source);
+        if (sourceIndex < 0 || targetIndex < 0)
+            return;
+
+        // a move, not a removal: the search running in the tab goes on
+        Move(sourceIndex, targetIndex);
         CurrentIndex = targetIndex;
     }
 
     internal void RemoveAllExcept(SearchViewModel searchResultViewModel)
     {
-        Clear();
-        Add(searchResultViewModel);
-        CurrentIndex = 0;
+        for (int index = Count - 1; index >= 0; index--)
+        {
+            if (this[index] != searchResultViewModel)
+                RemoveAt(index);
+        }
+
+        CurrentIndex = IndexOf(searchResultViewModel);
+    }
+
+    /// <summary>
+    /// A closed tab stops its search, which would go on filling results nobody sees.
+    /// </summary>
+    protected override void RemoveItem(int index)
+    {
+        var removed = this[index];
+        base.RemoveItem(index);
+        removed.Close();
+    }
+
+    protected override void ClearItems()
+    {
+        var removed = this.ToList();
+        base.ClearItems();
+
+        foreach (var searchViewModel in removed)
+            searchViewModel.Close();
+    }
+
+    protected override void OnCollectionChanged(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        base.OnCollectionChanged(e);
+        // another tab can be at the current index now, or none
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Current)));
     }
 
     private SearchViewModel AddSearchViewModel()

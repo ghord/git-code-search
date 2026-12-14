@@ -172,7 +172,7 @@ public class FileContentSearchProviderTests
         var provider = new FileContentSearchProvider(TestData.FileContentQuery("fo+", branch: TestData.RemoteBranch, isCaseSensitive: true, isRegex: true));
 
         Assert.Equal(
-            ["grep", "--perl-regexp", "--no-color", "--line-number", "--column", "-e", "fo+", "origin/main", "--", "*"],
+            ["grep", "--perl-regexp", "--no-color", "--line-number", "--column", "-e", "fo+", "--end-of-options", "origin/main", "--", "*"],
             provider.GetArguments());
     }
 

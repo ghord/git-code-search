@@ -128,7 +128,7 @@ public class CodeHistorySearchProviderTests
 
         Assert.Equal(
             ["log", "-Gfoo", "--regexp-ignore-case", "--author=Jan", "--pretty=format:%x1e%h%x09%H%x09%P%x09%an%x09%ad%x09%s", "--date=iso", "--name-status",
-                "origin/main", "--", "*.cs", "*.xaml"],
+                "--end-of-options", "origin/main", "--", "*.cs", "*.xaml"],
             provider.GetArguments());
     }
 
