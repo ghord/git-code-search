@@ -169,6 +169,7 @@ public class MarkdownExporter
         FileContentSearchResult fileContent => fileContent.Query,
         CommitMessageSearchResult commit => commit.Query,
         MissingBranchRepositorySearchResult missingBranch => missingBranch.Query,
+        BinaryFileSearchResult binaryFile => binaryFile.Query,
         ErrorSearchResult error => error.Query,
         _ => null
     };

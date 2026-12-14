@@ -2,7 +2,6 @@ using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -22,33 +21,16 @@ public sealed class GitProcessTests : IDisposable
     /// </summary>
     private const int LargeLineCount = 20_000;
 
-    private readonly string directory_ = Path.Combine(Path.GetTempPath(), "GitCodeSearch.Tests", Guid.NewGuid().ToString("N"));
+    private readonly TemporaryGitRepository temporary_ = new();
     private readonly Repository repository_;
 
     public GitProcessTests()
     {
-        Directory.CreateDirectory(directory_);
-        repository_ = new Repository(directory_, true);
-
-        RunGit("init", "--quiet");
-        File.WriteAllLines(Path.Combine(directory_, "large.txt"), Enumerable.Range(0, LargeLineCount).Select(i => $"line {i}"));
-        RunGit("add", "large.txt");
-        RunGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Large file");
+        repository_ = temporary_.Repository;
+        temporary_.Commit("large.txt", string.Join("\n", Enumerable.Range(0, LargeLineCount).Select(i => $"line {i}")) + "\n");
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(directory_, "*", SearchOption.AllDirectories))
-                File.SetAttributes(file, FileAttributes.Normal);
-
-            Directory.Delete(directory_, true);
-        }
-        catch (IOException)
-        {
-        }
-    }
+    public void Dispose() => temporary_.Dispose();
 
     [Fact]
     public async Task RunVoidAsyncEndsWhenGitWritesMuchOutput()
@@ -144,11 +126,11 @@ public sealed class GitProcessTests : IDisposable
     [Fact]
     public async Task BranchesOfAFailingRepositoryAreEmpty()
     {
-        string notRepository = Path.Combine(directory_, "not-a-repository");
+        string notRepository = Path.Combine(temporary_.RootDirectory, "not-a-repository");
         Directory.CreateDirectory(notRepository);
 
         // git looks for a repository in the parent directories, the ceiling stops it at the temporary one
-        Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", directory_);
+        Environment.SetEnvironmentVariable("GIT_CEILING_DIRECTORIES", temporary_.RootDirectory);
         try
         {
             var branches = await CollectAsync(new Repository(notRepository, true).GetBranchesAsync()).WaitAsync(Timeout);
@@ -161,30 +143,21 @@ public sealed class GitProcessTests : IDisposable
         }
     }
 
-    private static async Task<List<string>> CollectAsync(IAsyncEnumerable<string> lines)
+    [Fact]
+    public async Task PathsWithNonAsciiCharactersAreNotQuoted()
+    {
+        temporary_.Commit("zażółć.txt", "foo\n");
+
+        var files = await CollectAsync(GitProcess.RunLinesAsync(repository_, ["ls-files"])).WaitAsync(Timeout);
+
+        Assert.Contains("zażółć.txt", files);
+    }
+
+    internal static async Task<List<string>> CollectAsync(IAsyncEnumerable<string> lines)
     {
         List<string> result = [];
         await foreach (var line in lines)
             result.Add(line);
         return result;
-    }
-
-    private void RunGit(params string[] arguments)
-    {
-        var psi = new ProcessStartInfo("git", arguments)
-        {
-            WorkingDirectory = directory_,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-
-        using var process = Process.Start(psi)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        string error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed: {error} {output.Result}");
     }
 }

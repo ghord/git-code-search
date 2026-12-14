@@ -12,6 +12,14 @@ public record MissingBranchRepositorySearchResult(SearchQuery Query) : ISearchRe
     public override string ToString() => $"Missing branch {Query.Branch} {(Query.Repository.Active ? "" : "(inactive)")}";
 }
 
+/// <summary>
+/// git grep does not show the lines of a binary file, only that it matches.
+/// </summary>
+public record BinaryFileSearchResult(string Path, FileContentSearchQuery Query) : ISearchResult
+{
+    public override string ToString() => $"Binary file {Path} matches";
+}
+
 public record ErrorSearchResult(SearchQuery Query, string Error) : ISearchResult
 {
     public override string ToString() => $"Error: {Error}";

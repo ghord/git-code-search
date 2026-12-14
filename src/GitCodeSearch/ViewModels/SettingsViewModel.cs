@@ -279,7 +279,7 @@ public class SettingsViewModel : ViewModelBase
 
     private static void FindRepositories(ref List<string> repositories, string filePath)
     {
-        if (Directory.Exists(Path.Combine(filePath, ".git")))
+        if (Repository.IsGitRepository(filePath))
         {
             repositories.Add(filePath);
         }

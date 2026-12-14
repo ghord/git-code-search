@@ -97,7 +97,8 @@ public static class GitProcess
 
     private static Process? StartProcess(Repository repository, IEnumerable<string> arguments)
     {
-        var psi = new ProcessStartInfo("git", arguments)
+        // by default git writes a path with non-ASCII characters quoted and octal-escaped ("za\305\274..."), which no file has
+        var psi = new ProcessStartInfo("git", ["-c", "core.quotePath=false", .. arguments])
         {
             WorkingDirectory = repository.Path,
             StandardOutputEncoding = Encoding.UTF8,

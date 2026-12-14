@@ -37,11 +37,54 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
             return false;
         if (string.IsNullOrEmpty(Path))
             return false;
-        if (!Directory.Exists(Path))
+        return IsGitRepository(Path);
+    }
+
+    /// <summary>
+    /// A repository has a .git directory; a worktree or a submodule has a .git file pointing to its git directory.
+    /// </summary>
+    public static bool IsGitRepository(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
             return false;
-        if (!Directory.Exists(System.IO.Path.Combine(Path, ".git")))
-            return false;
-        return true;
+
+        string dotGit = System.IO.Path.Combine(path, ".git");
+        return Directory.Exists(dotGit) || File.Exists(dotGit);
+    }
+
+    /// <summary>
+    /// The directory with the files shared by all worktrees of the repository, e.g. FETCH_HEAD; null when it cannot be found.
+    /// </summary>
+    public static string? GetCommonGitDirectory(string path)
+    {
+        try
+        {
+            string dotGit = System.IO.Path.Combine(path, ".git");
+
+            if (Directory.Exists(dotGit))
+                return dotGit;
+
+            if (!File.Exists(dotGit))
+                return null;
+
+            // "gitdir: <path>", the path may be relative to the working tree
+            const string Prefix = "gitdir:";
+            string content = File.ReadAllText(dotGit).Trim();
+            if (!content.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            string gitDirectory = System.IO.Path.GetFullPath(content[Prefix.Length..].Trim(), path);
+
+            // a worktree names the git directory of the main working tree in its commondir file, a submodule has none
+            string commonDirFile = System.IO.Path.Combine(gitDirectory, "commondir");
+            return File.Exists(commonDirFile)
+                ? System.IO.Path.GetFullPath(File.ReadAllText(commonDirFile).Trim(), gitDirectory)
+                : gitDirectory;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     /// <param name="interactive">When false, git fails instead of asking for credentials.</param>
@@ -63,7 +106,7 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
             lines.Add(line);
         }
 
-        string fetchHead = System.IO.Path.Combine(Path, ".git", "FETCH_HEAD");
+        string? fetchHead = GetCommonGitDirectory(Path) is string gitDirectory ? System.IO.Path.Combine(gitDirectory, "FETCH_HEAD") : null;
         DateTime? lastFetch = File.Exists(fetchHead) ? File.GetLastWriteTime(fetchHead) : null;
 
         return RepositoryStatus.Parse(lines, lastFetch);

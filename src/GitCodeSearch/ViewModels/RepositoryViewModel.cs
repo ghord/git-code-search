@@ -102,7 +102,7 @@ public class RepositoryViewModel : ViewModelBase
             await new Repository(Path, Active).FetchAsync(token);
     }
 
-    private bool IsRepository() => !string.IsNullOrEmpty(Path) && Directory.Exists(System.IO.Path.Combine(Path, ".git"));
+    private bool IsRepository() => Repository.IsGitRepository(Path);
 }
 
 public class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>

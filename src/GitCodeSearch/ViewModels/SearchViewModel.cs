@@ -196,9 +196,18 @@ public class SearchViewModel : ViewModelBase
 
     #endregion
 
+    /// <summary>
+    /// Cancelled when the results are cleared: a search of an inactive repository inserts its results
+    /// at the position of the placeholder, which no longer exists then.
+    /// </summary>
+    private CancellationTokenSource resultsCts_ = new();
+
     [MemberNotNull(nameof(SearchEngine))]
     public void Initialize(string searchText, string author)
     {
+        resultsCts_.Cancel();
+        resultsCts_ = new CancellationTokenSource();
+
         Search = searchText;
         Author = author;
         Results.Clear();
@@ -465,7 +474,11 @@ public class SearchViewModel : ViewModelBase
     private async Task SearchRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
     {
         int index = Results.IndexOf(searchResult);
-        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cancellationToken);
+        if (index < 0)
+            return;
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
     }
 
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)

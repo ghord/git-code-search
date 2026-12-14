@@ -19,7 +19,7 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
 
     /// <summary>
     /// Prints "[branch:]path:count" per file, the count being the number of matching lines.
-    /// Binary files are skipped, the search reports them only as "Binary file ... matches".
+    /// Binary files are skipped, the search reports them only as "Binary file ... matches" (<see cref="BinaryFileSearchResult"/>).
     /// </summary>
     public override IEnumerable<string> GetCountArguments() => GetArguments(["--count", "-I"]);
 
@@ -72,6 +72,12 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         const int MaxLineLength = 8_000;
         searchResult = null;
 
+        if (TryParseBinaryFile(text, out var binaryFile))
+        {
+            searchResult = binaryFile;
+            return true;
+        }
+
         // only the line text can contain ':', it is the last part
         int offset = Query.Branch != Branch.Empty ? 1 : 0;
         var parts = text.Split(':', offset + 4);
@@ -98,6 +104,34 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         string trimmedLine = shortLine.TrimStart();
         searchResult = new FileContentSearchResult(trimmedLine, path, line, column, length, Query, shortLine.Length - trimmedLine.Length);
 
+        return true;
+    }
+
+    /// <summary>
+    /// Parses "Binary file [branch:]path matches"; a line of a text file starts with its path instead.
+    /// </summary>
+    private bool TryParseBinaryFile(string text, [NotNullWhen(true)] out BinaryFileSearchResult? result)
+    {
+        const string Prefix = "Binary file ";
+        const string Suffix = " matches";
+        result = null;
+
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
+            || text.Length <= Prefix.Length + Suffix.Length)
+            return false;
+
+        string path = text[Prefix.Length..^Suffix.Length];
+
+        if (Query.Branch != Branch.Empty)
+        {
+            string branchPrefix = Query.Branch + ":";
+            if (!path.StartsWith(branchPrefix, StringComparison.Ordinal))
+                return false;
+
+            path = path[branchPrefix.Length..];
+        }
+
+        result = new BinaryFileSearchResult(path, Query);
         return true;
     }
 

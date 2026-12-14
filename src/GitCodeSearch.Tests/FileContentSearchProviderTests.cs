@@ -66,6 +66,35 @@ public class FileContentSearchProviderTests
     }
 
     [Fact]
+    public void ParsesBinaryFileAsBinaryResult()
+    {
+        var provider = new FileContentSearchProvider(TestData.FileContentQuery());
+
+        Assert.True(provider.TryParseSearchResult("Binary file docs/my image.png matches", out var result));
+        Assert.Equal("docs/my image.png", Assert.IsType<BinaryFileSearchResult>(result).Path);
+    }
+
+    [Fact]
+    public void ParsesBinaryFileWithBranchPrefix()
+    {
+        var provider = new FileContentSearchProvider(TestData.FileContentQuery(branch: TestData.RemoteBranch));
+
+        Assert.True(provider.TryParseSearchResult("Binary file origin/main:lib/a.dll matches", out var result));
+        Assert.Equal("lib/a.dll", Assert.IsType<BinaryFileSearchResult>(result).Path);
+        Assert.False(provider.TryParseSearchResult("Binary file origin/develop:lib/a.dll matches", out _));
+    }
+
+    [Fact]
+    public void BinaryFileIsNotAnError()
+    {
+        var provider = new FileContentSearchProvider(TestData.FileContentQuery());
+
+        provider.TryParseSearchResult("Binary file a.png matches", out var result);
+
+        Assert.IsNotType<ErrorSearchResult>(result);
+    }
+
+    [Fact]
     public void KeepsColonsInLineText()
     {
         var result = Parse(new FileContentSearchProvider(TestData.FileContentQuery()), "a.cs:1:1:foo: bar: baz");

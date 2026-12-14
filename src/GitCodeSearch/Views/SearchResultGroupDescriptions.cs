@@ -12,6 +12,7 @@ public class RepositoryGroupDescription : GroupDescription
         CommitMessageSearchResult result => result.Query.Repository,
         InactiveRepositorySearchResult result => result.Repository,
         MissingBranchRepositorySearchResult result => result.Query.Repository,
+        BinaryFileSearchResult result => result.Query.Repository,
         ErrorSearchResult result => result.Query.Repository,
         _ => null
     };
@@ -26,6 +27,7 @@ public class FileGroupDescription : GroupDescription
     {
         FileContentSearchResult result => result.Path,
         CodeHistorySearchResult result => result.Path,
+        BinaryFileSearchResult result => result.Path,
         _ => string.Empty
     };
 }

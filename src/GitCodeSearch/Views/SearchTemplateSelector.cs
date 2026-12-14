@@ -16,6 +16,8 @@ public class SearchTemplateSelector : DataTemplateSelector
 
     public DataTemplate? MissingBranchRepositoryTemplate { get; set; }
 
+    public DataTemplate? BinaryFileTemplate { get; set; }
+
     public DataTemplate? ErrorTemplate { get; set; }
 
     public override DataTemplate? SelectTemplate(object item, DependencyObject container)
@@ -27,6 +29,7 @@ public class SearchTemplateSelector : DataTemplateSelector
             CommitMessageSearchResult => CommitMessageTemplate,
             InactiveRepositorySearchResult => InactiveRepositoryTemplate,
             MissingBranchRepositorySearchResult => MissingBranchRepositoryTemplate,
+            BinaryFileSearchResult => BinaryFileTemplate,
             ErrorSearchResult => ErrorTemplate,
             _ => base.SelectTemplate(item, container)
         };
