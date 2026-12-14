@@ -117,6 +117,9 @@
                     <Setter Property="MinHeight" Value="0" />
                     <Setter Property="BorderThickness" Value="0" />
                     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <!-- the text of the grid, also in a selected row: the theme row makes it white for its accent background,
+                         which is unreadable on the light one -->
+                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="DataGridCell">
