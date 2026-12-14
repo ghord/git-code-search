@@ -306,6 +306,9 @@
         <Style x:Key="GroupExpanderStyle" TargetType="Expander">
             <!-- The header inherits from the expander; the Fluent ListBox does not provide a light foreground -->
             <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+            <!-- The headers, whose logical parent is the expander, name repositories and files in the font of the interface;
+                 the result lines are children of the ListBox and keep its monospaced font -->
+            <Setter Property="FontFamily" Value="{x:Static SystemFonts.MessageFontFamily}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">
@@ -362,7 +365,8 @@
                                          ToolTip="{Binding Name.Status.Description}" />
                                 </TextBlock>
                             </Expander.Header>
-                            <ItemsPresenter Margin="16,0,0,0" />
+                            <!-- the lines take the monospaced font of the list back from the expander -->
+                            <ItemsPresenter Margin="16,0,0,0" TextElement.FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                         </Expander>
                     </ControlTemplate>
                 </Setter.Value>
@@ -393,7 +397,8 @@
                                     </TextBlock>
                                 </Border>
                             </Expander.Header>
-                            <ItemsPresenter Margin="16,0,0,0" />
+                            <!-- the lines take the monospaced font of the list back from the expander -->
+                            <ItemsPresenter Margin="16,0,0,0" TextElement.FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                         </Expander>
                     </ControlTemplate>
                 </Setter.Value>
@@ -421,12 +426,27 @@
         <!-- Summary and tools of the list -->
         <DockPanel Margin="8,4,6,0" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Content="&#xF164;" Click="ExpandAll_Click" Style="{StaticResource IconButton}" Margin="0,0,2,0"
-                        ToolTip="Expand all: show every repository and file"
-                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <Button Content="&#xF166;" Click="CollapseFiles_Click" Style="{StaticResource IconButton}" Margin="0,0,4,0"
-                        ToolTip="Collapse files: list only the file names"
-                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <!-- One menu with words instead of two look-alike +/- icons, which did not tell what they collapse -->
+                <Button x:Name="ExpandMenuButton" Click="ExpandMenuButton_Click" Style="{StaticResource IconButton}" Width="Auto" Padding="5,0"
+                        Margin="0,0,4,0" ToolTip="Expand or collapse the groups"
+                        Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xF164;" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE70D;" FontSize="8" Margin="4,1,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Show all lines" Click="ExpandAll_Click"
+                                      ToolTip="Expand every repository and file">
+                                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xF164;" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Show only file names" Click="CollapseFiles_Click"
+                                      ToolTip="Collapse the files and keep the repositories expanded">
+                                <MenuItem.Icon><TextBlock Style="{StaticResource MenuIcon}" Text="&#xF166;" /></MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <ToggleButton Content="&#xE71D;" Style="{StaticResource IconToggleButton}" Width="26" Height="24" Margin="0,0,6,0"
                               IsChecked="{Binding IsGrouped}" ToolTip="Group results by repository and file" />
                 <Grid Width="160">
@@ -472,7 +492,12 @@
                  ItemsSource="{Binding Results}" 
                  ScrollViewer.VerticalScrollBarVisibility="Visible" 
                  ItemTemplateSelector="{Binding IsGrouped, Converter={StaticResource TemplateSelectorConverter}}"
-                 FontFamily="Consolas">
+                 FontFamily="Cascadia Mono, Consolas">
+            <ListBox.Resources>
+                <!-- A little more space than the compact padding of the theme, for long lists of lines of code to read;
+                     the Fluent ListBoxItem takes its padding from this key -->
+                <Thickness x:Key="ListBoxItemPadding">4,2,4,2</Thickness>
+            </ListBox.Resources>
             <ListBox.GroupStyle>
                 <GroupStyle ContainerStyle="{StaticResource RepositoryGroupStyle}" />
                 <GroupStyle ContainerStyle="{StaticResource FileGroupStyle}" />
