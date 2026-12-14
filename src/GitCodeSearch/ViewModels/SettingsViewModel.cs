@@ -445,6 +445,11 @@ public class SettingsViewModel : ViewModelBase
             SetField(ref field, value);
             // shown at once, Cancel restores the previous theme
             ThemeManager.Apply(value);
+
+            // the samples are adjusted to the background of the theme
+            OtherFilesColor?.RefreshSample();
+            foreach (var fileColor in FileColors)
+                fileColor.RefreshSample();
         }
     } = Settings.Current.Theme;
 

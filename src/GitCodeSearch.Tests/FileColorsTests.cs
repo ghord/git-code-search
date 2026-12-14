@@ -82,6 +82,56 @@ public sealed class FileColorsTests : IDisposable
         Assert.All(presets, preset => Assert.True(FileColors.TryParseColor(preset, out _), preset));
     }
 
+    private static readonly Color DarkCard = Color.FromRgb(0x2B, 0x2B, 0x2B);
+
+    [Fact]
+    public void KeepsColorsWhichAreReadableOnTheBackground()
+    {
+        var green = Color.FromRgb(0x4A, 0xDE, 0x80);
+        var blue = Color.FromRgb(0x25, 0x63, 0xEB);
+
+        Assert.Equal(Colors.LightSkyBlue, FileColors.Readable(Colors.LightSkyBlue, DarkCard));
+        Assert.Equal(green, FileColors.Readable(green, DarkCard));
+        Assert.Equal(blue, FileColors.Readable(blue, Colors.White));
+        // without an application there is no background to adjust to
+        Assert.Equal(blue, FileColors.Readable(blue, null));
+    }
+
+    [Fact]
+    public void LightensDarkColorsOnADarkBackground()
+    {
+        var blue = Color.FromRgb(0x25, 0x63, 0xEB);
+        var readable = FileColors.Readable(blue, DarkCard);
+
+        Assert.True(AccentPalette.ContrastRatio(blue, DarkCard) < FileColors.MinContrast);
+        Assert.True(AccentPalette.ContrastRatio(readable, DarkCard) >= FileColors.MinContrast);
+        // the same hue, only lighter
+        Assert.True(readable.B > readable.R && readable.B > readable.G);
+        Assert.True(readable.R > blue.R);
+    }
+
+    [Fact]
+    public void DarkensLightColorsOnALightBackground()
+    {
+        var readable = FileColors.Readable(Colors.Gold, Colors.White);
+
+        Assert.True(AccentPalette.ContrastRatio(readable, Colors.White) >= FileColors.MinContrast);
+        Assert.True(readable.R < Colors.Gold.R);
+    }
+
+    [Fact]
+    public void EveryColorOfTheSchemesIsReadableInBothThemes()
+    {
+        var colors = FileColorScheme.All.SelectMany(s => s.Colors.Select(c => c.Color).Append(s.OtherFilesColor));
+
+        Assert.All(colors, text =>
+        {
+            Assert.True(FileColors.TryParseColor(text, out var color));
+            foreach (var background in new[] { Colors.White, DarkCard })
+                Assert.True(AccentPalette.ContrastRatio(FileColors.Readable(color, background), background) >= FileColors.MinContrast, text);
+        });
+    }
+
     [Fact]
     public void FormatsPickedColorsAsHex()
     {

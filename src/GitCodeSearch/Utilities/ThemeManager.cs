@@ -37,6 +37,12 @@ public static class ThemeManager
     public static bool IsDark { get; private set; }
 
     /// <summary>
+    /// The theme was switched, in the settings or by Windows for <see cref="AppTheme.System"/>;
+    /// colors computed from its resources, such as the file colors, are out of date.
+    /// </summary>
+    public static event Action? ThemeChanged;
+
+    /// <summary>
     /// Monaco theme for previews; "auto" follows the application theme.
     /// </summary>
     public static string PreviewTheme => Settings.Current.PreviewTheme == AutoPreviewTheme
@@ -102,6 +108,8 @@ public static class ThemeManager
 
         // after the compact resources, which are added last
         ApplyListSelection(Application.Current);
+
+        ThemeChanged?.Invoke();
     }
 
     /// <summary>

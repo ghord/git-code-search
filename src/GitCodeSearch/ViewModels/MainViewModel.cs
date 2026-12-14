@@ -30,6 +30,9 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         CloseAllTabsCommand = new RelayCommand(CloseAllTabs);
         RepositoryStatus = new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
 
+        // the file names get colors readable on the background of the new theme; the main window lives as long as the application
+        ThemeManager.ThemeChanged += SearchController.RefreshResults;
+
         UpdateBranchesAsync().Forget();
         RepositoryStatus.StartAsync().Forget();
     }
