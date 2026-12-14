@@ -109,11 +109,35 @@ public class SettingsViewModel : ViewModelBase
         set
         {
             SetField(ref field, value);
-            CollectionViewSource.GetDefaultView(Repositories).Filter = string.IsNullOrEmpty(value)
-                ? null
-                : item => item is RepositoryViewModel r && r.Path.Contains(value, StringComparison.OrdinalIgnoreCase);
+            ApplyRepositoryFilter();
         }
     } = string.Empty;
+
+    /// <summary>
+    /// Shows only the active repositories, the ones searched. Applied when it is switched or the filter text changes,
+    /// not when a repository is deactivated, so a row does not vanish under the mouse that unchecked it.
+    /// </summary>
+    public bool ShowActiveOnly
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            ApplyRepositoryFilter();
+        }
+    }
+
+    private void ApplyRepositoryFilter()
+    {
+        string text = RepositoryFilter;
+        bool activeOnly = ShowActiveOnly;
+
+        CollectionViewSource.GetDefaultView(Repositories).Filter = string.IsNullOrEmpty(text) && !activeOnly
+            ? null
+            : item => item is RepositoryViewModel r
+                && (!activeOnly || r.Active)
+                && (string.IsNullOrEmpty(text) || r.Path.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
 
     public string RepositorySummary
     {
