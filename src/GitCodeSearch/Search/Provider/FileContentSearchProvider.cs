@@ -55,11 +55,9 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         yield return "-e";
         yield return Query.Expression;
 
-        if (Query.Branch != Branch.Empty)
+        foreach (var argument in BranchArguments)
         {
-            // a favourite branch is typed by the user, "--output=..." must not become an option
-            yield return "--end-of-options";
-            yield return Query.Branch;
+            yield return argument;
         }
 
         yield return "--";
@@ -70,89 +68,93 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         }
     }
 
-    public override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult) =>
-        TryParseSearchResult(Encoding.UTF8.GetBytes(text), out searchResult);
-
     /// <summary>
     /// Parses "[branch:]path:line:column:text". The text is in the encoding of the file, which need not be UTF-8
     /// (see <see cref="TextDecoding"/>), and the column git reports counts its bytes: the column is found in the bytes,
-    /// before they are decoded. The rest is git's own UTF-8.
+    /// before they are decoded. The rest is git's own UTF-8, of which only the path becomes a string.
     /// </summary>
     public override bool TryParseSearchResult(byte[] lineBytes, [NotNullWhen(true)] out ISearchResult? searchResult)
     {
         const int MaxLineLength = 8_000;
         searchResult = null;
+        var bytes = lineBytes.AsSpan();
 
-        if (TryParseBinaryFile(Encoding.UTF8.GetString(lineBytes), out var binaryFile))
+        if (TryParseBinaryFile(bytes, out var binaryFile))
         {
             searchResult = binaryFile;
             return true;
         }
 
+        if (!TrySkipBranch(ref bytes))
+            return false;
+
         // only the line text can contain ':', it is the last part
-        int offset = Query.Branch != Branch.Empty ? 1 : 0;
-        int textStart = 0;
-
-        for (int i = 0; i < offset + 3; i++)
-        {
-            int colon = lineBytes.AsSpan(textStart).IndexOf((byte)':');
-            if (colon < 0)
-                return false;
-
-            textStart += colon + 1;
-        }
-
-        var parts = Encoding.UTF8.GetString(lineBytes, 0, textStart - 1).Split(':');
-
-        if (Query.Branch != Branch.Empty && parts[0] != Query.Branch)
+        int pathEnd = bytes.IndexOf((byte)':');
+        if (pathEnd < 0)
             return false;
 
-        var path = parts[offset];
+        var path = bytes[..pathEnd];
+        bytes = bytes[(pathEnd + 1)..];
 
-        if (!int.TryParse(parts[offset + 1], out int line))
+        int lineEnd = bytes.IndexOf((byte)':');
+        if (lineEnd < 0 || !int.TryParse(bytes[..lineEnd], out int line))
             return false;
 
-        if (!int.TryParse(parts[offset + 2], out int byteColumn))
+        bytes = bytes[(lineEnd + 1)..];
+
+        int columnEnd = bytes.IndexOf((byte)':');
+        if (columnEnd < 0 || !int.TryParse(bytes[..columnEnd], out int byteColumn))
             return false;
 
-        var textBytes = lineBytes.AsSpan(textStart);
+        var textBytes = bytes[(columnEnd + 1)..];
         var encoding = TextDecoding.Detect(textBytes);
         string lineText = encoding.GetString(textBytes);
         int column = GetCharColumn(textBytes, byteColumn, encoding);
         int length = GetMatchLength(lineText, column);
 
-        string shortLine = lineText.Substring(0, Math.Min(lineText.Length, MaxLineLength));
-        string trimmedLine = shortLine.TrimStart();
-        searchResult = new FileContentSearchResult(trimmedLine, path, line, column, length, Query, shortLine.Length - trimmedLine.Length);
+        var shortLine = lineText.AsSpan(0, Math.Min(lineText.Length, MaxLineLength));
+        var trimmedLine = shortLine.TrimStart();
+        searchResult = new FileContentSearchResult(trimmedLine.ToString(), Encoding.UTF8.GetString(path), line, column, length, Query,
+            shortLine.Length - trimmedLine.Length);
 
+        return true;
+    }
+
+    /// <summary>
+    /// "branch:" in front of a line of a search in a branch, as bytes; empty for the working tree.
+    /// </summary>
+    private readonly byte[] branchPrefix_ = Query.Branch == Branch.Empty ? [] : Encoding.UTF8.GetBytes(Query.Branch + ":");
+
+    /// <summary>
+    /// Moves past "branch:" at the start of the line; false for a line of another branch.
+    /// </summary>
+    private bool TrySkipBranch(ref Span<byte> bytes)
+    {
+        if (!bytes.StartsWith(branchPrefix_))
+            return false;
+
+        bytes = bytes[branchPrefix_.Length..];
         return true;
     }
 
     /// <summary>
     /// Parses "Binary file [branch:]path matches"; a line of a text file starts with its path instead.
     /// </summary>
-    private bool TryParseBinaryFile(string text, [NotNullWhen(true)] out BinaryFileSearchResult? result)
+    private bool TryParseBinaryFile(Span<byte> bytes, [NotNullWhen(true)] out BinaryFileSearchResult? result)
     {
-        const string Prefix = "Binary file ";
-        const string Suffix = " matches";
+        var prefix = "Binary file "u8;
+        var suffix = " matches"u8;
         result = null;
 
-        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
-            || text.Length <= Prefix.Length + Suffix.Length)
+        if (!bytes.StartsWith(prefix) || !bytes.EndsWith(suffix) || bytes.Length <= prefix.Length + suffix.Length)
             return false;
 
-        string path = text[Prefix.Length..^Suffix.Length];
+        var path = bytes[prefix.Length..^suffix.Length];
 
-        if (Query.Branch != Branch.Empty)
-        {
-            string branchPrefix = Query.Branch + ":";
-            if (!path.StartsWith(branchPrefix, StringComparison.Ordinal))
-                return false;
+        if (!TrySkipBranch(ref path))
+            return false;
 
-            path = path[branchPrefix.Length..];
-        }
-
-        result = new BinaryFileSearchResult(path, Query);
+        result = new BinaryFileSearchResult(Encoding.UTF8.GetString(path), Query);
         return true;
     }
 

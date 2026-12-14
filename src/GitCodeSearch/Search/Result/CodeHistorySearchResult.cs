@@ -1,4 +1,4 @@
-using GitCodeSearch.Model;
+﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using System;
 using System.Threading;
@@ -53,15 +53,14 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
     public async Task<(string Original, string Modified)> GetFileChangeAsync(CancellationToken cancellationToken)
     {
         var originalTask = ChangeType == FileChangeType.Added || string.IsNullOrEmpty(ParentHash)
-            ? Task.FromResult(Array.Empty<byte>())
-            : GitProcess.RunBytesAsync(Query.Repository, ["show", "--end-of-options", $"{ParentHash}:{OldPath}"], cancellationToken);
+            ? Task.FromResult(string.Empty)
+            : GitProcess.ReadFileAsync(Query.Repository, ParentHash, OldPath, cancellationToken);
 
         var modifiedTask = ChangeType == FileChangeType.Deleted
-            ? Task.FromResult(Array.Empty<byte>())
-            : GitProcess.RunBytesAsync(Query.Repository, ["show", "--end-of-options", $"{LongHash}:{Path}"], cancellationToken);
+            ? Task.FromResult(string.Empty)
+            : GitProcess.ReadFileAsync(Query.Repository, LongHash, Path, cancellationToken);
 
-        // in the encoding of the file, see TextDecoding
-        return (TextDecoding.DecodeFile(await originalTask), TextDecoding.DecodeFile(await modifiedTask));
+        return (await originalTask, await modifiedTask);
     }
 
     public override string ToString() => $"{Hash};{Author};{DateTime:yyyy-MM-dd HH:mm:ss};{ChangeTypeSymbol};{Path};{Message}";

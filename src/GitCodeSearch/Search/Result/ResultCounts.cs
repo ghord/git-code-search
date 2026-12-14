@@ -1,6 +1,6 @@
-using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 
 namespace GitCodeSearch.Search.Result;
 
@@ -33,7 +33,7 @@ public sealed class ResultCounts
         {
             Clear();
             foreach (var result in results)
-                Add(result);
+                Count(result, 1);
             return;
         }
 
@@ -41,23 +41,11 @@ public sealed class ResultCounts
         if (change.Action == NotifyCollectionChangedAction.Move)
             return;
 
-        foreach (var result in Items(change.OldItems))
-            Remove(result);
+        foreach (var result in change.OldItems?.OfType<ISearchResult>() ?? [])
+            Count(result, -1);
 
-        foreach (var result in Items(change.NewItems))
-            Add(result);
-    }
-
-    private static IEnumerable<ISearchResult> Items(IList? items)
-    {
-        if (items == null)
-            yield break;
-
-        foreach (var item in items)
-        {
-            if (item is ISearchResult result)
-                yield return result;
-        }
+        foreach (var result in change.NewItems?.OfType<ISearchResult>() ?? [])
+            Count(result, 1);
     }
 
     private void Clear()
@@ -67,28 +55,17 @@ public sealed class ResultCounts
         repositories_.Clear();
     }
 
-    private void Add(ISearchResult result)
+    /// <param name="change">1 for a result added, -1 for one removed.</param>
+    private void Count(ISearchResult result, int change)
     {
         if (!IsHit(result))
             return;
 
-        Hits++;
-        Change(repositories_, GetRepository(result), 1);
+        Hits += change;
+        Change(repositories_, GetRepository(result), change);
 
         if (GetFile(result) is { } file)
-            Change(files_, file, 1);
-    }
-
-    private void Remove(ISearchResult result)
-    {
-        if (!IsHit(result))
-            return;
-
-        Hits--;
-        Change(repositories_, GetRepository(result), -1);
-
-        if (GetFile(result) is { } file)
-            Change(files_, file, -1);
+            Change(files_, file, change);
     }
 
     private static void Change<TKey>(Dictionary<TKey, int> counts, TKey key, int change) where TKey : notnull

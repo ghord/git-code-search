@@ -1,4 +1,4 @@
-using GitCodeSearch.Model;
+﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
 using System;
 using System.Collections.Generic;
@@ -54,11 +54,9 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
             yield return option;
         }
 
-        if (Query.Branch != Branch.Empty)
+        foreach (var argument in BranchArguments)
         {
-            // a favourite branch is typed by the user, "--output=..." must not become an option
-            yield return "--end-of-options";
-            yield return Query.Branch;
+            yield return argument;
         }
 
         yield return "--";
@@ -69,7 +67,7 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
         }
     }
 
-    public override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult)
+    protected override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult)
     {
         searchResult = null;
 

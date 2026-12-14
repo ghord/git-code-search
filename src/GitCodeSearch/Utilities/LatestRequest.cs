@@ -12,7 +12,8 @@ public sealed class LatestRequest
     private CancellationTokenSource? current_;
 
     /// <summary>
-    /// Cancels the previous request and returns the token of the new one, cancelled also with <paramref name="cancellationToken"/>.
+    /// Cancels the previous request and returns the token of the new one, cancelled also with <paramref name="cancellationToken"/>:
+    /// a request whose token is not cancelled is the latest.
     /// </summary>
     public CancellationToken Start(CancellationToken cancellationToken = default)
     {
@@ -24,9 +25,4 @@ public sealed class LatestRequest
 
         return current_.Token;
     }
-
-    /// <summary>
-    /// True while no other request was started after the one with this token.
-    /// </summary>
-    public bool IsLatest(CancellationToken token) => current_ != null && current_.Token == token;
 }

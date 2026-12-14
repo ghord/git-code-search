@@ -15,6 +15,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
@@ -191,9 +192,6 @@ public class SearchViewModel : ViewModelBase
                 : $"No results for \"{Search}\".\nTry turning off Aa (match case) or ab (whole word), or widening the file filter.";
     }
 
-    private static string Plural(int count, string singular, string? plural = null) =>
-        $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
-
     #endregion
 
     /// <summary>
@@ -225,6 +223,12 @@ public class SearchViewModel : ViewModelBase
     /// Cancelled when the tab is closed or its results are cleared.
     /// </summary>
     internal CancellationToken ResultsToken => resultsCts_.Token;
+
+    /// <summary>
+    /// A token cancelled also when the tab is closed or its results are cleared, for work which fills the results.
+    /// </summary>
+    private CancellationTokenSource LinkToResults(CancellationToken cancellationToken) =>
+        CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
 
     private SearchEngine SearchEngine { get; set; }
 
@@ -285,7 +289,7 @@ public class SearchViewModel : ViewModelBase
         try
         {
             // also stopped when the tab is closed or used for the next search
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+            using var cts = LinkToResults(cancellationToken);
             await SearchEngine.SearchAsync(cts.Token);
         }
         finally
@@ -345,7 +349,8 @@ public class SearchViewModel : ViewModelBase
             _ => null
         };
 
-        if (previewRequests_.IsLatest(request) && !request.IsCancellationRequested)
+        // a newer request cancels this one
+        if (!request.IsCancellationRequested)
             previewHost_.ShowPreview(preview, reveal);
     }
 
@@ -502,7 +507,7 @@ public class SearchViewModel : ViewModelBase
         if (index < 0)
             return;
 
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+        using var cts = LinkToResults(cancellationToken);
         await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
     }
 

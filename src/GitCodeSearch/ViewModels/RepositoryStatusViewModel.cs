@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Threading;
+using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
@@ -166,14 +167,11 @@ public class RepositoryStatusViewModel : ViewModelBase
 
         var parts = new[]
         {
-            failedFetches > 0 ? $"⚠ Fetch failed in {InRepositories(failedFetches)}" : null,
-            behind > 0 ? $"↓ {behind} commit{Plural(behind)} to pull in {InRepositories(behindRepositories)}" : null,
+            failedFetches > 0 ? $"⚠ Fetch failed in {Plural(failedFetches, "repository", "repositories")}" : null,
+            behind > 0 ? $"↓ {Plural(behind, "commit")} to pull in {Plural(behindRepositories, "repository", "repositories")}" : null,
             changedRepositories > 0 ? $"● {changedRepositories} with uncommitted changes" : null
         };
         return (string.Join("   ", parts.OfType<string>()), true);
-
-        static string Plural(int count) => count == 1 ? string.Empty : "s";
-        static string InRepositories(int count) => $"{count} repositor{(count == 1 ? "y" : "ies")}";
     }
 
     private async void AutoFetchTimer_Tick(object? sender, EventArgs e)

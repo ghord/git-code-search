@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace GitCodeSearch.Model;
 
@@ -25,26 +26,25 @@ public static class RepositoryFinder
             AttributesToSkip = FileAttributes.System
         };
 
-        var folders = new Stack<string>();
-        folders.Push(root);
+        // a folder and whether it is a link; the listing of the parent gives its attributes, they are not read again
+        var folders = new Stack<(string Path, bool IsLink)>();
+        folders.Push((root, false));
 
-        while (folders.Count > 0)
+        while (folders.TryPop(out var folder))
         {
-            string folder = folders.Pop();
-
-            if (Repository.IsGitRepository(folder))
+            if (Repository.IsGitRepository(folder.Path))
             {
-                repositories.Add(folder);
+                repositories.Add(folder.Path);
                 continue;
             }
 
-            if (folder != root && (IsLink(folder) || string.Equals(Path.GetFileName(folder), "node_modules", StringComparison.OrdinalIgnoreCase)))
+            if (folder.IsLink || folder.Path != root && string.Equals(Path.GetFileName(folder.Path), "node_modules", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            IEnumerable<string> subfolders;
+            DirectoryInfo[] subfolders;
             try
             {
-                subfolders = Directory.GetDirectories(folder, "*", options);
+                subfolders = new DirectoryInfo(folder.Path).GetDirectories("*", options);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -52,30 +52,10 @@ public static class RepositoryFinder
             }
 
             // pushed in reverse, so the repositories come in the order of the folders
-            foreach (string subfolder in Reverse(subfolders))
-                folders.Push(subfolder);
+            foreach (var subfolder in subfolders.OrderByDescending(f => f.Name, StringComparer.OrdinalIgnoreCase))
+                folders.Push((subfolder.FullName, subfolder.Attributes.HasFlag(FileAttributes.ReparsePoint)));
         }
 
         return repositories;
-    }
-
-    private static bool IsLink(string folder)
-    {
-        try
-        {
-            return new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return true;
-        }
-    }
-
-    private static IEnumerable<string> Reverse(IEnumerable<string> items)
-    {
-        var list = new List<string>(items);
-        list.Sort(StringComparer.OrdinalIgnoreCase);
-        list.Reverse();
-        return list;
     }
 }

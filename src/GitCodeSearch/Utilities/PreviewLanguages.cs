@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -62,12 +62,13 @@ public static class PreviewLanguages
         [".dockerfile"] = "dockerfile",
     };
 
+    /// <summary>
+    /// Files known by their whole name, e.g. a Dockerfile, which has no extension.
+    /// </summary>
     private static readonly Dictionary<string, string> ByFileName = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Dockerfile"] = "dockerfile",
         ["Containerfile"] = "dockerfile",
-        [".gitconfig"] = "ini",
-        [".editorconfig"] = "ini",
         ["Jenkinsfile"] = "java",
         ["Gemfile"] = "ruby",
         ["Rakefile"] = "ruby",

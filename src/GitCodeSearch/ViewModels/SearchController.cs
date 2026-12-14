@@ -54,12 +54,19 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
         await GetOrAddSearchViewModel().SearchAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Whether the headers of the tabs are shown: each search has a tab of its own (a setting).
+    /// </summary>
+    public bool AreTabsShown => Settings.Current.UseTabs;
+
     public void UpdateTabsVisibility()
     {
         foreach (var searchViewModel in this)
         {
             searchViewModel.TabVisibility = Settings.Current.UseTabs ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(AreTabsShown)));
     }
 
     /// <summary>

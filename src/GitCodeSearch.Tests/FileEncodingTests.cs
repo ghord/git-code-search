@@ -1,5 +1,4 @@
 using GitCodeSearch.Model;
-using GitCodeSearch.Search;
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
@@ -18,7 +17,7 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class FileEncodingTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Timeout = TestData.GitTimeout;
 
     /// <summary>
     /// "foo" after two letters which are one byte in the code page, two in UTF-8: git reports the byte column 11 or 13.
@@ -36,14 +35,14 @@ public sealed class FileEncodingTests : IDisposable
         // a path is UTF-8 in git, whatever the encoding of the file
         File.WriteAllBytes(Path.Combine(temporary_.Path, FileName), TextDecoding.Fallback.GetBytes(Line + "\n"));
         temporary_.RunGit("add", "--all");
-        temporary_.RunGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "Add files");
+        temporary_.CommitStaged("Add files");
     }
 
     public void Dispose() => temporary_.Dispose();
 
     private async Task<Dictionary<string, FileContentSearchResult>> SearchAsync(Branch branch)
     {
-        ISearchProvider provider = new FileContentSearchProvider(new FileContentSearchQuery("foo", "*", branch, temporary_.Repository, false, false));
+        ISearchProvider provider = new FileContentSearchProvider(TestData.FileContentQuery(branch: branch, repository: temporary_.Repository));
         Dictionary<string, FileContentSearchResult> results = [];
 
         await foreach (var line in GitProcess.RunByteLinesAsync(temporary_.Repository, provider.GetArguments()).WithCancellation(CancellationToken.None))

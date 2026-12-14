@@ -22,11 +22,9 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
             yield return argument;
         }
 
-        if (Query.Branch != Branch.Empty)
+        foreach (var argument in BranchArguments)
         {
-            // a favourite branch is typed by the user, "--output=..." must not become an option
-            yield return "--end-of-options";
-            yield return Query.Branch;
+            yield return argument;
         }
     }
 
@@ -41,8 +39,10 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
         }
 
         // unlike log, rev-list has no default revision
-        yield return "--end-of-options";
-        yield return Query.Branch != Branch.Empty ? Query.Branch : "HEAD";
+        foreach (var argument in RevisionArguments(Query.Branch != Branch.Empty ? Query.Branch : "HEAD"))
+        {
+            yield return argument;
+        }
     }
 
     public override bool TryParseCount(string text, out int count) => int.TryParse(text, out count);
@@ -66,7 +66,7 @@ public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : Abstr
         }
     }
 
-    public override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult)
+    protected override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult)
     {
         searchResult = null;
 

@@ -63,13 +63,23 @@ public static class GitProcess
 
                 while ((end = Array.IndexOf(buffer, (byte)'\n', start, read - start)) >= 0)
                 {
-                    line.Write(buffer.AsSpan(start, end - start));
+                    var bytes = buffer.AsSpan(start, end - start);
                     start = end + 1;
 
                     if (cancellationToken.IsCancellationRequested)
                         yield break;
 
-                    yield return TakeLine(line);
+                    // a line within the buffer is copied once; only one begun in the read before goes through the writer
+                    if (line.WrittenCount == 0)
+                    {
+                        yield return ToLine(bytes);
+                    }
+                    else
+                    {
+                        line.Write(bytes);
+                        yield return ToLine(line.WrittenSpan);
+                        line.ResetWrittenCount();
+                    }
                 }
 
                 line.Write(buffer.AsSpan(start, read - start));
@@ -77,7 +87,7 @@ public static class GitProcess
 
             // the last line may have no line end
             if (line.WrittenCount > 0 && !cancellationToken.IsCancellationRequested)
-                yield return TakeLine(line);
+                yield return ToLine(line.WrittenSpan);
 
             await process.WaitForExitAsync(cancellationToken);
             string error = await errorTask.WaitAsync(cancellationToken);
@@ -92,17 +102,8 @@ public static class GitProcess
         }
     }
 
-    private static byte[] TakeLine(ArrayBufferWriter<byte> line)
-    {
-        var bytes = line.WrittenSpan;
-
-        if (bytes.Length > 0 && bytes[^1] == '\r')
-            bytes = bytes[..^1];
-
-        byte[] result = bytes.ToArray();
-        line.ResetWrittenCount();
-        return result;
-    }
+    private static byte[] ToLine(ReadOnlySpan<byte> bytes) =>
+        (bytes.Length > 0 && bytes[^1] == '\r' ? bytes[..^1] : bytes).ToArray();
 
     public static async Task<string> RunAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
@@ -110,42 +111,39 @@ public static class GitProcess
     }
 
     /// <summary>
-    /// Runs git and returns its output as bytes, e.g. a file of git show, whose encoding is that of the file; empty when git fails.
+    /// Returns a file at a revision, e.g. "HEAD" or a commit, decoded in the encoding of the file (see <see cref="TextDecoding"/>);
+    /// empty when it is not there. The revision comes after "--end-of-options", a branch typed by the user is never an option.
     /// </summary>
-    public static async Task<byte[]> RunBytesAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    public static async Task<string> ReadFileAsync(Repository repository, string revision, string path, CancellationToken cancellationToken = default)
     {
-        return (await RunCoreAsync(repository, arguments, cancellationToken, null, async (output, token) =>
-        {
-            using var bytes = new MemoryStream();
-            await output.CopyToAsync(bytes, token);
-            return bytes.ToArray();
-        }, Array.Empty<byte>())).Output;
+        var (output, _) = await RunCoreAsync(repository, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken, null);
+        return TextDecoding.DecodeFile(output);
     }
 
     /// <summary>
     /// Runs git and returns its output and, if it failed, its error output.
     /// </summary>
     /// <param name="environment">Variables set for git and the processes it starts, in addition to those of the application.</param>
-    public static Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
+    public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
         CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null)
     {
-        return RunCoreAsync(repository, arguments, cancellationToken, environment, (output, token) =>
-            new StreamReader(output, Encoding.UTF8).ReadToEndAsync(token), string.Empty);
+        var (output, error) = await RunCoreAsync(repository, arguments, cancellationToken, environment);
+        return (Encoding.UTF8.GetString(output), error);
     }
 
-    /// <param name="readOutput">Reads the whole output of git, while its error output is read too.</param>
-    /// <param name="noOutput">The output when git cannot be started.</param>
-    private static async Task<(T Output, string Error)> RunCoreAsync<T>(Repository repository, IEnumerable<string> arguments,
-        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment,
-        Func<Stream, CancellationToken, Task<T>> readOutput, T noOutput)
+    /// <summary>
+    /// Runs git and returns its output as bytes and, if it failed, its error output.
+    /// </summary>
+    private static async Task<(byte[] Output, string Error)> RunCoreAsync(Repository repository, IEnumerable<string> arguments,
+        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment)
     {
         var git = RunningGit.Start(repository, arguments, environment);
 
         if (git == null)
-            return (noOutput, string.Empty);
+            return ([], string.Empty);
 
         var process = git.Process;
-        var outputTask = readOutput(process.StandardOutput.BaseStream, cancellationToken);
+        var outputTask = ReadAllAsync(process.StandardOutput.BaseStream, cancellationToken);
         var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
         try
@@ -160,6 +158,13 @@ public static class GitProcess
         {
             git.Release(outputTask, errorTask);
         }
+    }
+
+    private static async Task<byte[]> ReadAllAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var bytes = new MemoryStream();
+        await stream.CopyToAsync(bytes, cancellationToken);
+        return bytes.ToArray();
     }
 
     /// <summary>
@@ -202,8 +207,11 @@ public static class GitProcess
                 CreateNoWindow = true
             };
 
-            foreach (var (name, value) in environment ?? new Dictionary<string, string>())
-                psi.Environment[name] = value;
+            if (environment != null)
+            {
+                foreach (var (name, value) in environment)
+                    psi.Environment[name] = value;
+            }
 
             var process = Process.Start(psi);
 

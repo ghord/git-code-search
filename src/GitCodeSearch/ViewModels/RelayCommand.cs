@@ -34,13 +34,10 @@ public class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<boo
 /// An action which does not await is done when <see cref="Execute"/> returns. An error of the action is shown
 /// (<see cref="ErrorReporter"/>), a cancelled action is not an error.
 /// </summary>
-public class RelayCommand : ICommand, INotifyPropertyChanged
+public class RelayCommand : CommandBase
 {
     private readonly Func<CancellationToken, Task> action_;
     protected readonly Func<bool>? canExecute_;
-    private readonly CommandRuns runs_;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public RelayCommand(Action action, Func<bool>? canExecute = null)
         : this(_ =>
@@ -70,51 +67,29 @@ public class RelayCommand : ICommand, INotifyPropertyChanged
     {
     }
 
-    private RelayCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute, bool cancellable)
+    private RelayCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute, bool cancellable) : base(cancellable)
     {
         action_ = action;
         canExecute_ = canExecute;
-        runs_ = new CommandRuns(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning))));
-
-        if (cancellable)
-            CancelCommand = new RelayCommand(Cancel);
     }
 
-    public void Cancel() => runs_.Cancel();
-
-    public event EventHandler? CanExecuteChanged
-    {
-        add { CommandManager.RequerySuggested += value; }
-        remove { CommandManager.RequerySuggested -= value; }
-    }
-
-    /// <summary>
-    /// True from the start of a run until the latest run ends.
-    /// </summary>
-    public bool IsRunning => runs_.IsRunning;
-
-    public virtual bool CanExecute(object? parameter)
+    public override bool CanExecute(object? parameter)
     {
         return !IsRunning && canExecute_?.Invoke() != false;
     }
 
-    public ICommand? CancelCommand { get; }
-
-    public virtual void Execute(object? parameter) => ExecuteAsync().Forget();
+    public override void Execute(object? parameter) => ExecuteAsync().Forget();
 
     /// <summary>
     /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
     /// </summary>
-    public Task ExecuteAsync() => runs_.RunAsync(action_);
+    public Task ExecuteAsync() => RunAsync(action_);
 }
 
-public class RelayCommand<T> : ICommand, INotifyPropertyChanged
+public class RelayCommand<T> : CommandBase
 {
     private readonly Func<T, CancellationToken, Task> action_;
     private readonly Func<T, bool>? canExecute_;
-    private readonly CommandRuns runs_;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public RelayCommand(Action<T> action, Func<T, bool>? canExecute = null)
         : this((param, _) =>
@@ -144,15 +119,49 @@ public class RelayCommand<T> : ICommand, INotifyPropertyChanged
     {
     }
 
-    private RelayCommand(Func<T, CancellationToken, Task> action, Func<T, bool>? canExecute, bool cancellable)
+    private RelayCommand(Func<T, CancellationToken, Task> action, Func<T, bool>? canExecute, bool cancellable) : base(cancellable)
     {
         action_ = action;
         canExecute_ = canExecute;
-        runs_ = new CommandRuns(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning))));
-
-        if (cancellable)
-            CancelCommand = new RelayCommand(runs_.Cancel);
     }
+
+    public override bool CanExecute(object? parameter)
+    {
+        return parameter is T value && !IsRunning && canExecute_?.Invoke(value) != false;
+    }
+
+    public override void Execute(object? parameter)
+    {
+        if (parameter is T value)
+            ExecuteAsync(value).Forget();
+    }
+
+    /// <summary>
+    /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
+    /// </summary>
+    public Task ExecuteAsync(T parameter) => RunAsync(token => action_(parameter, token));
+}
+
+/// <summary>
+/// The runs of a command: each has its own cancellation, and the command runs until the latest run ends.
+/// A run which ends after a newer one started (it was cancelled by <see cref="SelfCancelledCommand"/>) changes nothing,
+/// and a run of one command never waits for a run of another, as it did when every run had a message loop of its own.
+/// </summary>
+public abstract class CommandBase : ICommand, INotifyPropertyChanged
+{
+    /// <summary>
+    /// The source of the latest run while it runs. Not disposed: Cancel may still be called on a source which already ended.
+    /// </summary>
+    private CancellationTokenSource? latest_;
+
+    /// <param name="cancellable">Whether the action takes a cancellation token, then <see cref="CancelCommand"/> cancels it.</param>
+    protected CommandBase(bool cancellable)
+    {
+        if (cancellable)
+            CancelCommand = new RelayCommand(Cancel);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? CanExecuteChanged
     {
@@ -163,56 +172,24 @@ public class RelayCommand<T> : ICommand, INotifyPropertyChanged
     /// <summary>
     /// True from the start of a run until the latest run ends.
     /// </summary>
-    public bool IsRunning => runs_.IsRunning;
-
-    public bool CanExecute(object? parameter)
-    {
-        if (parameter is T value)
-        {
-            return !IsRunning && canExecute_?.Invoke(value) != false;
-        }
-        else
-        {
-            return false;
-        }
-    }
+    public bool IsRunning => latest_ != null;
 
     public ICommand? CancelCommand { get; }
-
-    public void Execute(object? parameter)
-    {
-        if (parameter is T value)
-            ExecuteAsync(value).Forget();
-    }
-
-    /// <summary>
-    /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
-    /// </summary>
-    public Task ExecuteAsync(T parameter) => runs_.RunAsync(token => action_(parameter, token));
-}
-
-/// <summary>
-/// The runs of a command: each has its own cancellation, and the command runs until the latest run ends.
-/// A run which ends after a newer one started (it was cancelled by <see cref="SelfCancelledCommand"/>) changes nothing,
-/// and a run of one command never waits for a run of another, as it did when every run had a message loop of its own.
-/// </summary>
-internal sealed class CommandRuns(Action isRunningChanged)
-{
-    private CancellationTokenSource? latest_;
-
-    public bool IsRunning { get; private set; }
 
     /// <summary>
     /// Cancels the latest run; it is the only one which may still run, the ones before were cancelled when it started.
     /// </summary>
     public void Cancel() => latest_?.Cancel();
 
-    public async Task RunAsync(Func<CancellationToken, Task> action)
+    public abstract bool CanExecute(object? parameter);
+
+    public abstract void Execute(object? parameter);
+
+    protected async Task RunAsync(Func<CancellationToken, Task> action)
     {
-        // not disposed: Cancel may still be called on a source which already ended
         var run = new CancellationTokenSource();
         latest_ = run;
-        SetRunning(true);
+        RaiseIsRunningChanged();
 
         try
         {
@@ -223,15 +200,14 @@ internal sealed class CommandRuns(Action isRunningChanged)
             if (latest_ == run)
             {
                 latest_ = null;
-                SetRunning(false);
+                RaiseIsRunningChanged();
             }
         }
     }
 
-    private void SetRunning(bool isRunning)
+    private void RaiseIsRunningChanged()
     {
-        IsRunning = isRunning;
-        isRunningChanged();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning)));
         CommandManager.InvalidateRequerySuggested();
     }
 }

@@ -1,5 +1,4 @@
 using GitCodeSearch.Model;
-using GitCodeSearch.Search;
 using GitCodeSearch.Search.Provider;
 using GitCodeSearch.Utilities;
 using System;
@@ -14,7 +13,7 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class BranchArgumentTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Timeout = TestData.GitTimeout;
 
     private readonly TemporaryGitRepository temporary_ = new();
 
@@ -27,9 +26,9 @@ public sealed class BranchArgumentTests : IDisposable
     private IEnumerable<ISearchProvider> CreateProviders(Branch branch)
     {
         var repository = temporary_.Repository;
-        yield return new FileContentSearchProvider(new FileContentSearchQuery("foo", "*", branch, repository, false, false));
-        yield return new CommitMessageSearchProvider(new CommitMessageSearchQuery("Add", string.Empty, branch, repository, false, false));
-        yield return new CodeHistorySearchProvider(new CodeHistorySearchQuery("foo", string.Empty, "*", branch, repository, false, false));
+        yield return new FileContentSearchProvider(TestData.FileContentQuery(branch: branch, repository: repository));
+        yield return new CommitMessageSearchProvider(TestData.CommitMessageQuery("Add", branch: branch, repository: repository));
+        yield return new CodeHistorySearchProvider(TestData.CodeHistoryQuery(branch: branch, repository: repository));
     }
 
     [Fact]

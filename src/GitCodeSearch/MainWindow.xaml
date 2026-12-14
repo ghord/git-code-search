@@ -7,6 +7,7 @@
         xmlns:vm="clr-namespace:GitCodeSearch.ViewModels"
         xmlns:views="clr-namespace:GitCodeSearch.Views"
         xmlns:converters="clr-namespace:GitCodeSearch.Converters"
+        xmlns:utilities="clr-namespace:GitCodeSearch.Utilities"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         WindowStartupLocation="CenterScreen"
         xmlns:local="clr-namespace:GitCodeSearch"
@@ -205,6 +206,7 @@
             <TabControl x:Name="TabControl" Margin="0" ItemsSource="{Binding SearchController}"
                     SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000"
                     Style="{StaticResource ModernTabControl}"
+                    utilities:TabHeaders.IsVisible="{Binding SearchController.AreTabsShown}"
                     SelectionChanged="TabControl_SelectionChanged">
             <TabControl.ItemContainerStyle>
                 <Style TargetType="{x:Type TabItem}" BasedOn="{StaticResource ModernTabItem}">

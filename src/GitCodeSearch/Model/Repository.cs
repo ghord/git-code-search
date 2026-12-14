@@ -102,14 +102,15 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
     }
 
     /// <param name="interactive">When false, git fails instead of asking for credentials.</param>
-    /// <returns>The error output of git, empty when the fetch succeeded.</returns>
-    public async Task<string> FetchAsync(CancellationToken token, bool interactive = true)
+    /// <returns>Why the fetch failed (the error output of git), null when it succeeded.</returns>
+    public async Task<string?> FetchAsync(CancellationToken token, bool interactive = true)
     {
         string[] arguments = interactive
             ? ["fetch", "--all"]
             : ["-c", "credential.interactive=never", "fetch", "--all"];
 
-        return await GitProcess.RunVoidAsync(this, arguments, token, interactive ? null : NonInteractiveEnvironment);
+        string error = await GitProcess.RunVoidAsync(this, arguments, token, interactive ? null : NonInteractiveEnvironment);
+        return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
     }
 
     /// <summary>

@@ -14,9 +14,7 @@ public class LatestRequestTests
         var second = requests.Start();
 
         Assert.True(first.IsCancellationRequested);
-        Assert.False(requests.IsLatest(first));
         Assert.False(second.IsCancellationRequested);
-        Assert.True(requests.IsLatest(second));
     }
 
     [Fact]

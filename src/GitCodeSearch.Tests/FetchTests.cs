@@ -15,7 +15,7 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class FetchTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Timeout = TestData.GitTimeout;
 
     private readonly TemporaryGitRepository origin_ = new();
     private readonly TemporaryGitRepository failing_ = new();

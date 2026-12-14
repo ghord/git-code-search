@@ -43,7 +43,7 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
         }
 
         string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch;
-        return TextDecoding.DecodeFile(await GitProcess.RunBytesAsync(Query.Repository, ["show", "--end-of-options", $"{branch}:{Path}"], token));
+        return await GitProcess.ReadFileAsync(Query.Repository, branch, Path, token);
     }
 
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";

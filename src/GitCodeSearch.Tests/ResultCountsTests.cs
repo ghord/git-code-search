@@ -19,7 +19,7 @@ public class ResultCountsTests
     }
 
     private static FileContentSearchResult Line(string path, int line, Repository? repository = null) =>
-        new("foo", path, line, 1, 3, TestData.FileContentQuery() with { Repository = repository ?? TestData.Repository });
+        new("foo", path, line, 1, 3, TestData.FileContentQuery(repository: repository));
 
     private static CommitMessageSearchResult Commit(string hash) =>
         new("fix", hash, hash, "Jan", DateTime.Now, TestData.CommitMessageQuery());

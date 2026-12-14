@@ -82,17 +82,17 @@ public class Repositories : List<Repository>
                 continue;
 
             using var repositoryCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            if (timeout is { } limit)
-                repositoryCts.CancelAfter(limit);
+            if (timeout != null)
+                repositoryCts.CancelAfter(timeout.Value);
 
             try
             {
-                string error = await repository.FetchAsync(repositoryCts.Token, interactive);
-                repository.FetchError = string.IsNullOrWhiteSpace(error) ? null : error.Trim();
+                repository.FetchError = await repository.FetchAsync(repositoryCts.Token, interactive);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                repository.FetchError = $"The fetch took longer than {FormatTimeout(timeout)} and was stopped.";
+                // only the timeout cancels the fetch of one repository
+                repository.FetchError = $"The fetch took longer than {FormatTimeout(timeout!.Value)} and was stopped.";
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -106,10 +106,6 @@ public class Repositories : List<Repository>
         action(null);
     }
 
-    private static string FormatTimeout(TimeSpan? timeout) => timeout switch
-    {
-        { TotalMinutes: >= 1 } t => $"{t.TotalMinutes:0.#} min",
-        { } t => $"{t.TotalSeconds:0.#} s",
-        null => "the limit"
-    };
+    private static string FormatTimeout(TimeSpan timeout) =>
+        timeout.TotalMinutes >= 1 ? $"{timeout.TotalMinutes:0.#} min" : $"{timeout.TotalSeconds:0.#} s";
 }

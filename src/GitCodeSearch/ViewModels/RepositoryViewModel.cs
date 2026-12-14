@@ -22,6 +22,7 @@ public class RepositoryViewModel : ViewModelBase
         Active = repository.Active;
         Path = repository.Path;
         Status = repository.Status;
+        FetchError = repository.FetchError;
     }
 
     public bool Active
@@ -116,8 +117,7 @@ public class RepositoryViewModel : ViewModelBase
         if (!IsRepository())
             return;
 
-        string error = await new Repository(Path, Active).FetchAsync(token);
-        FetchError = string.IsNullOrWhiteSpace(error) ? null : error.Trim();
+        FetchError = await new Repository(Path, Active).FetchAsync(token);
     }
 
     private bool IsRepository() => Repository.IsGitRepository(Path);
