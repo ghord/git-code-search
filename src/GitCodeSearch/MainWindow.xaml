@@ -132,7 +132,9 @@
         <!-- Filters -->
         <!-- One height for all the filters, the editable and the read-only templates differ by a pixel -->
 
-        <Border Grid.Row="1" x:Name="TitleBar2" Background="{DynamicResource TitleBarGradientBrush}">
+        <!-- the line at the bottom separates the filters from the results and the preview -->
+        <Border Grid.Row="1" x:Name="TitleBar2" Background="{DynamicResource TitleBarBrush}" Padding="0,0,0,4"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
             <DockPanel Grid.Row="1" WindowChrome.IsHitTestVisibleInChrome="True">
                 <!-- Tools -->
                 <Border DockPanel.Dock="Right" Style="{StaticResource SegmentPanelBorder}" Margin="4,0,0,0" Padding="1" VerticalAlignment="Center">
@@ -200,7 +202,7 @@
                 <ColumnDefinition x:Name="PreviewColumn" Width="520" />
             </Grid.ColumnDefinitions>
 
-        <TabControl x:Name="TabControl" Margin="4" ItemsSource="{Binding SearchController}"
+            <TabControl x:Name="TabControl" Margin="0" ItemsSource="{Binding SearchController}"
                     SelectedIndex="{Binding SearchController.CurrentIndex}" Panel.ZIndex="1000"
                     Style="{StaticResource ModernTabControl}"
                     SelectionChanged="TabControl_SelectionChanged">
@@ -306,12 +308,12 @@
             </StackPanel>
 
             <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="{DynamicResource SurfaceBrush}"
                           ToolTip="Drag to resize the preview" DragCompleted="PreviewSplitter_DragCompleted"
-                          Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                          Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
             <!-- Preview pane: the editors are created once and kept, loading Monaco takes a while -->
-            <Border x:Name="PreviewPane" Grid.Column="2" Margin="0,4,4,4" BorderThickness="1" CornerRadius="3"
+            <Border x:Name="PreviewPane" Grid.Column="2" Margin="0" BorderThickness="0" CornerRadius="0"
                     BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource CardBrush}"
                     Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <DockPanel>
