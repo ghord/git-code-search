@@ -123,6 +123,41 @@ public sealed class GitProcessTests : IDisposable
         Assert.True(count < LargeLineCount);
     }
 
+    /// <summary>
+    /// git which prints nothing for a long time, like git log -S or a rare text in a large repository;
+    /// the shell and sleep it starts keep the output of git open even when git itself is killed.
+    /// </summary>
+    private static readonly string[] SilentGit = ["-c", "alias.silent=!sleep 20; echo done", "silent"];
+
+    /// <summary>
+    /// A new search cancels the running one, which has to end at once instead of when git ends.
+    /// </summary>
+    private static readonly TimeSpan CancelledEnd = TimeSpan.FromSeconds(5);
+
+    [Fact]
+    public async Task RunLinesAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
+    {
+        using var cts = new CancellationTokenSource();
+        var lines = CollectAsync(GitProcess.RunLinesAsync(repository_, SilentGit, cts.Token));
+
+        await Task.Delay(500);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lines.WaitAsync(CancelledEnd));
+    }
+
+    [Fact]
+    public async Task RunWithErrorAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
+    {
+        using var cts = new CancellationTokenSource();
+        var run = GitProcess.RunWithErrorAsync(repository_, SilentGit, cts.Token);
+
+        await Task.Delay(500);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(CancelledEnd));
+    }
+
     [Fact]
     public async Task BranchesOfAFailingRepositoryAreEmpty()
     {
