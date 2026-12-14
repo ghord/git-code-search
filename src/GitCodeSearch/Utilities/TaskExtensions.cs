@@ -13,7 +13,8 @@ public static class TaskExtensions
         Exception? exception = null;
         task.ContinueWith(task =>
         {
-            exception = task.Exception;
+            // the task wraps the error of the action, which is the one to show
+            exception = task.Exception is { } aggregate ? ErrorReporter.Unwrap(aggregate) : null;
             frame.Continue = false;
         });
 

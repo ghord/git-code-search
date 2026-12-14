@@ -1,3 +1,4 @@
+using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using System;
 using System.Threading;
@@ -31,17 +32,19 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
 
     public string FullPath => System.IO.Path.Combine(Query.Repository.Path, Path);
 
-    public async Task<string> GetFileRemotePathAsync() => GetFileRemotePath(await Query.GetRemoteUrlAsync());
+    /// <summary>
+    /// Null when the remote has no web page.
+    /// </summary>
+    public async Task<string?> GetFileRemotePathAsync() =>
+        await Query.GetRemoteRepositoryAsync() is { } remote ? GetFileRemotePath(remote) : null;
 
     /// <summary>
     /// A deleted file no longer exists in the commit itself, so it is shown from the parent commit.
     /// </summary>
-    public string GetFileRemotePath(string repositoryUrl)
+    public string GetFileRemotePath(RemoteRepository remote)
     {
         string revision = ChangeType == FileChangeType.Deleted && !string.IsNullOrEmpty(ParentHash) ? ParentHash : LongHash;
-        string blob = repositoryUrl.Contains("/gitlab/") ? "-/blob" : "blob";
-
-        return $"{repositoryUrl}/{blob}/{revision}/{Path}";
+        return remote.GetFileUrl(revision, Path);
     }
 
     /// <summary>

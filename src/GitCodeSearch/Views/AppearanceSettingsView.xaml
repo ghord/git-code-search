@@ -85,6 +85,28 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- A round accent color chip; the selected one gets a ring -->
+        <ControlTemplate x:Key="AccentChipTemplate" TargetType="Button">
+            <Border x:Name="Ring" Width="28" Height="28" CornerRadius="14" BorderThickness="2" BorderBrush="Transparent"
+                    Background="Transparent">
+                <Border x:Name="Chip" Width="20" Height="20" CornerRadius="10" Background="{TemplateBinding Background}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource ForegroundBrush}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
         <Style x:Key="SampleText" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -111,6 +133,55 @@
                         <TextBlock Text="Application theme" Style="{StaticResource SettingTitle}" />
                         <TextBlock Style="{StaticResource SettingDescription}"
                                    Text="Shown at once; Cancel brings back the previous theme." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingCard}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ItemsControl ItemsSource="{Binding AccentChoices}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type viewmodels:AccentChoiceViewModel}">
+                                    <Button Template="{StaticResource AccentChipTemplate}" Background="{Binding Brush}"
+                                            Cursor="Hand" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                            Command="{Binding DataContext.SetAccentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding Value}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- any color from the Windows color dialog; shows the color once picked -->
+                        <Button DataContext="{Binding CustomAccent}" Template="{StaticResource AccentChipTemplate}" Cursor="Hand"
+                                ToolTip="Pick any color in the Windows color dialog" AutomationProperties.Name="Custom color"
+                                Click="CustomAccent_Click">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Content">
+                                        <Setter.Value>
+                                            <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                                                       Foreground="{DynamicResource MutedForegroundBrush}" />
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Background" Value="{Binding Brush}" />
+                                            <Setter Property="Content" Value="{x:Null}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Accent color" Style="{StaticResource SettingTitle}" />
+                        <TextBlock Style="{StaticResource SettingDescription}"
+                                   Text="Color of the primary buttons, check boxes, switches and the selected tab; shown at once." />
                     </StackPanel>
                 </DockPanel>
             </Border>

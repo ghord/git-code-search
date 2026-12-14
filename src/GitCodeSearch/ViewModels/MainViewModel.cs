@@ -30,8 +30,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         CloseAllTabsCommand = new RelayCommand(CloseAllTabs);
         RepositoryStatus = new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
 
-        _ = UpdateBranchesAsync();
-        _ = RepositoryStatus.StartAsync();
+        UpdateBranchesAsync().Forget();
+        RepositoryStatus.StartAsync().Forget();
     }
 
     #region Preview pane

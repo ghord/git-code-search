@@ -1,4 +1,5 @@
 using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -76,7 +77,7 @@ public class RepositoryStatusViewModel : ViewModelBase
     public void RefreshOnActivation()
     {
         if (DateTime.Now - lastRefresh_ > ActivationRefreshInterval)
-            _ = RefreshAsync();
+            RefreshAsync().Forget();
     }
 
     public async Task RefreshAsync()

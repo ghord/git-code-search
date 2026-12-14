@@ -196,9 +196,18 @@ public class SearchViewModel : ViewModelBase
 
     #endregion
 
+    /// <summary>
+    /// Cancelled when the results are cleared: a search of an inactive repository inserts its results
+    /// at the position of the placeholder, which no longer exists then.
+    /// </summary>
+    private CancellationTokenSource resultsCts_ = new();
+
     [MemberNotNull(nameof(SearchEngine))]
     public void Initialize(string searchText, string author)
     {
+        resultsCts_.Cancel();
+        resultsCts_ = new CancellationTokenSource();
+
         Search = searchText;
         Author = author;
         Results.Clear();
@@ -358,7 +367,21 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        string url = await searchResult.GetFileRemotePathAsync();
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+    }
+
+    /// <summary>
+    /// Opens the page in the browser, or tells why there is none.
+    /// </summary>
+    private static void OpenRemoteUrl(string? url, Repository repository)
+    {
+        if (url == null)
+        {
+            MessageBox.Show($"The remote of {repository.Name} has no web page: it is missing or it is a local path.",
+                "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
     }
 
@@ -415,10 +438,9 @@ public class SearchViewModel : ViewModelBase
         MessageBox.Show($"There is no solution file in parent directories");
     }
 
-    private async void ShowCommitAsync(CommitMessageSearchResult searchResult)
+    private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        string url = await searchResult.GetCommitRemotePathAsync();
-        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync(), searchResult.Query.Repository);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -426,8 +448,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        string url = await searchResult.GetFileRemotePathAsync();
-        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -465,7 +486,11 @@ public class SearchViewModel : ViewModelBase
     private async Task SearchRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
     {
         int index = Results.IndexOf(searchResult);
-        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cancellationToken);
+        if (index < 0)
+            return;
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
     }
 
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)

@@ -7,16 +7,17 @@ public record RepositoryBranch(Repository Repository, Branch Branch)
 {
     private const string DefaultRemote = "origin";
 
-    public async Task<string> GetRemoteUrlAsync()
+    /// <summary>
+    /// The web page of the remote of the branch, null when the remote has none (e.g. a local path) or there is no remote.
+    /// </summary>
+    public async Task<RemoteRepository?> GetRemoteRepositoryAsync()
     {
-        return await GetRemoteUrlAsync(await ResolveRemoteBranchAsync());
+        return await GetRemoteRepositoryAsync(await ResolveRemoteBranchAsync());
     }
 
-    public async Task<string> GetRemoteUrlAsync(Branch remoteBranch)
+    public async Task<RemoteRepository?> GetRemoteRepositoryAsync(Branch remoteBranch)
     {
-        string repositoryUrl = (await GitProcess.RunAsync(Repository, ["remote", "get-url", remoteBranch.Remote])).Trim();
-
-        return repositoryUrl.EndsWith(".git") ? repositoryUrl[..^4] : repositoryUrl;
+        return RemoteRepository.FromRemoteUrl(await GitProcess.RunAsync(Repository, ["remote", "get-url", remoteBranch.Remote]));
     }
 
     public async Task<Branch> ResolveRemoteBranchAsync()

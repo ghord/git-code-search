@@ -29,7 +29,7 @@
                                 <!-- Checked mark -->
                                 <Path x:Name="CheckMark"
                       Data="M 13.5 3.5 L 5.5 11.5 L 2.5 8.5 L 1.5 9.5 L 5.5 13.5 L 14.5 4.5 Z"
-                      Stroke="White"
+                      Stroke="{DynamicResource OnAccentBrush}"
                       StrokeThickness="2"
                       StrokeLineJoin="Round"
                       StrokeStartLineCap="Round"
@@ -41,7 +41,7 @@
                                 <!-- Indeterminate dash -->
                                 <Rectangle x:Name="IndeterminateMark"
                            Width="10" Height="2"
-                           Fill="White"
+                           Fill="{DynamicResource OnAccentBrush}"
                            RadiusX="1" RadiusY="1"
                            Visibility="Collapsed"
                            HorizontalAlignment="Center"

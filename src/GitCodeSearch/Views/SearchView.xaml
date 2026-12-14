@@ -210,6 +210,13 @@
             </TextBlock>
         </DataTemplate>
 
+        <DataTemplate x:Key="BinaryFileTemplate">
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
+                <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
+                <Run Text="{Binding Mode=OneWay}" />
+            </TextBlock>
+        </DataTemplate>
+
         <DataTemplate x:Key="ErrorTemplate">
             <TextBlock Foreground="{DynamicResource ErrorBrush}" TextTrimming="CharacterEllipsis" MaxWidth="6000" TextWrapping="NoWrap">
                 <Run Text="{Binding Query.Repository.Name, Mode=OneWay}" FontWeight="Bold" />
@@ -231,6 +238,11 @@
                 <Run Text="{Binding Line, Mode=OneWay, StringFormat={}{0\,5}:}" Foreground="{DynamicResource MutedForegroundBrush}" />
                 <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
+        </DataTemplate>
+
+        <!-- the file header already names the file -->
+        <DataTemplate x:Key="GroupedBinaryFileTemplate">
+            <TextBlock Foreground="{DynamicResource InactiveForegroundBrush}" Text="Binary file matches" />
         </DataTemplate>
 
         <DataTemplate x:Key="GroupedCommitMessageTemplate">
@@ -271,6 +283,7 @@
                                       CodeHistoryTemplate="{StaticResource CodeHistoryTemplate}"
                                       InactiveRepositoryTemplate="{StaticResource InactiveRepositoryTemplate}"
                                       MissingBranchRepositoryTemplate="{StaticResource MissingBranchRepositoryTemplate}"
+                                      BinaryFileTemplate="{StaticResource BinaryFileTemplate}"
                                       ErrorTemplate="{StaticResource ErrorTemplate}" />
 
         <views:SearchTemplateSelector x:Key="GroupedSearchTemplateSelector"
@@ -279,6 +292,7 @@
                                       CodeHistoryTemplate="{StaticResource GroupedCodeHistoryTemplate}"
                                       InactiveRepositoryTemplate="{StaticResource InactiveRepositoryTemplate}"
                                       MissingBranchRepositoryTemplate="{StaticResource MissingBranchRepositoryTemplate}"
+                                      BinaryFileTemplate="{StaticResource GroupedBinaryFileTemplate}"
                                       ErrorTemplate="{StaticResource ErrorTemplate}" />
 
         <!-- A local ListBox style would hide the theme style, so the selector is switched by a converter -->
