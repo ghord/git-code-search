@@ -10,6 +10,8 @@
     <SolidColorBrush x:Key="AccentBorderBrush" Color="#FF0056b9"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF0075ed"/>
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#FF153E9A"/>
+    <!-- Text and marks on the accent; ThemeManager.ApplyAccent makes it dark for a light accent -->
+    <SolidColorBrush x:Key="OnAccentBrush" Color="White"/>
     <SolidColorBrush x:Key="BorderBrush" Color="#FFE6E9EE"/>
     <SolidColorBrush x:Key="FocusBrush" Color="#FF0039bc"/>
     <SolidColorBrush x:Key="PressedOverlayBrush" Color="#11000000"/>

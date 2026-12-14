@@ -49,6 +49,7 @@ public class SettingsViewModel : ViewModelBase
 
     private readonly CancellationTokenSource statusCts_ = new();
     private readonly AppTheme originalTheme_ = Settings.Current.Theme;
+    private readonly string originalAccent_ = Settings.Current.AccentColor;
 
     public SettingsViewModel()
     {
@@ -67,6 +68,8 @@ public class SettingsViewModel : ViewModelBase
 
         OtherFilesColor = new FileColorViewModel(string.Empty, Settings.Current.OtherFilesColor, RaiseFileColorsChanged);
         SetFileColors(Settings.Current.FileColors);
+        SetAccentCommand = new RelayCommand<string>(accent => AccentColor = accent);
+        UpdateAccentChoices();
         AddFileColorCommand = new RelayCommand(() => FileColors.Add(new FileColorViewModel(string.Empty, FileColor.DefaultOtherFilesColor, RaiseFileColorsChanged)));
         RemoveFileColorCommand = new RelayCommand<FileColorViewModel>(fileColor => { FileColors.Remove(fileColor); RaiseFileColorsChanged(); });
 
@@ -462,6 +465,63 @@ public class SettingsViewModel : ViewModelBase
 
     public string PreviewTheme { get; set; } = Settings.Current.PreviewTheme;
 
+    /// <summary>
+    /// Shown at once like the theme, Cancel restores the previous one; see <see cref="Settings.AccentColor"/>.
+    /// </summary>
+    public string AccentColor
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value ?? string.Empty);
+            ThemeManager.ApplyAccent(field);
+            UpdateAccentChoices();
+        }
+    } = Settings.Current.AccentColor;
+
+    /// <summary>
+    /// The Windows accent, the blue of the theme (the default) and a few colors which keep white text readable.
+    /// </summary>
+    public IReadOnlyList<AccentChoiceViewModel> AccentChoices { get; } =
+    [
+        new("Windows accent color", ThemeManager.SystemAccent, SystemColors.AccentColor),
+        new("Blue (default)", string.Empty, System.Windows.Media.Color.FromRgb(0x00, 0x66, 0xCF)),
+        new("Teal", "#00838F", System.Windows.Media.Color.FromRgb(0x00, 0x83, 0x8F)),
+        new("Green", "#2E7D32", System.Windows.Media.Color.FromRgb(0x2E, 0x7D, 0x32)),
+        new("Purple", "#6B46C1", System.Windows.Media.Color.FromRgb(0x6B, 0x46, 0xC1)),
+        new("Pink", "#C2185B", System.Windows.Media.Color.FromRgb(0xC2, 0x18, 0x5B)),
+        new("Red", "#C62828", System.Windows.Media.Color.FromRgb(0xC6, 0x28, 0x28)),
+        new("Orange", "#C2410C", System.Windows.Media.Color.FromRgb(0xC2, 0x41, 0x0C)),
+        new("Graphite", "#4B5563", System.Windows.Media.Color.FromRgb(0x4B, 0x55, 0x63)),
+    ];
+
+    /// <summary>
+    /// Selected for a color picked in the color dialog; it shows that color.
+    /// </summary>
+    public AccentChoiceViewModel CustomAccent { get; } = new("Custom color", string.Empty, System.Windows.Media.Colors.Gray);
+
+    public RelayCommand<string> SetAccentCommand { get; }
+
+    private void UpdateAccentChoices()
+    {
+        bool isPreset = false;
+
+        foreach (var choice in AccentChoices)
+        {
+            choice.IsSelected = IsSameAccent(choice.Value, AccentColor);
+            isPreset |= choice.IsSelected;
+        }
+
+        CustomAccent.IsSelected = !isPreset;
+        if (!isPreset && ThemeManager.TryGetAccentColor(AccentColor, out var color))
+            CustomAccent.SetColor(color);
+    }
+
+    private static bool IsSameAccent(string a, string b) =>
+        string.IsNullOrWhiteSpace(a) ? string.IsNullOrWhiteSpace(b)
+        : a == ThemeManager.SystemAccent || b == ThemeManager.SystemAccent ? a == b
+        : FileColorViewModel.SameColor(a, b);
+
     public static IReadOnlyList<string> PreviewThemes { get; } =
         ["auto", "vs", "vs-dark", "hc-black", "monokai", "github-dark", "github-light", "clouds", "clouds-midnight", "xcode-default", "pastels-on-dark"];
 
@@ -550,6 +610,7 @@ public class SettingsViewModel : ViewModelBase
     internal void RevertPreview()
     {
         ThemeManager.Apply(originalTheme_);
+        ThemeManager.ApplyAccent(originalAccent_);
     }
 
     internal void ApplySettings()
@@ -561,7 +622,9 @@ public class SettingsViewModel : ViewModelBase
 
         Settings.Current.PreviewTheme = PreviewTheme;
         Settings.Current.Theme = Theme;
+        Settings.Current.AccentColor = AccentColor.Trim();
         ThemeManager.Apply(Theme);
+        ThemeManager.ApplyAccent(Settings.Current.AccentColor);
         Settings.Current.UseTabs = UseTabs;
         Settings.Current.GroupResults = GroupResults;
 

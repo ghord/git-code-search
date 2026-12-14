@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 
 #pragma warning disable WPF0001 // ThemeMode is marked as experimental
 #pragma warning disable CA1416 // This call site is reachable on all platforms. '{0}' is only supported on: 'windows'.
@@ -15,10 +16,21 @@ public static class ThemeManager
 {
     public const string AutoPreviewTheme = "auto";
 
+    /// <summary>
+    /// <see cref="Settings.AccentColor"/> of the Windows accent color.
+    /// </summary>
+    public const string SystemAccent = "system";
+
     private const string PaletteSuffix = "Palette.xaml";
 
     private static bool isApplied_;
     private static ResourceDictionary? compactFluentResources_;
+    private static ResourceDictionary? accentResources_;
+
+    /// <summary>
+    /// The accent shown now, applied again to the palette of a new theme.
+    /// </summary>
+    private static string accent_ = string.Empty;
 
     public static bool IsDark { get; private set; }
 
@@ -35,11 +47,22 @@ public static class ThemeManager
         EventManager.RegisterClassHandler(typeof(TabItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(CompactFluentTemplatePart));
 
         Apply(Settings.Current.Theme);
+        ApplyAccent(Settings.Current.AccentColor);
 
         SystemEvents.UserPreferenceChanged += (s, e) =>
         {
-            if (e.Category == UserPreferenceCategory.General && Settings.Current.Theme == AppTheme.System)
-                Application.Current?.Dispatcher.BeginInvoke(() => Apply(AppTheme.System));
+            if (e.Category != UserPreferenceCategory.General)
+                return;
+
+            Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                if (Settings.Current.Theme == AppTheme.System)
+                    Apply(AppTheme.System);
+
+                // the Windows accent color was perhaps changed
+                if (accent_ == SystemAccent)
+                    ApplyAccent(SystemAccent);
+            });
         };
     }
 
@@ -65,12 +88,83 @@ public static class ThemeManager
         else
             dictionaries[dictionaries.IndexOf(current)] = palette;
 
+        // its shades depend on the theme
+        ApplyAccent(accent_);
+
         if (compactFluentResources_ != null)
             dictionaries.Remove(compactFluentResources_);
 
         // the derived styles are based on the Fluent styles of the theme just applied
         compactFluentResources_ = CreateCompactFluentResources();
         dictionaries.Add(compactFluentResources_);
+    }
+
+    /// <summary>
+    /// Shows the accent color instead of the blue of the palette; an empty or invalid one brings the blue back.
+    /// </summary>
+    /// <param name="accent">"#RRGGBB", <see cref="SystemAccent"/> or empty, see <see cref="Settings.AccentColor"/>.</param>
+    public static void ApplyAccent(string? accent)
+    {
+        accent_ = accent ?? string.Empty;
+
+        if (Application.Current is not { } application)
+            return;
+
+        var dictionaries = application.Resources.MergedDictionaries;
+
+        if (accentResources_ != null)
+        {
+            dictionaries.Remove(accentResources_);
+            accentResources_ = null;
+        }
+
+        if (!TryGetAccentColor(accent_, out var color))
+            return;
+
+        var palette = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix) == true);
+        var background = (palette?["CardBrush"] as SolidColorBrush)?.Color ?? (IsDark ? Colors.Black : Colors.White);
+        var shades = AccentPalette.Create(color, IsDark, background);
+
+        accentResources_ = new ResourceDictionary
+        {
+            ["AccentBrush"] = CreateBrush(shades.Accent),
+            ["AccentBorderBrush"] = CreateBrush(shades.Border),
+            ["AccentHoverBrush"] = CreateBrush(shades.Hover),
+            ["AccentPressedBrush"] = CreateBrush(shades.Pressed),
+            ["FocusBrush"] = CreateBrush(shades.Focus),
+            ["SelectionBrush"] = CreateBrush(shades.Selection),
+            ["OnAccentBrush"] = CreateBrush(shades.OnAccent),
+        };
+
+        // right after the palette, whose keys it overrides
+        int index = palette == null ? 0 : dictionaries.IndexOf(palette) + 1;
+        dictionaries.Insert(index, accentResources_);
+
+        static SolidColorBrush CreateBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+    }
+
+    /// <summary>
+    /// The color of an accent setting; false for the blue of the theme.
+    /// </summary>
+    public static bool TryGetAccentColor(string? accent, out Color color)
+    {
+        color = default;
+
+        if (string.IsNullOrWhiteSpace(accent))
+            return false;
+
+        if (accent == SystemAccent)
+        {
+            color = SystemColors.AccentColor;
+            return true;
+        }
+
+        return FileColors.TryParseColor(accent, out color);
     }
 
     /// <summary>

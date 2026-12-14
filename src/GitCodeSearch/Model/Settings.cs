@@ -76,6 +76,12 @@ public class Settings
 
     public AppTheme Theme { get; set; }
 
+    /// <summary>
+    /// Color of the primary buttons, check boxes, switches and the selected tab: "#RRGGBB",
+    /// <see cref="ThemeManager.SystemAccent"/> for the Windows accent color, or empty for the blue of the theme.
+    /// </summary>
+    public string AccentColor { get; set; } = string.Empty;
+
     public SearchHistory SearchHistory { get; set; } = [];
 
     public bool UseTabs { get; set; }

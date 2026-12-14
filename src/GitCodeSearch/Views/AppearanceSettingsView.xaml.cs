@@ -34,6 +34,19 @@ namespace GitCodeSearch.Views
         }
 
         /// <summary>
+        /// Lets the Windows color dialog pick the accent color, starting from the current one.
+        /// </summary>
+        private void CustomAccent_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not SettingsViewModel settings)
+                return;
+
+            var initial = ThemeManager.TryGetAccentColor(settings.AccentColor, out var color) ? color : Color.FromRgb(0x00, 0x66, 0xCF);
+            if (ColorDialog.Show(Window.GetWindow(this), initial) is Color picked)
+                settings.AccentColor = ColorDialog.ToHex(picked);
+        }
+
+        /// <summary>
         /// A picked preset color closes the palette, the command has already set it.
         /// </summary>
         private void PresetColor_Click(object sender, RoutedEventArgs e)
