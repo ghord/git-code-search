@@ -75,7 +75,7 @@
 
                         <Grid Grid.Row="0">
                             <!-- Separator under the headers, the accent line of the selected tab covers it -->
-                            <Border Height="1" VerticalAlignment="Bottom" Background="{TemplateBinding BorderBrush}"/>
+                            <Border x:Name="HeaderSeparator" Height="1" VerticalAlignment="Bottom" Background="{TemplateBinding BorderBrush}"/>
                             <ScrollViewer x:Name="HeaderScrollViewer"
                                           HorizontalScrollBarVisibility="Hidden"
                                           VerticalScrollBarVisibility="Disabled"
@@ -103,6 +103,11 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5"/>
                         </Trigger>
+                        <!-- no header is shown: no tab, or tabs turned off in the settings (the headers are collapsed);
+                             the separator alone would be a stray line over the content -->
+                        <DataTrigger Binding="{Binding ActualHeight, ElementName=HeaderPanel}" Value="0">
+                            <Setter TargetName="HeaderSeparator" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
