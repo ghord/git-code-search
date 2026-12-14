@@ -9,50 +9,55 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Utilities;
 
+/// <summary>
+/// Runs git in a repository. Both output streams are always read while git runs:
+/// a stream nobody reads fills its pipe buffer (a few kB) and git then waits forever.
+/// </summary>
 public static class GitProcess
 {
-    public static async IAsyncEnumerable<string> RunLinesAsync(Repository repository, IEnumerable<string> arguments, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Returns the output lines of git. Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
+    /// </summary>
+    public static async IAsyncEnumerable<string> RunLinesAsync(Repository repository, IEnumerable<string> arguments,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
     {
-        using var process = StartProcess(repository, arguments, cancellationToken);
+        using var process = StartProcess(repository, arguments);
 
         if (process == null)
             yield break;
 
-        var reader = process.StandardOutput;
+        using var registration = KillOnCancel(process, cancellationToken);
+        var errorTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
-        while (await reader.ReadLineAsync(cancellationToken) is string line)
+        try
         {
-            if (cancellationToken.IsCancellationRequested)
+            var reader = process.StandardOutput;
+
+            while (await reader.ReadLineAsync(cancellationToken) is string line)
             {
-                process.Kill();
-                yield break;
+                if (cancellationToken.IsCancellationRequested)
+                    yield break;
+
+                yield return line;
             }
 
-            yield return line;
+            await process.WaitForExitAsync(cancellationToken);
+            string error = await errorTask;
+
+            if (process.ExitCode != 0 && !string.IsNullOrWhiteSpace(error))
+                onError?.Invoke(error);
         }
-
-        await process.WaitForExitAsync(cancellationToken);
-
-        if(process.ExitCode != 0)
+        finally
         {
-            yield return process.StandardError.ReadToEnd();
+            // the caller may stop before the end of the output
+            Kill(process);
+            await ObserveAsync(errorTask);
         }
     }
 
     public static async Task<string> RunAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
-        using var process = StartProcess(repository, arguments, cancellationToken);
-
-        if (process == null)
-        {
-            return string.Empty;
-        }
-
-        string result = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-
-        await process.WaitForExitAsync(cancellationToken);
-
-        return result;
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken)).Output;
     }
 
     /// <summary>
@@ -60,60 +65,79 @@ public static class GitProcess
     /// </summary>
     public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
-        using var process = StartProcess(repository, arguments, cancellationToken);
+        using var process = StartProcess(repository, arguments);
 
         if (process == null)
-        {
             return (string.Empty, string.Empty);
-        }
 
-        var error = process.StandardError.ReadToEndAsync(cancellationToken);
-        string output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
+        using var registration = KillOnCancel(process, cancellationToken);
+        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
-        await process.WaitForExitAsync(cancellationToken);
-
-        return (output, process.ExitCode != 0 ? await error : string.Empty);
-    }
-
-    public static async Task RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
-    {
-        using var process = StartProcess(repository, arguments, cancellationToken);
-
-        if (process != null)
+        try
         {
+            await Task.WhenAll(outputTask, errorTask);
             await process.WaitForExitAsync(cancellationToken);
         }
+        finally
+        {
+            Kill(process);
+        }
+
+        return (outputTask.Result, process.ExitCode != 0 ? errorTask.Result : string.Empty);
     }
 
-    private static Process? StartProcess(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken)
+    /// <summary>
+    /// Runs git for its effect; returns its error output if it failed.
+    /// </summary>
+    public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    {
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken)).Error;
+    }
+
+    private static Process? StartProcess(Repository repository, IEnumerable<string> arguments)
     {
         var psi = new ProcessStartInfo("git", arguments)
         {
             WorkingDirectory = repository.Path,
             StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
 
-        var process = Process.Start(psi);
-        if (process == null)
+        return Process.Start(psi);
+    }
+
+    private static CancellationTokenRegistration KillOnCancel(Process process, CancellationToken cancellationToken) =>
+        cancellationToken.Register(() => Kill(process));
+
+    /// <summary>
+    /// Ends git and the processes it started, e.g. the remote helper of a fetch.
+    /// </summary>
+    private static void Kill(Process process)
+    {
+        try
         {
-            return null;
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
         }
-
-        cancellationToken.Register(() =>
+        catch (Exception ex)
         {
-            try
-            {
-                process.Kill();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Failed to kill git process: {ex.Message}");
-            }
-        });
+            Debug.WriteLine($"Failed to kill git process: {ex.Message}");
+        }
+    }
 
-        return process;
+    private static async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Reading the error output of git failed: {ex.Message}");
+        }
     }
 }

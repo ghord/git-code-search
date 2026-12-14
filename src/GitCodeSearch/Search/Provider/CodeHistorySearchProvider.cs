@@ -61,7 +61,7 @@ public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractS
 
         yield return "--";
 
-        foreach (var pattern in Query.Pattern.Split(';'))
+        foreach (var pattern in FilePatterns.Split(Query.Pattern))
         {
             yield return pattern;
         }

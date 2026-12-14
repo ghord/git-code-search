@@ -87,13 +87,18 @@ namespace GitCodeSearch.Search
 
         private static async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            await foreach (var line in GitProcess.RunLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken))
+            string? error = null;
+
+            await foreach (var line in GitProcess.RunLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e))
             {
                 if (provider.TryParseSearchResult(line, out var searchResult))
                     yield return searchResult;
                 else if (provider.TryParseErrorResult(line, out var errorResult))
                     yield return errorResult;
             }
+
+            if (error != null && provider.TryParseErrorResult(error, out var gitErrorResult))
+                yield return gitErrorResult;
         }
 
         private static async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(ISearchProvider provider, CancellationToken cancellationToken)

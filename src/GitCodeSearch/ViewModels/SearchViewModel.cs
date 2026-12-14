@@ -415,7 +415,7 @@ public class SearchViewModel : ViewModelBase
         MessageBox.Show($"There is no solution file in parent directories");
     }
 
-    private async void ShowCommitAsync(CommitMessageSearchResult searchResult)
+    private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
         string url = await searchResult.GetCommitRemotePathAsync();
         ExplorerHelper.OpenUrlInDefaultBrowser(url);

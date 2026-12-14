@@ -80,8 +80,8 @@ public class SettingsViewModel : ViewModelBase
             repository.PropertyChanged += Repository_PropertyChanged;
 
         UpdateInvalidBranchRegex();
-        _ = RefreshStatusAsync();
-        _ = LoadBranchesAsync();
+        RefreshStatusAsync().Forget();
+        LoadBranchesAsync().Forget();
     }
 
     public SettingsSection SelectedSection
@@ -199,7 +199,7 @@ public class SettingsViewModel : ViewModelBase
             if (repositories.Count == 0)
                 MessageBox.Show($"There is no git repository in {dialog.FileName}.", "Add repositories");
 
-            _ = RefreshStatusAsync(added);
+            RefreshStatusAsync(added).Forget();
         }
     }
 
