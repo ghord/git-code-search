@@ -23,14 +23,16 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
     public string ShortPath { get; } = System.IO.Path.GetFileName(Path);
     public string FullPath => System.IO.Path.Combine(Query.Repository.Path, Path);
 
-    public async Task<string> GetFileRemotePathAsync()
+    /// <summary>
+    /// The file at the line of the result in the remote branch; null when the remote has no web page.
+    /// </summary>
+    public async Task<string?> GetFileRemotePathAsync()
     {
         Branch remoteBranch = await Query.ResolveRemoteBranchAsync();
-        string repositoryUrl = await Query.GetRemoteUrlAsync(remoteBranch);
-        return GetFileRemotePath(repositoryUrl, remoteBranch);
+        return await Query.GetRemoteRepositoryAsync(remoteBranch) is { } remote ? GetFileRemotePath(remote, remoteBranch) : null;
     }
 
-    public string GetFileRemotePath(string repositoryUrl, Branch remoteBranch) => $@"{repositoryUrl}/blob/{remoteBranch.Name}/{Path}";
+    public string GetFileRemotePath(RemoteRepository remote, Branch remoteBranch) => remote.GetFileUrl(remoteBranch.Name, Path, Line);
 
     public async Task<string> GetFileContentAsync(CancellationToken token)
     {

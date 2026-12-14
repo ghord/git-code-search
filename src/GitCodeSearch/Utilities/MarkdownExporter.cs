@@ -19,7 +19,7 @@ public class MarkdownExporter
     private readonly Dictionary<SearchQuery, Task<Remote?>> remotes_ = [];
     private readonly StringBuilder builder_ = new();
 
-    private record Remote(Branch Branch, string Url);
+    private record Remote(Branch Branch, RemoteRepository Repository);
 
     private MarkdownExporter()
     {
@@ -83,7 +83,7 @@ public class MarkdownExporter
         foreach (var result in results)
         {
             var remote = await GetRemoteAsync(result.Query);
-            string? url = remote == null ? null : $"{EncodeUrl(result.GetFileRemotePath(remote.Url, remote.Branch))}#L{result.Line}";
+            string? url = remote == null ? null : result.GetFileRemotePath(remote.Repository, remote.Branch);
 
             builder_.AppendLine($"| {Link(result.Path, url)} | {result.Line} | {CodeSpan(result.Text)} |");
         }
@@ -102,8 +102,8 @@ public class MarkdownExporter
         foreach (var result in results)
         {
             var remote = await GetRemoteAsync(result.Query);
-            string? commitUrl = remote == null ? null : EncodeUrl(result.GetCommitRemotePath(remote.Url));
-            string? fileUrl = remote == null ? null : EncodeUrl(result.GetFileRemotePath(remote.Url));
+            string? commitUrl = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
+            string? fileUrl = remote == null ? null : result.GetFileRemotePath(remote.Repository);
 
             builder_.AppendLine($"| {Link(result.Hash, commitUrl)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} " +
                 $"| {result.ChangeTypeSymbol} | {Link(result.Path, fileUrl)} | {Escape(result.Message)} |");
@@ -123,7 +123,7 @@ public class MarkdownExporter
         foreach (var result in results)
         {
             var remote = await GetRemoteAsync(result.Query);
-            string? url = remote == null ? null : EncodeUrl(result.GetCommitRemotePath(remote.Url));
+            string? url = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
 
             builder_.AppendLine($"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
         }
@@ -146,16 +146,12 @@ public class MarkdownExporter
     }
 
     /// <summary>
-    /// Returns null when the remote is not a web address (no remote, SSH or a local path), its links would not open.
+    /// Returns null when the remote has no web page (no remote or a local path), its links would not open.
     /// </summary>
     private static async Task<Remote?> ResolveRemoteAsync(SearchQuery query)
     {
         Branch branch = await query.ResolveRemoteBranchAsync();
-        string url = await query.GetRemoteUrlAsync(branch);
-
-        return url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? new Remote(branch, url)
-            : null;
+        return await query.GetRemoteRepositoryAsync(branch) is { } repository ? new Remote(branch, repository) : null;
     }
 
     private static Repository? GetRepository(ISearchResult result) => result switch
@@ -174,14 +170,14 @@ public class MarkdownExporter
         _ => null
     };
 
-    private static string Link(string text, string? url) => url == null ? Escape(text) : $"[{Escape(text)}]({url})";
+    private static string Link(string text, string? url) => url == null ? Escape(text) : $"[{Escape(text)}]({LinkDestination(url)})";
 
     /// <summary>
-    /// '%' is left as is, remote addresses can already be encoded.
+    /// The links are escaped already (the file path, the branch), only the repository address may still have
+    /// characters which end a Markdown link destination.
     /// </summary>
-    private static string EncodeUrl(string url) => url
+    private static string LinkDestination(string url) => url
         .Replace(" ", "%20")
-        .Replace("#", "%23")
         .Replace("(", "%28")
         .Replace(")", "%29")
         .Replace("<", "%3C")

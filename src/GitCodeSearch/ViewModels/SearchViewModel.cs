@@ -367,7 +367,21 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        string url = await searchResult.GetFileRemotePathAsync();
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+    }
+
+    /// <summary>
+    /// Opens the page in the browser, or tells why there is none.
+    /// </summary>
+    private static void OpenRemoteUrl(string? url, Repository repository)
+    {
+        if (url == null)
+        {
+            MessageBox.Show($"The remote of {repository.Name} has no web page: it is missing or it is a local path.",
+                "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         ExplorerHelper.OpenUrlInDefaultBrowser(url);
     }
 
@@ -426,8 +440,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        string url = await searchResult.GetCommitRemotePathAsync();
-        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync(), searchResult.Query.Repository);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -435,8 +448,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        string url = await searchResult.GetFileRemotePathAsync();
-        ExplorerHelper.OpenUrlInDefaultBrowser(url);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
