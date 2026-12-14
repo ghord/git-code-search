@@ -271,6 +271,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
+            SearchController.RefreshResults();
             RepositoryStatus.UpdateAutoFetch();
         }
 

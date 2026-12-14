@@ -49,6 +49,13 @@ public class Settings
     /// </summary>
     public WindowPlacement? SettingsWindow { get; set; }
 
+    /// <summary>
+    /// Colors of the file names in the search results by extension.
+    /// </summary>
+    public List<FileColor> FileColors { get; set; } = FileColor.Defaults();
+
+    public string OtherFilesColor { get; set; } = FileColor.DefaultOtherFilesColor;
+
     [JsonInclude]
     public bool IsCaseSensitive;
 

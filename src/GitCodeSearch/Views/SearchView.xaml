@@ -148,7 +148,7 @@
                 <Run Text="{Binding ShortPath, Mode=OneWay}"
                      ToolTip="{Binding Path}"
                      ToolTipService.ShowDuration="60000"
-                     Foreground="{Binding FileType, Converter={StaticResource FileTypeToColorConverter}}"
+                     Foreground="{Binding Path, Converter={StaticResource FileTypeToColorConverter}}"
                      FontWeight="Bold" />
                 <Run Text="{Binding TextBeforeMatch, Mode=OneWay}" /><Run Text="{Binding MatchText, Mode=OneWay}" Background="{DynamicResource MatchHighlightBrush}" Foreground="{DynamicResource MatchForegroundBrush}" /><Run Text="{Binding TextAfterMatch, Mode=OneWay}" />
             </TextBlock>
@@ -407,15 +407,14 @@
         <!-- Summary and tools of the list -->
         <DockPanel Margin="8,4,6,0" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Content="Expand" Padding="6,1" Margin="0,0,2,0" Click="ExpandAll_Click" Style="{StaticResource GhostButton}"
-                        BorderThickness="0" FontWeight="Normal" ToolTip="Expand all repositories and files"
+                <Button Content="&#xF164;" Click="ExpandAll_Click" Style="{StaticResource IconButton}" Margin="0,0,2,0"
+                        ToolTip="Expand all: show every repository and file"
                         Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <Button Content="Collapse" Padding="6,1" Margin="0,0,6,0" Click="CollapseFiles_Click" Style="{StaticResource GhostButton}"
-                        BorderThickness="0" FontWeight="Normal" ToolTip="Collapse all files, so only the file names are listed"
+                <Button Content="&#xF166;" Click="CollapseFiles_Click" Style="{StaticResource IconButton}" Margin="0,0,4,0"
+                        ToolTip="Collapse files: list only the file names"
                         Visibility="{Binding IsGrouped, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <ToggleButton Content="Group" FontFamily="Segoe UI" FontWeight="Normal" Padding="8,1" Margin="0,0,6,0"
-                              Style="{StaticResource OptionToggleButton}" IsChecked="{Binding IsGrouped}"
-                              ToolTip="Group results by repository and file" />
+                <ToggleButton Content="&#xE71D;" Style="{StaticResource IconToggleButton}" Width="26" Height="24" Margin="0,0,6,0"
+                              IsChecked="{Binding IsGrouped}" ToolTip="Group results by repository and file" />
                 <Grid Width="160">
                     <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1"
                              Text="{Binding ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
@@ -446,13 +445,16 @@
 
         <ListBox Grid.Row="1" 
                  x:Name="ResultsListBox"
+                 Background="{DynamicResource CardBrush}"
                  KeyDown="ResultsListBox_KeyDown"
                  SelectionChanged="ResultsListBox_SelectionChanged"
                  Margin="6" 
                  Padding="0"
                  AlternationCount="2"
+                 VirtualizingPanel.IsVirtualizing="True"
                  VirtualizingPanel.VirtualizationMode="Recycling"
                  VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                 ScrollViewer.CanContentScroll="True"
                  ItemsSource="{Binding Results}" 
                  ScrollViewer.VerticalScrollBarVisibility="Visible" 
                  ItemTemplateSelector="{Binding IsGrouped, Converter={StaticResource TemplateSelectorConverter}}"
