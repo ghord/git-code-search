@@ -35,7 +35,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Width="20" Height="20" Margin="2" Cursor="Hand" ToolTip="{Binding}"
+                                        <Button Width="20" Height="20" Margin="2" Cursor="Hand" ToolTip="{Binding}" AutomationProperties.Name="{Binding}"
                                                 Click="PresetColor_Click"
                                                 Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}">

@@ -274,11 +274,6 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private void CloseButton_Click(object sender, MouseButtonEventArgs e)
-    {
-        CloseTabItem(sender);
-    }
-
     private void TabItem_Click(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton == MouseButton.Middle)

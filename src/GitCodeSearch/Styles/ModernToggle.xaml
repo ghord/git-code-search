@@ -50,6 +50,8 @@
 
     <!-- Small option toggle such as "Aa" or ".*", like the find options of code editors -->
     <Style x:Key="OptionToggleButton" TargetType="ToggleButton">
+        <!-- The content is a glyph or a symbol like ".*", screen readers read the tool tip instead -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -92,6 +94,8 @@
 
     <!-- Toolbar button with an icon from the icon font -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <!-- The content is a glyph of the icon font, screen readers read the tool tip instead -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="FontSize" Value="14" />

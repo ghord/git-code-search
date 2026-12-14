@@ -430,7 +430,7 @@
                 <ToggleButton Content="&#xE71D;" Style="{StaticResource IconToggleButton}" Width="26" Height="24" Margin="0,0,6,0"
                               IsChecked="{Binding IsGrouped}" ToolTip="Group results by repository and file" />
                 <Grid Width="160">
-                    <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1"
+                    <TextBox x:Name="FilterBox" VerticalContentAlignment="Center" Padding="4,1" AutomationProperties.Name="Filter results"
                              Text="{Binding ResultFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                              ToolTip="Show only the results containing this text (path, line, hash, author or message)" />
                     <TextBlock Text="Filter results" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
