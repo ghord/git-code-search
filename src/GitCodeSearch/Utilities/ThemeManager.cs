@@ -1,6 +1,7 @@
 using GitCodeSearch.Model;
 using Microsoft.Win32;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,6 +27,7 @@ public static class ThemeManager
     private static bool isApplied_;
     private static ResourceDictionary? compactFluentResources_;
     private static ResourceDictionary? accentResources_;
+    private static ResourceDictionary? listSelectionResources_;
 
     /// <summary>
     /// The accent shown now, applied again to the palette of a new theme.
@@ -97,6 +99,9 @@ public static class ThemeManager
         // the derived styles are based on the Fluent styles of the theme just applied
         compactFluentResources_ = CreateCompactFluentResources();
         dictionaries.Add(compactFluentResources_);
+
+        // after the compact resources, which are added last
+        ApplyListSelection(Application.Current);
     }
 
     /// <summary>
@@ -110,7 +115,12 @@ public static class ThemeManager
         if (Application.Current is not { } application)
             return;
 
-        var dictionaries = application.Resources.MergedDictionaries;
+        ApplyAccentResources(application.Resources.MergedDictionaries);
+        ApplyListSelection(application);
+    }
+
+    private static void ApplyAccentResources(Collection<ResourceDictionary> dictionaries)
+    {
 
         if (accentResources_ != null)
         {
@@ -139,13 +149,44 @@ public static class ThemeManager
         // right after the palette, whose keys it overrides
         int index = palette == null ? 0 : dictionaries.IndexOf(palette) + 1;
         dictionaries.Insert(index, accentResources_);
+    }
 
-        static SolidColorBrush CreateBrush(Color color)
+    /// <summary>
+    /// The selected item of the Fluent ListBoxItem is the solid accent, on which the colored text of the search results is hard to read;
+    /// a faint shade of the accent keeps every color of the text readable. Merged last, after the Fluent dictionary, whose keys it overrides.
+    /// </summary>
+    private static void ApplyListSelection(Application application)
+    {
+        var dictionaries = application.Resources.MergedDictionaries;
+
+        if (listSelectionResources_ != null)
+            dictionaries.Remove(listSelectionResources_);
+
+        if (application.TryFindResource("AccentBrush") is not SolidColorBrush accent
+            || application.TryFindResource("CardBrush") is not SolidColorBrush card
+            || application.TryFindResource("ForegroundBrush") is not SolidColorBrush foreground)
         {
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return brush;
+            listSelectionResources_ = null;
+            return;
         }
+
+        var shades = AccentPalette.Create(accent.Color, IsDark, card.Color);
+
+        // the keys of the Fluent ListBoxItem template
+        listSelectionResources_ = new ResourceDictionary
+        {
+            ["ListBoxItemSelectedBackgroundThemeBrush"] = CreateBrush(shades.ItemSelection),
+            ["ListBoxItemSelectedBackgroundPointerOverThemeBrush"] = CreateBrush(shades.ItemSelectionHover),
+            ["ListBoxItemSelectedForegroundThemeBrush"] = CreateBrush(foreground.Color),
+        };
+        dictionaries.Add(listSelectionResources_);
+    }
+
+    private static SolidColorBrush CreateBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     /// <summary>

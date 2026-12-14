@@ -120,6 +120,16 @@ public class SearchViewModel : ViewModelBase
         private set => SetField(ref field, value);
     } = string.Empty;
 
+    /// <summary>
+    /// Lines of files and commits, shown on the tab; the same number as in <see cref="Summary"/>,
+    /// without the messages such as errors or inactive repositories, which <see cref="Results"/> also holds.
+    /// </summary>
+    public int HitCount
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
     public bool IsEmptyStateVisible
     {
         get => field;
@@ -173,6 +183,7 @@ public class SearchViewModel : ViewModelBase
     private void UpdateSummary()
     {
         int hits = counts_.Hits;
+        HitCount = hits;
         // only a filter needs to look at every result, it is used on the results of a search rather than while it runs
         int shown = string.IsNullOrEmpty(ResultFilter) ? hits : Results.Count(r => ResultCounts.IsHit(r) && MatchesFilter(r, ResultFilter));
         int files = counts_.Files;

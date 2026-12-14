@@ -71,7 +71,38 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             RaisePropertyChanged(nameof(IsDiffPreviewShown));
             RaisePropertyChanged(nameof(IsPreviewEmpty));
             RaisePropertyChanged(nameof(PreviewTitle));
+            RaisePropertyChanged(nameof(PreviewFileName));
+            RaisePropertyChanged(nameof(PreviewDetails));
         }
+    }
+
+    /// <summary>
+    /// First in the header of the preview, so a long path trims its directory rather than the name of the file.
+    /// </summary>
+    public string PreviewFileName => Preview switch
+    {
+        PreviewViewModel file => SplitPath(file.SearchResult.Path).Name,
+        DiffPreviewViewModel diff => SplitPath(diff.SearchResult.Path).Name,
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Where the previewed file is, after its name; the commit of a change comes first, its directory last.
+    /// </summary>
+    public string PreviewDetails => Preview switch
+    {
+        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {SplitPath(file.SearchResult.Path).Directory}",
+        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Message}  {SplitPath(diff.SearchResult.Path).Directory}",
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Keeps the slashes of git paths, which <see cref="Path.GetDirectoryName(string)"/> would turn into backslashes.
+    /// </summary>
+    internal static (string Name, string Directory) SplitPath(string path)
+    {
+        int slash = path.LastIndexOfAny(['/', '\\']);
+        return slash < 0 ? (path, string.Empty) : (path[(slash + 1)..], path[..slash]);
     }
 
     public string PreviewTitle => Preview switch
@@ -143,6 +174,25 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             RaisePropertyChanged(nameof(IsAuthorVisible));
             RaisePropertyChanged(nameof(IsWholeWordAvailable));
             RaisePropertyChanged(nameof(IsFileFilterVisible));
+            RaisePropertyChanged(nameof(SearchPlaceholder));
+        }
+    }
+
+    /// <summary>
+    /// Shown in the empty search box: what the search looks through, so the scope is known before the first search.
+    /// </summary>
+    public string SearchPlaceholder
+    {
+        get
+        {
+            string what = SearchType switch
+            {
+                SearchType.CommitMessage => "Search commit messages",
+                SearchType.CodeHistory => "Find commits which changed the text",
+                _ => "Search file content",
+            };
+            int active = Settings.Current.Repositories.Count(r => r.Active);
+            return $"{what} in {TextFormat.Plural(active, "repository", "repositories")}";
         }
     }
 
@@ -268,6 +318,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         else
         {
             viewModel.ApplySettings();
+            RaisePropertyChanged(nameof(SearchPlaceholder));
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();

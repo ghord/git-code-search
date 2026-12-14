@@ -123,10 +123,27 @@
                 </StackPanel>
             </Border>
 
-            <ComboBox x:Name="SearchBox" Height="28" Padding="4,2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True"
-                      ToolTip="Search text (Ctrl+F). F8 / Shift+F8 go to the next / previous result."
-                      Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                      ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" />
+            <Grid>
+                <ComboBox x:Name="SearchBox" Height="28" Padding="4,2" VerticalContentAlignment="Center" TabIndex="0" IsEditable="True"
+                          ToolTip="Search text (Ctrl+F). F8 / Shift+F8 go to the next / previous result."
+                          AutomationProperties.Name="Search text"
+                          Text="{Binding SearchController.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          ItemsSource="{Binding SearchHistory, UpdateSourceTrigger=PropertyChanged }" />
+                <!-- Placeholder: the search type and the number of active repositories, until text is typed -->
+                <TextBlock Text="{Binding SearchPlaceholder}" Margin="9,0,34,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedForegroundBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
         </DockPanel>
         </Border>
 
@@ -244,7 +261,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding Results.Count}" Margin="0,0,6,0" FontWeight="SemiBold"
+                        <TextBlock Grid.Column="0" Text="{Binding HitCount}" Margin="0,0,6,0" FontWeight="SemiBold"
                                    Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Search}" ToolTip="{Binding Search}" TextTrimming="CharacterEllipsis" MaxWidth="200"
                                    VerticalAlignment="Center" />
@@ -325,8 +342,12 @@
                             <Path Data="M 0 0 L 8 8 M 8 0 L 0 8" Width="8" Height="8" StrokeThickness="1.3"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Button>
-                        <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock Text="{Binding PreviewTitle}" ToolTip="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis"
+                        <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   Visibility="{Binding IsPreviewEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <!-- The file name first: a long path trims the directory after it -->
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding PreviewFileName}" ToolTip="{Binding PreviewTitle}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding PreviewDetails}" ToolTip="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
                     </DockPanel>
                     <Grid>

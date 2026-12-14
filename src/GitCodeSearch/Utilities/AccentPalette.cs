@@ -6,7 +6,11 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// The shades of an accent color the styles use: buttons, check boxes, switches, the selected tab, focus and selection.
 /// </summary>
-public record AccentPalette(Color Accent, Color Border, Color Hover, Color Pressed, Color Focus, Color Selection, Color OnAccent)
+/// <param name="ItemSelection">The selected item of a list, a little stronger than <paramref name="Selection"/>, so it shows among many rows;
+/// the text on it keeps its own colors.</param>
+/// <param name="ItemSelectionHover">The selected item of a list under the mouse.</param>
+public record AccentPalette(Color Accent, Color Border, Color Hover, Color Pressed, Color Focus, Color Selection, Color OnAccent,
+    Color ItemSelection, Color ItemSelectionHover)
 {
     /// <summary>
     /// Text on the accent when white would be hard to read on it, e.g. on yellow; the foreground color of the light theme.
@@ -31,7 +35,9 @@ public record AccentPalette(Color Accent, Color Border, Color Hover, Color Press
             // the focus border has to stand out from the accent itself and from the background
             Focus: dark ? Mix(accent, Colors.White, 0.35) : Mix(accent, Colors.Black, 0.25),
             Selection: Mix(background, accent, dark ? 0.3 : 0.12),
-            OnAccent: ContrastRatio(Colors.White, accent) >= MinWhiteContrast ? Colors.White : DarkText);
+            OnAccent: ContrastRatio(Colors.White, accent) >= MinWhiteContrast ? Colors.White : DarkText,
+            ItemSelection: Mix(background, accent, dark ? 0.35 : 0.16),
+            ItemSelectionHover: Mix(background, accent, dark ? 0.42 : 0.22));
     }
 
     /// <summary>
