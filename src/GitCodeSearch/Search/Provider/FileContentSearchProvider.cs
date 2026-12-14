@@ -1,5 +1,6 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -69,12 +70,20 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         }
     }
 
-    public override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult)
+    public override bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult) =>
+        TryParseSearchResult(Encoding.UTF8.GetBytes(text), out searchResult);
+
+    /// <summary>
+    /// Parses "[branch:]path:line:column:text". The text is in the encoding of the file, which need not be UTF-8
+    /// (see <see cref="TextDecoding"/>), and the column git reports counts its bytes: the column is found in the bytes,
+    /// before they are decoded. The rest is git's own UTF-8.
+    /// </summary>
+    public override bool TryParseSearchResult(byte[] lineBytes, [NotNullWhen(true)] out ISearchResult? searchResult)
     {
         const int MaxLineLength = 8_000;
         searchResult = null;
 
-        if (TryParseBinaryFile(text, out var binaryFile))
+        if (TryParseBinaryFile(Encoding.UTF8.GetString(lineBytes), out var binaryFile))
         {
             searchResult = binaryFile;
             return true;
@@ -82,10 +91,18 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
 
         // only the line text can contain ':', it is the last part
         int offset = Query.Branch != Branch.Empty ? 1 : 0;
-        var parts = text.Split(':', offset + 4);
+        int textStart = 0;
 
-        if (parts.Length < offset + 4)
-            return false;
+        for (int i = 0; i < offset + 3; i++)
+        {
+            int colon = lineBytes.AsSpan(textStart).IndexOf((byte)':');
+            if (colon < 0)
+                return false;
+
+            textStart += colon + 1;
+        }
+
+        var parts = Encoding.UTF8.GetString(lineBytes, 0, textStart - 1).Split(':');
 
         if (Query.Branch != Branch.Empty && parts[0] != Query.Branch)
             return false;
@@ -98,8 +115,10 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
         if (!int.TryParse(parts[offset + 2], out int byteColumn))
             return false;
 
-        string lineText = parts[offset + 3];
-        int column = GetCharColumn(lineText, byteColumn);
+        var textBytes = lineBytes.AsSpan(textStart);
+        var encoding = TextDecoding.Detect(textBytes);
+        string lineText = encoding.GetString(textBytes);
+        int column = GetCharColumn(textBytes, byteColumn, encoding);
         int length = GetMatchLength(lineText, column);
 
         string shortLine = lineText.Substring(0, Math.Min(lineText.Length, MaxLineLength));
@@ -140,11 +159,10 @@ public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractS
     /// <summary>
     /// git grep reports a 1-based byte offset, the editor expects a 1-based UTF-16 column.
     /// </summary>
-    private static int GetCharColumn(string lineText, int byteColumn)
+    private static int GetCharColumn(ReadOnlySpan<byte> textBytes, int byteColumn, Encoding encoding)
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(lineText);
-        int byteCount = Math.Clamp(byteColumn - 1, 0, bytes.Length);
-        return Encoding.UTF8.GetCharCount(bytes, 0, byteCount) + 1;
+        int byteCount = Math.Clamp(byteColumn - 1, 0, textBytes.Length);
+        return encoding.GetCharCount(textBytes[..byteCount]) + 1;
     }
 
     private int GetMatchLength(string lineText, int column)

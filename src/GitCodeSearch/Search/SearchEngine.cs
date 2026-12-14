@@ -89,11 +89,12 @@ namespace GitCodeSearch.Search
         {
             string? error = null;
 
-            await foreach (var line in GitProcess.RunLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e))
+            // as bytes: the lines of git grep are in the encoding of each file
+            await foreach (var line in GitProcess.RunByteLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e))
             {
                 if (provider.TryParseSearchResult(line, out var searchResult))
                     yield return searchResult;
-                else if (provider.TryParseErrorResult(line, out var errorResult))
+                else if (provider.TryParseErrorResult(System.Text.Encoding.UTF8.GetString(line), out var errorResult))
                     yield return errorResult;
             }
 

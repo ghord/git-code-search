@@ -1,6 +1,5 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
-using Microsoft.WindowsAPICodePack.Dialogs;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -180,15 +179,15 @@ public class SettingsViewModel : ViewModelBase
 
     private async Task AddRepositoriesAsync()
     {
-        CommonOpenFileDialog dialog = new() { IsFolderPicker = true, Title = "Folder with git repositories" };
-        if (dialog.ShowDialog() == CommonFileDialogResult.Ok && dialog.FileName != null)
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with git repositories" };
+        if (dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName))
         {
             var gitRepositories = Repositories
                 .Select(g => g.Path.ToLowerInvariant())
                 .ToHashSet();
 
             // a large folder takes a while, the window keeps responding
-            string root = dialog.FileName;
+            string root = dialog.FolderName;
             List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root));
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
@@ -201,7 +200,7 @@ public class SettingsViewModel : ViewModelBase
                 Repositories.Add(repository);
 
             if (repositories.Count == 0)
-                MessageBox.Show($"There is no git repository in {dialog.FileName}.", "Add repositories");
+                MessageBox.Show($"There is no git repository in {root}.", "Add repositories");
 
             RefreshStatusAsync(added).Forget();
         }

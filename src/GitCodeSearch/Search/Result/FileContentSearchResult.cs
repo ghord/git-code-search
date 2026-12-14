@@ -36,13 +36,14 @@ public record FileContentSearchResult(string Text, string Path, int Line, int Co
 
     public async Task<string> GetFileContentAsync(CancellationToken token)
     {
+        // decoded like the lines of the results, so the columns of the hits fit; see TextDecoding
         if (Query.Branch == Branch.Empty && File.Exists(FullPath))
         {
-            return await File.ReadAllTextAsync(FullPath, token);
+            return TextDecoding.DecodeFile(await File.ReadAllBytesAsync(FullPath, token));
         }
 
         string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch;
-        return await GitProcess.RunAsync(Query.Repository, ["show", "--end-of-options", $"{branch}:{Path}"], token);
+        return TextDecoding.DecodeFile(await GitProcess.RunBytesAsync(Query.Repository, ["show", "--end-of-options", $"{branch}:{Path}"], token));
     }
 
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";

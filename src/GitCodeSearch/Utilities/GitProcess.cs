@@ -1,8 +1,10 @@
 ﻿using GitCodeSearch.Model;
 using Microsoft.Win32.SafeHandles;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -20,9 +22,22 @@ namespace GitCodeSearch.Utilities;
 public static class GitProcess
 {
     /// <summary>
-    /// Returns the output lines of git. Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
+    /// Returns the output lines of git, decoded as UTF-8: what git itself writes, e.g. paths, branches and commit messages.
+    /// Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
     /// </summary>
     public static async IAsyncEnumerable<string> RunLinesAsync(Repository repository, IEnumerable<string> arguments,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
+    {
+        await foreach (var line in RunByteLinesAsync(repository, arguments, cancellationToken, onError))
+            yield return Encoding.UTF8.GetString(line);
+    }
+
+    /// <summary>
+    /// Returns the output lines of git as bytes, without the line end ("\n" or "\r\n"). For output which holds the text of files,
+    /// which git gives in the encoding of the file, e.g. the lines git grep found; see <see cref="TextDecoding"/>.
+    /// Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
+    /// </summary>
+    public static async IAsyncEnumerable<byte[]> RunByteLinesAsync(Repository repository, IEnumerable<string> arguments,
         [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
     {
         var git = RunningGit.Start(repository, arguments);
@@ -36,15 +51,33 @@ public static class GitProcess
         try
         {
             using var registration = git.KillOnCancel(cancellationToken);
-            var reader = process.StandardOutput;
+            var output = process.StandardOutput.BaseStream;
+            var buffer = new byte[64 * 1024];
+            var line = new ArrayBufferWriter<byte>();
+            int read;
 
-            while (await reader.ReadLineAsync(cancellationToken) is string line)
+            while ((read = await output.ReadAsync(buffer, cancellationToken)) > 0)
             {
-                if (cancellationToken.IsCancellationRequested)
-                    yield break;
+                int start = 0;
+                int end;
 
-                yield return line;
+                while ((end = Array.IndexOf(buffer, (byte)'\n', start, read - start)) >= 0)
+                {
+                    line.Write(buffer.AsSpan(start, end - start));
+                    start = end + 1;
+
+                    if (cancellationToken.IsCancellationRequested)
+                        yield break;
+
+                    yield return TakeLine(line);
+                }
+
+                line.Write(buffer.AsSpan(start, read - start));
             }
+
+            // the last line may have no line end
+            if (line.WrittenCount > 0 && !cancellationToken.IsCancellationRequested)
+                yield return TakeLine(line);
 
             await process.WaitForExitAsync(cancellationToken);
             string error = await errorTask.WaitAsync(cancellationToken);
@@ -59,25 +92,60 @@ public static class GitProcess
         }
     }
 
+    private static byte[] TakeLine(ArrayBufferWriter<byte> line)
+    {
+        var bytes = line.WrittenSpan;
+
+        if (bytes.Length > 0 && bytes[^1] == '\r')
+            bytes = bytes[..^1];
+
+        byte[] result = bytes.ToArray();
+        line.ResetWrittenCount();
+        return result;
+    }
+
     public static async Task<string> RunAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
         return (await RunWithErrorAsync(repository, arguments, cancellationToken)).Output;
     }
 
     /// <summary>
+    /// Runs git and returns its output as bytes, e.g. a file of git show, whose encoding is that of the file; empty when git fails.
+    /// </summary>
+    public static async Task<byte[]> RunBytesAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    {
+        return (await RunCoreAsync(repository, arguments, cancellationToken, null, async (output, token) =>
+        {
+            using var bytes = new MemoryStream();
+            await output.CopyToAsync(bytes, token);
+            return bytes.ToArray();
+        }, Array.Empty<byte>())).Output;
+    }
+
+    /// <summary>
     /// Runs git and returns its output and, if it failed, its error output.
     /// </summary>
     /// <param name="environment">Variables set for git and the processes it starts, in addition to those of the application.</param>
-    public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
+    public static Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
         CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null)
+    {
+        return RunCoreAsync(repository, arguments, cancellationToken, environment, (output, token) =>
+            new StreamReader(output, Encoding.UTF8).ReadToEndAsync(token), string.Empty);
+    }
+
+    /// <param name="readOutput">Reads the whole output of git, while its error output is read too.</param>
+    /// <param name="noOutput">The output when git cannot be started.</param>
+    private static async Task<(T Output, string Error)> RunCoreAsync<T>(Repository repository, IEnumerable<string> arguments,
+        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment,
+        Func<Stream, CancellationToken, Task<T>> readOutput, T noOutput)
     {
         var git = RunningGit.Start(repository, arguments, environment);
 
         if (git == null)
-            return (string.Empty, string.Empty);
+            return (noOutput, string.Empty);
 
         var process = git.Process;
-        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var outputTask = readOutput(process.StandardOutput.BaseStream, cancellationToken);
         var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
         try

@@ -11,6 +11,12 @@ public abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvide
     public abstract Repository Repository { get; }
     public abstract IEnumerable<string> GetArguments();
     public abstract bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult);
+
+    /// <summary>
+    /// As UTF-8, the encoding of what git itself writes, e.g. commit messages.
+    /// </summary>
+    public virtual bool TryParseSearchResult(byte[] line, [NotNullWhen(true)] out ISearchResult? searchResult) =>
+        TryParseSearchResult(System.Text.Encoding.UTF8.GetString(line), out searchResult);
     public abstract IEnumerable<string> GetCountArguments();
     public abstract bool TryParseCount(string text, out int count);
 

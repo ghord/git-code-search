@@ -49,7 +49,11 @@ public class SearchViewModel : ViewModelBase
         OpenRepositoryInCursorCommand = new RelayCommand<Repository>(OpenRepositoryInCursor);
         OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(OpenRepositoryInTerminal);
 
-        Results.CollectionChanged += (s, e) => ScheduleSummaryUpdate();
+        Results.CollectionChanged += (s, e) =>
+        {
+            counts_.Apply(e, Results);
+            ScheduleSummaryUpdate();
+        };
         UpdateGrouping();
     }
 
@@ -160,31 +164,27 @@ public class SearchViewModel : ViewModelBase
         });
     }
 
+    /// <summary>
+    /// Kept up to date by every change of <see cref="Results"/>, see <see cref="ResultCounts"/>.
+    /// </summary>
+    private readonly ResultCounts counts_ = new();
+
     private void UpdateSummary()
     {
-        var hits = Results.Where(r => r is FileContentSearchResult or CommitMessageSearchResult).ToList();
-        int shown = string.IsNullOrEmpty(ResultFilter) ? hits.Count : hits.Count(r => MatchesFilter(r, ResultFilter));
-        int files = hits.Select(r => r switch
-        {
-            FileContentSearchResult file => (file.Query.Repository.Path, file.Path),
-            CodeHistorySearchResult history => (history.Query.Repository.Path, history.Path),
-            _ => default
-        }).Where(f => f != default).Distinct().Count();
-        int repositories = hits.Select(r => r switch
-        {
-            FileContentSearchResult file => file.Query.Repository.Path,
-            CommitMessageSearchResult commit => commit.Query.Repository.Path,
-            _ => string.Empty
-        }).Distinct().Count();
+        int hits = counts_.Hits;
+        // only a filter needs to look at every result, it is used on the results of a search rather than while it runs
+        int shown = string.IsNullOrEmpty(ResultFilter) ? hits : Results.Count(r => ResultCounts.IsHit(r) && MatchesFilter(r, ResultFilter));
+        int files = counts_.Files;
+        int repositories = counts_.Repositories;
 
-        string count = shown == hits.Count ? Plural(hits.Count, "result") : $"{shown} of {Plural(hits.Count, "result")}";
+        string count = shown == hits ? Plural(hits, "result") : $"{shown} of {Plural(hits, "result")}";
         string where = files > 0 ? $" in {Plural(files, "file")}" : string.Empty;
         string summary = $"{count}{where} · {Plural(repositories, "repository", "repositories")}";
         string time = IsSearching ? " · searching…" : HasSearched ? $" · {searchStopwatch_.Elapsed.TotalSeconds:0.0} s" : string.Empty;
         Summary = HasSearched ? summary + time : string.Empty;
 
         IsEmptyStateVisible = HasSearched && !IsSearching && shown == 0;
-        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits.Count > 0
+        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits > 0
             ? $"No results match the filter \"{ResultFilter}\"."
             : Results.Count > 0
                 ? "No results in the active repositories, see the messages below."

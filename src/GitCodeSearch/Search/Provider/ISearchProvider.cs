@@ -11,6 +11,12 @@ public interface ISearchProvider
 
     IEnumerable<string> GetArguments();
     bool TryParseSearchResult(string text, [NotNullWhen(true)] out ISearchResult? searchResult);
+
+    /// <summary>
+    /// Parses a line of the output as git wrote it, usually as UTF-8 text like what git itself writes.
+    /// A provider whose output holds the text of files decodes it in the encoding of the file, see <see cref="Utilities.TextDecoding"/>.
+    /// </summary>
+    bool TryParseSearchResult(byte[] line, [NotNullWhen(true)] out ISearchResult? searchResult);
     bool TryParseErrorResult(string error, [NotNullWhen(true)] out ISearchResult? errorResult);
 
     /// <summary>
