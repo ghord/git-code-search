@@ -67,9 +67,11 @@ public static class GitProcess
     /// <summary>
     /// Runs git and returns its output and, if it failed, its error output.
     /// </summary>
-    public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    /// <param name="environment">Variables set for git and the processes it starts, in addition to those of the application.</param>
+    public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
+        CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var git = RunningGit.Start(repository, arguments);
+        var git = RunningGit.Start(repository, arguments, environment);
 
         if (git == null)
             return (string.Empty, string.Empty);
@@ -95,9 +97,10 @@ public static class GitProcess
     /// <summary>
     /// Runs git for its effect; returns its error output if it failed.
     /// </summary>
-    public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
+    public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
-        return (await RunWithErrorAsync(repository, arguments, cancellationToken)).Error;
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken, environment)).Error;
     }
 
     /// <summary>
@@ -118,7 +121,7 @@ public static class GitProcess
 
         public Process Process { get; }
 
-        public static RunningGit? Start(Repository repository, IEnumerable<string> arguments)
+        public static RunningGit? Start(Repository repository, IEnumerable<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
         {
             // by default git writes a path with non-ASCII characters quoted and octal-escaped ("za\305\274..."), which no file has
             var psi = new ProcessStartInfo("git", ["-c", "core.quotePath=false", .. arguments])
@@ -130,6 +133,9 @@ public static class GitProcess
                 RedirectStandardError = true,
                 CreateNoWindow = true
             };
+
+            foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+                psi.Environment[name] = value;
 
             var process = Process.Start(psi);
 

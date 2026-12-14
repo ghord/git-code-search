@@ -1,6 +1,7 @@
-using GitCodeSearch.Model;
+﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -15,6 +16,11 @@ public class RepositoryStatusViewModel : ViewModelBase
 {
     private static readonly TimeSpan ActivationRefreshInterval = TimeSpan.FromSeconds(10);
     internal const int MaxParallelStatusQueries = 4;
+
+    /// <summary>
+    /// A fetch in the background which takes longer most likely waits for an answer, see <see cref="Repository.NonInteractiveEnvironment"/>.
+    /// </summary>
+    private static readonly TimeSpan AutoFetchTimeout = TimeSpan.FromMinutes(5);
 
     private readonly Func<bool> canAutoFetch_;
     private readonly DispatcherTimer autoFetchTimer_ = new();
@@ -139,29 +145,35 @@ public class RepositoryStatusViewModel : ViewModelBase
 
     private void UpdateSummary()
     {
-        var statuses = Repositories.Select(r => r.Status).OfType<RepositoryStatus>().ToList();
+        HasStatus = Repositories.Any(r => r.Status != null || r.FetchError != null);
+        (Summary, NeedsAttention) = Summarize(Repositories);
+    }
+
+    /// <summary>
+    /// The text of the status bar and whether it is a warning.
+    /// </summary>
+    internal static (string Summary, bool NeedsAttention) Summarize(IReadOnlyCollection<Repository> repositories)
+    {
+        var statuses = repositories.Select(r => r.Status).OfType<RepositoryStatus>().ToList();
 
         int behind = statuses.Sum(s => s.Behind);
         int behindRepositories = statuses.Count(s => s.Behind > 0);
         int changedRepositories = statuses.Count(s => s.HasChanges);
+        int failedFetches = repositories.Count(r => r.FetchError != null);
 
-        HasStatus = statuses.Count > 0;
-        NeedsAttention = behind > 0 || changedRepositories > 0;
-
-        if (!NeedsAttention)
-        {
-            Summary = "✓ Repositories up to date";
-            return;
-        }
+        if (behind == 0 && changedRepositories == 0 && failedFetches == 0)
+            return ("✓ Repositories up to date", false);
 
         var parts = new[]
         {
-            behind > 0 ? $"↓ {behind} commit{Plural(behind)} to pull in {behindRepositories} repositor{(behindRepositories == 1 ? "y" : "ies")}" : null,
+            failedFetches > 0 ? $"⚠ Fetch failed in {InRepositories(failedFetches)}" : null,
+            behind > 0 ? $"↓ {behind} commit{Plural(behind)} to pull in {InRepositories(behindRepositories)}" : null,
             changedRepositories > 0 ? $"● {changedRepositories} with uncommitted changes" : null
         };
-        Summary = string.Join("   ", parts.OfType<string>());
+        return (string.Join("   ", parts.OfType<string>()), true);
 
         static string Plural(int count) => count == 1 ? string.Empty : "s";
+        static string InRepositories(int count) => $"{count} repositor{(count == 1 ? "y" : "ies")}";
     }
 
     private async void AutoFetchTimer_Tick(object? sender, EventArgs e)
@@ -186,7 +198,7 @@ public class RepositoryStatusViewModel : ViewModelBase
         IsAutoFetching = true;
         try
         {
-            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false);
+            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout);
         }
         catch (OperationCanceledException)
         {

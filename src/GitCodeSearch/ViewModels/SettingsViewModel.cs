@@ -53,7 +53,7 @@ public class SettingsViewModel : ViewModelBase
 
     public SettingsViewModel()
     {
-        AddRepositoriesCommand = new RelayCommand(AddRepositories);
+        AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         FetchAllCommand = new RelayCommand(FetchAllAsync);
@@ -178,7 +178,7 @@ public class SettingsViewModel : ViewModelBase
         RaisePropertyChanged(nameof(AreAllRepositoriesActive));
     }
 
-    private void AddRepositories()
+    private async Task AddRepositoriesAsync()
     {
         CommonOpenFileDialog dialog = new() { IsFolderPicker = true, Title = "Folder with git repositories" };
         if (dialog.ShowDialog() == CommonFileDialogResult.Ok && dialog.FileName != null)
@@ -187,8 +187,9 @@ public class SettingsViewModel : ViewModelBase
                 .Select(g => g.Path.ToLowerInvariant())
                 .ToHashSet();
 
-            List<string> repositories = [];
-            FindRepositories(ref repositories, dialog.FileName);
+            // a large folder takes a while, the window keeps responding
+            string root = dialog.FileName;
+            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root));
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
             {
@@ -278,21 +279,6 @@ public class SettingsViewModel : ViewModelBase
         }
 
         await RefreshStatusAsync();
-    }
-
-    private static void FindRepositories(ref List<string> repositories, string filePath)
-    {
-        if (Repository.IsGitRepository(filePath))
-        {
-            repositories.Add(filePath);
-        }
-        else
-        {
-            foreach (var directory in Directory.GetDirectories(filePath))
-            {
-                FindRepositories(ref repositories, directory);
-            }
-        }
     }
 
     #endregion

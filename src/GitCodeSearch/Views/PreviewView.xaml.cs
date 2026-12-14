@@ -112,7 +112,7 @@ namespace GitCodeSearch.Views
         {
             FileContentSearchResult searchResult = viewModel.SearchResult;
 
-            string language = DetectLanguageFromFileName(searchResult.FullPath);
+            string language = PreviewLanguages.FromFileName(searchResult.FullPath);
             string content = HttpUtility.JavaScriptStringEncode(viewModel.Content);
             string expression = HttpUtility.JavaScriptStringEncode(searchResult.Expression);
             string matchCase = searchResult.Query.IsCaseSensitive ? "true" : "false";
@@ -132,84 +132,6 @@ namespace GitCodeSearch.Views
         private static string SerializeHits(PreviewViewModel viewModel)
         {
             return JsonSerializer.Serialize(viewModel.Hits.Select(hit => new { line = hit.Line, column = hit.Column, length = hit.Length }));
-        }
-
-        internal static string DetectLanguageFromFileName(string fullPath)
-        {
-            var extension = Path.GetExtension(fullPath);
-            switch (extension)
-            {
-                case ".cs":
-                    return "csharp";
-
-                case ".js":
-                    return "javascript";
-
-                case ".css":
-                    return "css";
-
-                case ".sql":
-                    return "sql";
-
-                case ".py":
-                    return "python";
-
-                case ".java":
-                    return "java";
-
-                case ".cpp":
-                case ".h":
-                    return "cpp";
-
-                case ".ps1":
-                    return "powershell";
-
-                case ".ts":
-                    return "typescript";
-
-                case ".build":
-                case ".xml":
-                case ".xsl":
-                case ".ism":
-                case ".csproj":
-                case ".dcproj":
-                case ".nuspec":
-                case ".include":
-                case ".resx":
-                case ".targets":
-                case ".wsdl":
-                case ".props":
-                    return "xml";
-
-                case ".html":
-                    return "html";
-
-                case ".md":
-                    return "markdown";
-
-                case ".bat":
-                case ".cmd":
-                    return "bat";
-
-                case ".json":
-                    return "json";
-
-                case ".yml":
-                case ".yaml":
-                    return "yaml";
-
-                case ".sh":
-                    return "shell";
-
-                case "":
-                    if(Path.GetFileNameWithoutExtension(fullPath).Equals("Dockerfile", StringComparison.OrdinalIgnoreCase))
-                        return "dockerfile";
-                    else
-                        return "plaintext";
-
-                default:
-                    return "plaintext";
-            }
         }
     }
 }

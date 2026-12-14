@@ -75,7 +75,22 @@ public class RepositoryViewModel : ViewModelBase
 
     public string LastFetchText => Status?.LastFetch is DateTime lastFetch ? FormatRelative(DateTime.Now - lastFetch) : string.Empty;
 
-    public string? StatusDescription => Exists ? Status?.Description : "The folder does not exist or is not a git repository";
+    public string? StatusDescription => !Exists ? "The folder does not exist or is not a git repository"
+        : FetchError != null ? $"{Status?.Description}{Environment.NewLine}{Environment.NewLine}Fetch failed:{Environment.NewLine}{FetchError}".TrimStart()
+        : Status?.Description;
+
+    /// <summary>
+    /// Why the last fetch in the settings failed, null when it succeeded.
+    /// </summary>
+    public string? FetchError
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(StatusDescription));
+        }
+    }
 
     public static string FormatRelative(TimeSpan age) => age switch
     {
@@ -98,8 +113,11 @@ public class RepositoryViewModel : ViewModelBase
 
     public async Task FetchAsync(CancellationToken token)
     {
-        if (IsRepository())
-            await new Repository(Path, Active).FetchAsync(token);
+        if (!IsRepository())
+            return;
+
+        string error = await new Repository(Path, Active).FetchAsync(token);
+        FetchError = string.IsNullOrWhiteSpace(error) ? null : error.Trim();
     }
 
     private bool IsRepository() => Repository.IsGitRepository(Path);

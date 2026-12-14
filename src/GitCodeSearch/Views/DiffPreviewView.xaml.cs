@@ -1,4 +1,4 @@
-using GitCodeSearch.Model;
+﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
@@ -70,7 +70,7 @@ namespace GitCodeSearch.Views
             var searchResult = viewModel.SearchResult;
             var query = searchResult.HistoryQuery;
 
-            string language = PreviewView.DetectLanguageFromFileName(searchResult.Path);
+            string language = PreviewLanguages.FromFileName(searchResult.Path);
 
             return $"loadDiffToEditor('{language}', '{Encode(ThemeManager.PreviewTheme)}', " +
                    $"'{Encode(viewModel.Original)}', '{Encode(viewModel.Modified)}', " +

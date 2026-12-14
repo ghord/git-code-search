@@ -394,6 +394,24 @@
                                             <GridViewColumn Header="Changed" Width="80" DisplayMemberBinding="{Binding Status.Changes, StringFormat={}{0:#}}" />
                                             <GridViewColumn Header="Untracked" Width="90" DisplayMemberBinding="{Binding Status.Untracked, StringFormat={}{0:#}}" />
                                             <GridViewColumn Header="Last fetch" Width="140" DisplayMemberBinding="{Binding Status.LastFetch, StringFormat=g}" />
+                                            <GridViewColumn Header="Fetch" Width="80">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <!-- git explains the failure in several lines, they are in the tool tip -->
+                                                        <TextBlock Text="⚠ Failed" ToolTip="{Binding FetchError}" Foreground="{DynamicResource WarningBrush}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding FetchError}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
                                         </GridView>
                                     </ListView.View>
                                 </ListView>

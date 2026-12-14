@@ -21,9 +21,9 @@ namespace GitCodeSearch.ViewModels;
 public class SearchViewModel : ViewModelBase
 {
     /// <summary>
-    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane.
+    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane; it cancels the ones before.
     /// </summary>
-    private static int previewRequest_;
+    private static readonly LatestRequest previewRequests_ = new();
 
     private readonly IPreviewHost previewHost_;
 
@@ -335,16 +335,17 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ShowPreviewInternalAsync(ISearchResult? result, bool reveal, CancellationToken cancellationToken)
     {
-        int request = Interlocked.Increment(ref previewRequest_);
+        // a quick selection change stops the git show of the result left behind
+        var request = previewRequests_.Start(cancellationToken);
 
         ViewModelBase? preview = result switch
         {
-            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, cancellationToken),
-            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, cancellationToken),
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request),
             _ => null
         };
 
-        if (request == previewRequest_ && !cancellationToken.IsCancellationRequested)
+        if (previewRequests_.IsLatest(request) && !request.IsCancellationRequested)
             previewHost_.ShowPreview(preview, reveal);
     }
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,18 +64,40 @@ public class Repositories : List<Repository>
         }
     }
 
-    public async Task FetchAllAsync(Action<Repository?> action, CancellationToken cancellationToken, bool interactive = true)
+    /// <summary>
+    /// Fetches the active repositories one by one; why a fetch failed is kept in <see cref="Repository.FetchError"/>.
+    /// </summary>
+    /// <param name="timeout">How long a fetch of one repository may take, e.g. one waiting for an answer nobody gives; null for no limit.
+    /// A fetch which takes longer fails, and the next repository is fetched.</param>
+    public async Task FetchAllAsync(Action<Repository?> action, CancellationToken cancellationToken, bool interactive = true, TimeSpan? timeout = null)
     {
         action(null);
 
-        foreach (var repository in this)
+        // the settings may replace the list while the fetch runs
+        foreach (var repository in this.ToList())
         {
             action(repository);
 
             if (!repository.IsActiveRepository())
                 continue;
 
-            await repository.FetchAsync(cancellationToken, interactive);
+            using var repositoryCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (timeout is { } limit)
+                repositoryCts.CancelAfter(limit);
+
+            try
+            {
+                string error = await repository.FetchAsync(repositoryCts.Token, interactive);
+                repository.FetchError = string.IsNullOrWhiteSpace(error) ? null : error.Trim();
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                repository.FetchError = $"The fetch took longer than {FormatTimeout(timeout)} and was stopped.";
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                repository.FetchError = ex.Message;
+            }
 
             if (cancellationToken.IsCancellationRequested)
                 break;
@@ -82,4 +105,11 @@ public class Repositories : List<Repository>
 
         action(null);
     }
+
+    private static string FormatTimeout(TimeSpan? timeout) => timeout switch
+    {
+        { TotalMinutes: >= 1 } t => $"{t.TotalMinutes:0.#} min",
+        { } t => $"{t.TotalSeconds:0.#} s",
+        null => "the limit"
+    };
 }
