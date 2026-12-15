@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -67,6 +68,19 @@ namespace GitCodeSearch.Views
                 newViewModel.AdjacentResultRequested += SelectAdjacentFileContentResult;
                 newViewModel.UpdateGrouping();
             }
+        }
+
+        /// <summary>
+        /// Opens the menu of the button under it, as a drop-down; a right click opens it too.
+        /// </summary>
+        private void ExpandMenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (ExpandMenuButton.ContextMenu is not { } menu)
+                return;
+
+            menu.PlacementTarget = ExpandMenuButton;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
         }
 
         private void ExpandAll_Click(object sender, RoutedEventArgs e) =>

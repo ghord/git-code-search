@@ -1,6 +1,7 @@
 using GitCodeSearch.Model;
 using GitCodeSearch.ViewModels;
 using System;
+using System.Linq;
 
 namespace GitCodeSearch.Tests;
 
@@ -18,6 +19,46 @@ public sealed class SettingsViewModelTests : IDisposable
     {
         Settings.Current = settings;
         return new SettingsViewModel();
+    }
+
+    [Fact]
+    public void FiltersTheRepositoriesByTextAndActivity()
+    {
+        var viewModel = Create(new Settings());
+        viewModel.Repositories.Clear();
+        viewModel.Repositories.Add(new RepositoryViewModel(@"C:\work\alpha", active: true));
+        viewModel.Repositories.Add(new RepositoryViewModel(@"C:\work\beta", active: false));
+        viewModel.Repositories.Add(new RepositoryViewModel(@"C:\other\gamma", active: true));
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(viewModel.Repositories);
+
+        string[] Shown() => [.. view.Cast<RepositoryViewModel>().Select(r => r.Name)];
+
+        viewModel.ShowActiveOnly = true;
+        Assert.Equal(["alpha", "gamma"], Shown());
+
+        viewModel.RepositoryFilter = "work";
+        Assert.Equal(["alpha"], Shown());
+
+        viewModel.ShowActiveOnly = false;
+        Assert.Equal(["alpha", "beta"], Shown());
+
+        viewModel.RepositoryFilter = string.Empty;
+        Assert.Equal(3, Shown().Length);
+    }
+
+    [Fact]
+    public void ShowsTheFolderAndTheStateOfARepository()
+    {
+        var repository = new RepositoryViewModel(@"C:\work\alpha\")
+        {
+            Status = new RepositoryStatus("main", "origin/main", Ahead: 1, Behind: 2, Changes: 3, Untracked: 0, LastFetch: null),
+        };
+
+        Assert.Equal("alpha", repository.Name);
+        Assert.Equal(@"C:\work", repository.Folder);
+        Assert.Equal("↓2 ↑1  3 changed", repository.StateText);
+        Assert.Equal(6, repository.PendingCount);
+        Assert.Equal(string.Empty, new RepositoryViewModel(@"C:\work\beta").StateText);
     }
 
     [Fact]

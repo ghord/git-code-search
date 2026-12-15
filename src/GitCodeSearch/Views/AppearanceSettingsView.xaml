@@ -35,7 +35,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Width="20" Height="20" Margin="2" Cursor="Hand" ToolTip="{Binding}"
+                                        <Button Width="20" Height="20" Margin="2" Cursor="Hand" ToolTip="{Binding}" AutomationProperties.Name="{Binding}"
                                                 Click="PresetColor_Click"
                                                 Command="{Binding DataContext.PickColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}">
@@ -262,7 +262,7 @@
                                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ColorEditorTemplate}" />
                                     <TextBox Grid.Column="1" Margin="8,0,0,0" Height="24" VerticalContentAlignment="Center"
                                              Text="{Binding Extensions, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding Sample}" Foreground="{Binding Brush}"
+                                    <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding Sample}" Foreground="{Binding SampleBrush}"
                                                Style="{StaticResource SampleText}" />
                                     <Button Grid.Column="3" Content="&#xE711;" Style="{StaticResource IconButton}" ToolTip="Remove"
                                             HorizontalAlignment="Right"
@@ -283,7 +283,7 @@
                         <ContentPresenter Content="{Binding OtherFilesColor}" ContentTemplate="{StaticResource ColorEditorTemplate}" />
                         <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="Other files" VerticalAlignment="Center"
                                    Foreground="{DynamicResource MutedForegroundBrush}" />
-                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="File.txt" Foreground="{Binding OtherFilesColor.Brush}"
+                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="File.txt" Foreground="{Binding OtherFilesColor.SampleBrush}"
                                    Style="{StaticResource SampleText}" />
                     </Grid>
                 </StackPanel>

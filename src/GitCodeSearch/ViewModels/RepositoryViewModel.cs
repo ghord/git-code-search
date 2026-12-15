@@ -22,6 +22,7 @@ public class RepositoryViewModel : ViewModelBase
         Active = repository.Active;
         Path = repository.Path;
         Status = repository.Status;
+        FetchError = repository.FetchError;
     }
 
     public bool Active
@@ -38,11 +39,17 @@ public class RepositoryViewModel : ViewModelBase
             SetField(ref field, value);
             Exists = IsRepository();
             RaisePropertyChanged(nameof(Name));
+            RaisePropertyChanged(nameof(Folder));
             RaisePropertyChanged(nameof(Exists));
         }
     }
 
     public string Name => System.IO.Path.GetFileName(Path.TrimEnd('\\', '/'));
+
+    /// <summary>
+    /// The folder the repository is in, shown in its own column, so a long path does not trim the name of the repository.
+    /// </summary>
+    public string Folder => System.IO.Path.GetDirectoryName(Path.TrimEnd('\\', '/')) ?? string.Empty;
 
     /// <summary>
     /// False for a path that is gone or is not a git repository, such a repository is skipped by searches.
@@ -57,6 +64,8 @@ public class RepositoryViewModel : ViewModelBase
             SetField(ref field, value);
             RaisePropertyChanged(nameof(SyncText));
             RaisePropertyChanged(nameof(ChangesText));
+            RaisePropertyChanged(nameof(StateText));
+            RaisePropertyChanged(nameof(PendingCount));
             RaisePropertyChanged(nameof(LastFetchText));
             RaisePropertyChanged(nameof(StatusDescription));
         }
@@ -73,9 +82,35 @@ public class RepositoryViewModel : ViewModelBase
         ? string.Join(", ", new[] { s.Changes > 0 ? $"{s.Changes} changed" : null, s.Untracked > 0 ? $"{s.Untracked} untracked" : null }.Where(t => t != null))
         : string.Empty;
 
+    /// <summary>
+    /// Commits to pull and push and the local changes in one column; a column of its own for the commits stayed empty
+    /// for most repositories.
+    /// </summary>
+    public string StateText => string.Join("  ", new[] { SyncText, ChangesText }.Where(t => t.Length > 0));
+
+    /// <summary>
+    /// Sorts <see cref="StateText"/>: the repositories with the most to pull, push or commit first when sorted descending.
+    /// </summary>
+    public int PendingCount => Status is { } s ? s.Behind + s.Ahead + s.Changes + s.Untracked : 0;
+
     public string LastFetchText => Status?.LastFetch is DateTime lastFetch ? FormatRelative(DateTime.Now - lastFetch) : string.Empty;
 
-    public string? StatusDescription => Exists ? Status?.Description : "The folder does not exist or is not a git repository";
+    public string? StatusDescription => !Exists ? "The folder does not exist or is not a git repository"
+        : FetchError != null ? $"{Status?.Description}{Environment.NewLine}{Environment.NewLine}Fetch failed:{Environment.NewLine}{FetchError}".TrimStart()
+        : Status?.Description;
+
+    /// <summary>
+    /// Why the last fetch in the settings failed, null when it succeeded.
+    /// </summary>
+    public string? FetchError
+    {
+        get => field;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(StatusDescription));
+        }
+    }
 
     public static string FormatRelative(TimeSpan age) => age switch
     {
@@ -98,8 +133,10 @@ public class RepositoryViewModel : ViewModelBase
 
     public async Task FetchAsync(CancellationToken token)
     {
-        if (IsRepository())
-            await new Repository(Path, Active).FetchAsync(token);
+        if (!IsRepository())
+            return;
+
+        FetchError = await new Repository(Path, Active).FetchAsync(token);
     }
 
     private bool IsRepository() => Repository.IsGitRepository(Path);

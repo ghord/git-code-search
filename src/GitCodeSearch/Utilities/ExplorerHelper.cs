@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace GitCodeSearch.Utilities;
@@ -73,8 +74,11 @@ public static class ExplorerHelper
                 return true;
             }
 
-            // the cursor command of a custom installation
-            using var process = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "cursor", folderPath]) { CreateNoWindow = true, UseShellExecute = false });
+            // the cursor command of an installation whose Cursor.exe is not found, run by cmd
+            if (GetCmdArguments("cursor", folderPath) is not string arguments)
+                return false;
+
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", arguments) { CreateNoWindow = true, UseShellExecute = false });
 
             if (process == null)
                 return false;
@@ -109,15 +113,56 @@ public static class ExplorerHelper
         }
     }
 
+    /// <summary>
+    /// The command line of cmd.exe running <paramref name="command"/> for the folder; null for a folder cmd cannot be given safely.
+    /// The folder is quoted, so '&amp;', '|', '^' or '(' in its name do not start another command. cmd expands
+    /// %variables% even within quotes, and a quote cannot be escaped at all, so such a folder is not passed.
+    /// The quote is not the first character after /c, so cmd keeps it.
+    /// </summary>
+    internal static string? GetCmdArguments(string command, string folderPath)
+    {
+        if (folderPath.Contains('%') || folderPath.Contains('"'))
+            return null;
+
+        return $"/d /c {command} \"{folderPath}\"";
+    }
+
     private static string? FindCursorExecutable()
     {
         string[] candidates =
         [
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "cursor", "Cursor.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "cursor", "Cursor.exe"),
+            .. FindCursorExecutablesInPath(),
         ];
 
         return Array.Find(candidates, File.Exists);
+    }
+
+    /// <summary>
+    /// The installer puts "resources\app\bin" of the installation into PATH; Cursor.exe is three folders up.
+    /// </summary>
+    private static string[] FindCursorExecutablesInPath()
+    {
+        string[] directories = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return [.. directories
+            .Where(directory => File.Exists(Path.Combine(directory, "cursor.cmd")))
+            .Select(directory => GetFullPathOrNull(Path.Combine(directory, "..", "..", "..", "Cursor.exe")))
+            .OfType<string>()];
+    }
+
+    private static string? GetFullPathOrNull(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
     }
 
     public static void OpenUrlInDefaultBrowser(string url)

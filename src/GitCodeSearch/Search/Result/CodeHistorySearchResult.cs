@@ -1,4 +1,4 @@
-using GitCodeSearch.Model;
+﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
 using System;
 using System.Threading;
@@ -54,11 +54,11 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
     {
         var originalTask = ChangeType == FileChangeType.Added || string.IsNullOrEmpty(ParentHash)
             ? Task.FromResult(string.Empty)
-            : GitProcess.RunAsync(Query.Repository, ["show", $"{ParentHash}:{OldPath}"], cancellationToken);
+            : GitProcess.ReadFileAsync(Query.Repository, ParentHash, OldPath, cancellationToken);
 
         var modifiedTask = ChangeType == FileChangeType.Deleted
             ? Task.FromResult(string.Empty)
-            : GitProcess.RunAsync(Query.Repository, ["show", $"{LongHash}:{Path}"], cancellationToken);
+            : GitProcess.ReadFileAsync(Query.Repository, LongHash, Path, cancellationToken);
 
         return (await originalTask, await modifiedTask);
     }

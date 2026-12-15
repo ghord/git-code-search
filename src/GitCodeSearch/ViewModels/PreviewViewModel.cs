@@ -32,11 +32,16 @@ public class PreviewViewModel : ViewModelBase
     public ICommand NextHitCommand { get; }
     public ICommand PreviousHitCommand { get; }
 
-    public bool IsSameFile(PreviewViewModel? other) => other != null && IsSameFile(other.SearchResult);
+    public bool SharesContentWith(PreviewViewModel? other) => other != null && SharesContentWith(other.SearchResult);
 
-    public bool IsSameFile(FileContentSearchResult other)
+    /// <summary>
+    /// True for a result in the same file found by the same run of the search, whose content is the one read for this preview.
+    /// A new search reads the file again: it may have changed since, and the lines of its results are those of the new content.
+    /// Every run creates its own queries, so the same query object means the same run.
+    /// </summary>
+    public bool SharesContentWith(FileContentSearchResult other)
     {
-        return other.Query.Branch.ToString() == SearchResult.Query.Branch.ToString()
+        return ReferenceEquals(other.Query, SearchResult.Query)
             && string.Equals(other.FullPath, SearchResult.FullPath, StringComparison.OrdinalIgnoreCase);
     }
 

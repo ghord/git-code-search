@@ -31,8 +31,9 @@
     <!-- Folder color of the Explorer icon, darker to stay readable on the light background -->
     <SolidColorBrush x:Key="ExplorerBrush" Color="#FFD69E00"/>
 
-    <SolidColorBrush x:Key="PopupBorderBrush" Color="Silver"/>
-    <SolidColorBrush x:Key="GridLineBrush" Color="Silver"/>
+    <!-- Grays of the palette instead of Silver and the system colors, which had another tint than the rest of the theme -->
+    <SolidColorBrush x:Key="PopupBorderBrush" Color="#FFD1D5DB"/>
+    <SolidColorBrush x:Key="GridLineBrush" Color="#FFE5E7EB"/>
     <!-- Background of the main window; the Fluent theme leaves it transparent for Mica, which the own title bar does not get -->
     <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="TitleBarBrush" Color="#FFF3F4F6"/>
@@ -41,7 +42,8 @@
         <GradientStop Color="#FFF3F4F6" Offset="0"/>
         <GradientStop Color="#FFFFFFFF" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="{x:Static SystemColors.ControlColor}"/>
-    <SolidColorBrush x:Key="StatusBarBorderBrush" Color="{x:Static SystemColors.ActiveBorderColor}"/>
+    <!-- The color of the title bar, as in the dark theme -->
+    <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#FFF3F4F6"/>
+    <SolidColorBrush x:Key="StatusBarBorderBrush" Color="#FFE6E9EE"/>
 
 </ResourceDictionary>

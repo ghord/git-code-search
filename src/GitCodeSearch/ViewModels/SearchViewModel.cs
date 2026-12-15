@@ -15,15 +15,16 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
 public class SearchViewModel : ViewModelBase
 {
     /// <summary>
-    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane.
+    /// Previews load asynchronously, only the latest request (of any tab) may reach the pane; it cancels the ones before.
     /// </summary>
-    private static int previewRequest_;
+    private static readonly LatestRequest previewRequests_ = new();
 
     private readonly IPreviewHost previewHost_;
 
@@ -49,7 +50,11 @@ public class SearchViewModel : ViewModelBase
         OpenRepositoryInCursorCommand = new RelayCommand<Repository>(OpenRepositoryInCursor);
         OpenRepositoryInTerminalCommand = new RelayCommand<Repository>(OpenRepositoryInTerminal);
 
-        Results.CollectionChanged += (s, e) => ScheduleSummaryUpdate();
+        Results.CollectionChanged += (s, e) =>
+        {
+            counts_.Apply(e, Results);
+            ScheduleSummaryUpdate();
+        };
         UpdateGrouping();
     }
 
@@ -115,6 +120,16 @@ public class SearchViewModel : ViewModelBase
         private set => SetField(ref field, value);
     } = string.Empty;
 
+    /// <summary>
+    /// Lines of files and commits, shown on the tab; the same number as in <see cref="Summary"/>,
+    /// without the messages such as errors or inactive repositories, which <see cref="Results"/> also holds.
+    /// </summary>
+    public int HitCount
+    {
+        get => field;
+        private set => SetField(ref field, value);
+    }
+
     public bool IsEmptyStateVisible
     {
         get => field;
@@ -160,39 +175,33 @@ public class SearchViewModel : ViewModelBase
         });
     }
 
+    /// <summary>
+    /// Kept up to date by every change of <see cref="Results"/>, see <see cref="ResultCounts"/>.
+    /// </summary>
+    private readonly ResultCounts counts_ = new();
+
     private void UpdateSummary()
     {
-        var hits = Results.Where(r => r is FileContentSearchResult or CommitMessageSearchResult).ToList();
-        int shown = string.IsNullOrEmpty(ResultFilter) ? hits.Count : hits.Count(r => MatchesFilter(r, ResultFilter));
-        int files = hits.Select(r => r switch
-        {
-            FileContentSearchResult file => (file.Query.Repository.Path, file.Path),
-            CodeHistorySearchResult history => (history.Query.Repository.Path, history.Path),
-            _ => default
-        }).Where(f => f != default).Distinct().Count();
-        int repositories = hits.Select(r => r switch
-        {
-            FileContentSearchResult file => file.Query.Repository.Path,
-            CommitMessageSearchResult commit => commit.Query.Repository.Path,
-            _ => string.Empty
-        }).Distinct().Count();
+        int hits = counts_.Hits;
+        HitCount = hits;
+        // only a filter needs to look at every result, it is used on the results of a search rather than while it runs
+        int shown = string.IsNullOrEmpty(ResultFilter) ? hits : Results.Count(r => ResultCounts.IsHit(r) && MatchesFilter(r, ResultFilter));
+        int files = counts_.Files;
+        int repositories = counts_.Repositories;
 
-        string count = shown == hits.Count ? Plural(hits.Count, "result") : $"{shown} of {Plural(hits.Count, "result")}";
+        string count = shown == hits ? Plural(hits, "result") : $"{shown} of {Plural(hits, "result")}";
         string where = files > 0 ? $" in {Plural(files, "file")}" : string.Empty;
         string summary = $"{count}{where} · {Plural(repositories, "repository", "repositories")}";
         string time = IsSearching ? " · searching…" : HasSearched ? $" · {searchStopwatch_.Elapsed.TotalSeconds:0.0} s" : string.Empty;
         Summary = HasSearched ? summary + time : string.Empty;
 
         IsEmptyStateVisible = HasSearched && !IsSearching && shown == 0;
-        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits.Count > 0
+        EmptyStateText = !string.IsNullOrEmpty(ResultFilter) && hits > 0
             ? $"No results match the filter \"{ResultFilter}\"."
             : Results.Count > 0
                 ? "No results in the active repositories, see the messages below."
                 : $"No results for \"{Search}\".\nTry turning off Aa (match case) or ab (whole word), or widening the file filter.";
     }
-
-    private static string Plural(int count, string singular, string? plural = null) =>
-        $"{count} {(count == 1 ? singular : plural ?? singular + "s")}";
 
     #endregion
 
@@ -215,6 +224,22 @@ public class SearchViewModel : ViewModelBase
         if (!string.IsNullOrEmpty(ResultFilter))
             ResultFilter = string.Empty;
     }
+
+    /// <summary>
+    /// Stops the search and the searches of inactive repositories running in the tab, when it is closed.
+    /// </summary>
+    public void Close() => resultsCts_.Cancel();
+
+    /// <summary>
+    /// Cancelled when the tab is closed or its results are cleared.
+    /// </summary>
+    internal CancellationToken ResultsToken => resultsCts_.Token;
+
+    /// <summary>
+    /// A token cancelled also when the tab is closed or its results are cleared, for work which fills the results.
+    /// </summary>
+    private CancellationTokenSource LinkToResults(CancellationToken cancellationToken) =>
+        CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
 
     private SearchEngine SearchEngine { get; set; }
 
@@ -274,7 +299,9 @@ public class SearchViewModel : ViewModelBase
 
         try
         {
-            await SearchEngine.SearchAsync(cancellationToken);
+            // also stopped when the tab is closed or used for the next search
+            using var cts = LinkToResults(cancellationToken);
+            await SearchEngine.SearchAsync(cts.Token);
         }
         finally
         {
@@ -323,16 +350,18 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ShowPreviewInternalAsync(ISearchResult? result, bool reveal, CancellationToken cancellationToken)
     {
-        int request = Interlocked.Increment(ref previewRequest_);
+        // a quick selection change stops the git show of the result left behind
+        var request = previewRequests_.Start(cancellationToken);
 
         ViewModelBase? preview = result switch
         {
-            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, cancellationToken),
-            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, cancellationToken),
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request),
             _ => null
         };
 
-        if (request == previewRequest_ && !cancellationToken.IsCancellationRequested)
+        // a newer request cancels this one
+        if (!request.IsCancellationRequested)
             previewHost_.ShowPreview(preview, reveal);
     }
 
@@ -344,7 +373,7 @@ public class SearchViewModel : ViewModelBase
             .ToList();
         var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
-        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.IsSameFile(searchResult)
+        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
             ? previous.Content
             : await searchResult.GetFileContentAsync(cancellationToken);
 
@@ -489,7 +518,7 @@ public class SearchViewModel : ViewModelBase
         if (index < 0)
             return;
 
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, resultsCts_.Token);
+        using var cts = LinkToResults(cancellationToken);
         await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
     }
 

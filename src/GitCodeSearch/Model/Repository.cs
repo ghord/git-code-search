@@ -31,6 +31,20 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Why the last fetch of <see cref="Repositories.FetchAllAsync"/> failed, null when it succeeded or there was none.
+    /// </summary>
+    [JsonIgnore]
+    public string? FetchError
+    {
+        get => field;
+        set
+        {
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FetchError)));
+        }
+    }
+
     public bool IsActiveRepository()
     {
         if (!Active)
@@ -88,15 +102,28 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
     }
 
     /// <param name="interactive">When false, git fails instead of asking for credentials.</param>
-    /// <returns>The error output of git, empty when the fetch succeeded.</returns>
-    public async Task<string> FetchAsync(CancellationToken token, bool interactive = true)
+    /// <returns>Why the fetch failed (the error output of git), null when it succeeded.</returns>
+    public async Task<string?> FetchAsync(CancellationToken token, bool interactive = true)
     {
         string[] arguments = interactive
             ? ["fetch", "--all"]
             : ["-c", "credential.interactive=never", "fetch", "--all"];
 
-        return await GitProcess.RunVoidAsync(this, arguments, token);
+        string error = await GitProcess.RunVoidAsync(this, arguments, token, interactive ? null : NonInteractiveEnvironment);
+        return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
     }
+
+    /// <summary>
+    /// Makes git fail instead of asking, nobody would answer a question of a fetch in the background:
+    /// git itself (a user name), the Git Credential Manager (its sign-in window) and OpenSSH (the passphrase of a key,
+    /// or an unknown host key, through the askpass window of Git for Windows). A question asked anyway ends with the fetch timeout.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string> NonInteractiveEnvironment = new Dictionary<string, string>
+    {
+        ["GIT_TERMINAL_PROMPT"] = "0",
+        ["GCM_INTERACTIVE"] = "never",
+        ["SSH_ASKPASS_REQUIRE"] = "never",
+    };
 
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {

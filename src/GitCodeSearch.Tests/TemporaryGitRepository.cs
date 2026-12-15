@@ -31,7 +31,15 @@ internal sealed class TemporaryGitRepository : IDisposable
     {
         File.WriteAllText(System.IO.Path.Combine(Path, fileName), content);
         RunGit("add", "--", fileName);
-        RunGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", $"Add {fileName}");
+        CommitStaged($"Add {fileName}");
+    }
+
+    /// <summary>
+    /// Commits what was added, e.g. files written as bytes in some encoding.
+    /// </summary>
+    public void CommitStaged(string message)
+    {
+        RunGit("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", message);
     }
 
     public void RunGit(params string[] arguments)

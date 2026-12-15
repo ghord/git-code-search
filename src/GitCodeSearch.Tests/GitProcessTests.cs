@@ -14,7 +14,7 @@ namespace GitCodeSearch.Tests;
 /// </summary>
 public sealed class GitProcessTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Timeout = TestData.GitTimeout;
 
     /// <summary>
     /// Far more than the pipe buffer of a few kB, which git fills and then waits for when nobody reads the output.

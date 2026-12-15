@@ -42,13 +42,27 @@ public class FileColorViewModel : ViewModelBase
             Brush = IsValid ? new SolidColorBrush(color) : Brushes.Transparent;
             RaisePropertyChanged(nameof(IsValid));
             RaisePropertyChanged(nameof(Brush));
+            RaisePropertyChanged(nameof(SampleBrush));
             onChanged_();
         }
     } = string.Empty;
 
     public bool IsValid { get; private set; }
 
+    /// <summary>
+    /// The color as it is set, for the swatch.
+    /// </summary>
     public Brush Brush { get; private set; } = Brushes.Transparent;
+
+    /// <summary>
+    /// The color as the results show it in the theme shown, made readable on its background, see <see cref="FileColors.Readable(Color)"/>.
+    /// </summary>
+    public Brush SampleBrush => Brush is SolidColorBrush brush ? new SolidColorBrush(FileColors.Readable(brush.Color)) : Brushes.Transparent;
+
+    /// <summary>
+    /// The theme was switched, <see cref="SampleBrush"/> depends on its background.
+    /// </summary>
+    public void RefreshSample() => RaisePropertyChanged(nameof(SampleBrush));
 
     /// <summary>
     /// A file name with the first extension, shown in the color to judge it against the theme.

@@ -1,6 +1,5 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Utilities;
-using Microsoft.WindowsAPICodePack.Dialogs;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -53,7 +52,7 @@ public class SettingsViewModel : ViewModelBase
 
     public SettingsViewModel()
     {
-        AddRepositoriesCommand = new RelayCommand(AddRepositories);
+        AddRepositoriesCommand = new RelayCommand(AddRepositoriesAsync);
         RemoveRepositoriesCommand = new RelayCommand<IList>(RemoveRepositories, CanRemoveRepositories);
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         FetchAllCommand = new RelayCommand(FetchAllAsync);
@@ -110,11 +109,35 @@ public class SettingsViewModel : ViewModelBase
         set
         {
             SetField(ref field, value);
-            CollectionViewSource.GetDefaultView(Repositories).Filter = string.IsNullOrEmpty(value)
-                ? null
-                : item => item is RepositoryViewModel r && r.Path.Contains(value, StringComparison.OrdinalIgnoreCase);
+            ApplyRepositoryFilter();
         }
     } = string.Empty;
+
+    /// <summary>
+    /// Shows only the active repositories, the ones searched. Applied when it is switched or the filter text changes,
+    /// not when a repository is deactivated, so a row does not vanish under the mouse that unchecked it.
+    /// </summary>
+    public bool ShowActiveOnly
+    {
+        get => field;
+        set
+        {
+            SetField(ref field, value);
+            ApplyRepositoryFilter();
+        }
+    }
+
+    private void ApplyRepositoryFilter()
+    {
+        string text = RepositoryFilter;
+        bool activeOnly = ShowActiveOnly;
+
+        CollectionViewSource.GetDefaultView(Repositories).Filter = string.IsNullOrEmpty(text) && !activeOnly
+            ? null
+            : item => item is RepositoryViewModel r
+                && (!activeOnly || r.Active)
+                && (string.IsNullOrEmpty(text) || r.Path.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
 
     public string RepositorySummary
     {
@@ -178,17 +201,18 @@ public class SettingsViewModel : ViewModelBase
         RaisePropertyChanged(nameof(AreAllRepositoriesActive));
     }
 
-    private void AddRepositories()
+    private async Task AddRepositoriesAsync()
     {
-        CommonOpenFileDialog dialog = new() { IsFolderPicker = true, Title = "Folder with git repositories" };
-        if (dialog.ShowDialog() == CommonFileDialogResult.Ok && dialog.FileName != null)
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Folder with git repositories" };
+        if (dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName))
         {
             var gitRepositories = Repositories
                 .Select(g => g.Path.ToLowerInvariant())
                 .ToHashSet();
 
-            List<string> repositories = [];
-            FindRepositories(ref repositories, dialog.FileName);
+            // a large folder takes a while, the window keeps responding
+            string root = dialog.FolderName;
+            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root));
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
             {
@@ -200,7 +224,7 @@ public class SettingsViewModel : ViewModelBase
                 Repositories.Add(repository);
 
             if (repositories.Count == 0)
-                MessageBox.Show($"There is no git repository in {dialog.FileName}.", "Add repositories");
+                MessageBox.Show($"There is no git repository in {root}.", "Add repositories");
 
             RefreshStatusAsync(added).Forget();
         }
@@ -278,21 +302,6 @@ public class SettingsViewModel : ViewModelBase
         }
 
         await RefreshStatusAsync();
-    }
-
-    private static void FindRepositories(ref List<string> repositories, string filePath)
-    {
-        if (Repository.IsGitRepository(filePath))
-        {
-            repositories.Add(filePath);
-        }
-        else
-        {
-            foreach (var directory in Directory.GetDirectories(filePath))
-            {
-                FindRepositories(ref repositories, directory);
-            }
-        }
     }
 
     #endregion
@@ -460,6 +469,11 @@ public class SettingsViewModel : ViewModelBase
             SetField(ref field, value);
             // shown at once, Cancel restores the previous theme
             ThemeManager.Apply(value);
+
+            // the samples are adjusted to the background of the theme
+            OtherFilesColor?.RefreshSample();
+            foreach (var fileColor in FileColors)
+                fileColor.RefreshSample();
         }
     } = Settings.Current.Theme;
 

@@ -30,6 +30,9 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         CloseAllTabsCommand = new RelayCommand(CloseAllTabs);
         RepositoryStatus = new RepositoryStatusViewModel(() => !FetchAllCommand.IsRunning);
 
+        // the file names get colors readable on the background of the new theme; the main window lives as long as the application
+        ThemeManager.ThemeChanged += SearchController.RefreshResults;
+
         UpdateBranchesAsync().Forget();
         RepositoryStatus.StartAsync().Forget();
     }
@@ -71,7 +74,38 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             RaisePropertyChanged(nameof(IsDiffPreviewShown));
             RaisePropertyChanged(nameof(IsPreviewEmpty));
             RaisePropertyChanged(nameof(PreviewTitle));
+            RaisePropertyChanged(nameof(PreviewFileName));
+            RaisePropertyChanged(nameof(PreviewDetails));
         }
+    }
+
+    /// <summary>
+    /// First in the header of the preview, so a long path trims its directory rather than the name of the file.
+    /// </summary>
+    public string PreviewFileName => Preview switch
+    {
+        PreviewViewModel file => SplitPath(file.SearchResult.Path).Name,
+        DiffPreviewViewModel diff => SplitPath(diff.SearchResult.Path).Name,
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Where the previewed file is, after its name; the commit of a change comes first, its directory last.
+    /// </summary>
+    public string PreviewDetails => Preview switch
+    {
+        PreviewViewModel file => $"{file.SearchResult.Query.Repository.Name}  {SplitPath(file.SearchResult.Path).Directory}",
+        DiffPreviewViewModel diff => $"{diff.SearchResult.Hash}  {diff.SearchResult.Message}  {SplitPath(diff.SearchResult.Path).Directory}",
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Keeps the slashes of git paths, which <see cref="Path.GetDirectoryName(string)"/> would turn into backslashes.
+    /// </summary>
+    internal static (string Name, string Directory) SplitPath(string path)
+    {
+        int slash = path.LastIndexOfAny(['/', '\\']);
+        return slash < 0 ? (path, string.Empty) : (path[(slash + 1)..], path[..slash]);
     }
 
     public string PreviewTitle => Preview switch
@@ -143,6 +177,25 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             RaisePropertyChanged(nameof(IsAuthorVisible));
             RaisePropertyChanged(nameof(IsWholeWordAvailable));
             RaisePropertyChanged(nameof(IsFileFilterVisible));
+            RaisePropertyChanged(nameof(SearchPlaceholder));
+        }
+    }
+
+    /// <summary>
+    /// Shown in the empty search box: what the search looks through, so the scope is known before the first search.
+    /// </summary>
+    public string SearchPlaceholder
+    {
+        get
+        {
+            string what = SearchType switch
+            {
+                SearchType.CommitMessage => "Search commit messages",
+                SearchType.CodeHistory => "Find commits which changed the text",
+                _ => "Search file content",
+            };
+            int active = Settings.Current.Repositories.Count(r => r.Active);
+            return $"{what} in {TextFormat.Plural(active, "repository", "repositories")}";
         }
     }
 
@@ -268,6 +321,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         else
         {
             viewModel.ApplySettings();
+            RaisePropertyChanged(nameof(SearchPlaceholder));
             await UpdateBranchesAsync();
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
@@ -292,9 +346,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         try
         {
             var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Text file|*.txt|Markdown with remote links|*.md" };
-            if (dialog.ShowDialog(Application.Current.MainWindow) == true)
+            if (SearchController.Current is { } search && dialog.ShowDialog(Application.Current.MainWindow) == true)
             {
-                var search = SearchController.Current;
                 List<ISearchResult> results = [.. search.Results];
 
                 if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
@@ -319,12 +372,11 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         SearchHistory = [with(Settings.Current.SearchHistory)];
     }
 
+    /// <summary>
+    /// A closed tab stops its own search (<see cref="SearchViewModel.Close"/>), also when another tab is shown.
+    /// </summary>
     internal void CloseTab(SearchViewModel searchResultViewModel)
     {
-        if (SearchController.Current == searchResultViewModel)
-        {
-            SearchCommand.Cancel();
-        }
         SearchController.Remove(searchResultViewModel);
     }
 

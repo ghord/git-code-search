@@ -8,6 +8,8 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="CaptionButton" TargetType="Button">
+        <!-- The content is a glyph of the icon font, screen readers read the tool tip instead -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Width" Value="46" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />

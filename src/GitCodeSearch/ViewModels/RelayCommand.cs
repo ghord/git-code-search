@@ -7,6 +7,9 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
+/// <summary>
+/// A command which runs again while it runs: the run before is cancelled, e.g. a new search stops the one before.
+/// </summary>
 public class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute = null)
     : RelayCommand(action, canExecute)
 {
@@ -26,150 +29,139 @@ public class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<boo
     }
 }
 
-public class RelayCommand : ICommand, INotifyPropertyChanged
+/// <summary>
+/// Runs an action, which may be asynchronous: <see cref="Execute"/> returns when it awaits, and the UI goes on meanwhile.
+/// An action which does not await is done when <see cref="Execute"/> returns. An error of the action is shown
+/// (<see cref="ErrorReporter"/>), a cancelled action is not an error.
+/// </summary>
+public class RelayCommand : CommandBase
 {
     private readonly Func<CancellationToken, Task> action_;
     protected readonly Func<bool>? canExecute_;
-    private CancellationTokenSource cts_ = new();
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public RelayCommand(Action action, Func<bool>? canExecute = null)
-    {
-        action_ = _ =>
+        : this(_ =>
         {
             action();
             return Task.CompletedTask;
-        };
-        canExecute_ = canExecute;
+        }, canExecute, cancellable: false)
+    {
     }
 
     public RelayCommand(Action<CancellationToken> action, Func<bool>? canExecute = null)
-    {
-        action_ = token =>
+        : this(token =>
         {
             action(token);
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
-            else
-                return Task.CompletedTask;
-        };
-        canExecute_ = canExecute;
-        CancelCommand = new RelayCommand(Cancel);
-
+            return token.IsCancellationRequested ? Task.FromCanceled(token) : Task.CompletedTask;
+        }, canExecute, cancellable: true)
+    {
     }
 
     public RelayCommand(Func<Task> action, Func<bool>? canExecute = null)
+        : this(_ => action(), canExecute, cancellable: false)
     {
-        action_ = _ => action();
-        canExecute_ = canExecute;
     }
 
     public RelayCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute = null)
+        : this(action, canExecute, cancellable: true)
+    {
+    }
+
+    private RelayCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute, bool cancellable) : base(cancellable)
     {
         action_ = action;
         canExecute_ = canExecute;
-        CancelCommand = new RelayCommand(Cancel);
     }
 
-    public void Cancel()
-    {
-        cts_.Cancel();
-
-    }
-
-    public event EventHandler? CanExecuteChanged
-    {
-        add { CommandManager.RequerySuggested += value; }
-        remove { CommandManager.RequerySuggested -= value; }
-    }
-
-    public bool IsRunning
-    {
-        get => field;
-        set
-        {
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning)));
-        }
-    }
-
-    public virtual bool CanExecute(object? parameter)
+    public override bool CanExecute(object? parameter)
     {
         return !IsRunning && canExecute_?.Invoke() != false;
     }
 
-    public ICommand? CancelCommand { get; }
+    public override void Execute(object? parameter) => ExecuteAsync().Forget();
 
-    public virtual void Execute(object? parameter)
-    {
-        IsRunning = true;
-        cts_.Dispose();
-        cts_ = new CancellationTokenSource();
-
-        CommandManager.InvalidateRequerySuggested();
-
-        try
-        {
-            action_(cts_.Token).WaitAndDispatch();
-        }
-        finally
-        {
-            IsRunning = false;
-            CommandManager.InvalidateRequerySuggested();
-        }
-    }
+    /// <summary>
+    /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
+    /// </summary>
+    public Task ExecuteAsync() => RunAsync(action_);
 }
 
-public class RelayCommand<T> : ICommand, INotifyPropertyChanged
+public class RelayCommand<T> : CommandBase
 {
     private readonly Func<T, CancellationToken, Task> action_;
     private readonly Func<T, bool>? canExecute_;
-    private CancellationTokenSource cts_ = new();
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public RelayCommand(Action<T> action, Func<T, bool>? canExecute = null)
-    {
-        action_ = (param, _) =>
+        : this((param, _) =>
         {
             action(param);
             return Task.CompletedTask;
-        };
-        canExecute_ = canExecute;
+        }, canExecute, cancellable: false)
+    {
     }
 
     public RelayCommand(Action<CancellationToken> action, Func<T, bool>? canExecute = null)
-    {
-        action_ = (param, token) =>
+        : this((param, token) =>
         {
             action(token);
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
-            else
-                return Task.CompletedTask;
-        };
-        canExecute_ = canExecute;
-        CancelCommand = new RelayCommand(Cancel);
+            return token.IsCancellationRequested ? Task.FromCanceled(token) : Task.CompletedTask;
+        }, canExecute, cancellable: true)
+    {
     }
 
     public RelayCommand(Func<T, Task> action, Func<T, bool>? canExecute = null)
+        : this((param, _) => action(param), canExecute, cancellable: false)
     {
-        action_ = (param, _) => action(param);
-        canExecute_ = canExecute;
     }
 
     public RelayCommand(Func<T, CancellationToken, Task> action, Func<T, bool>? canExecute = null)
+        : this(action, canExecute, cancellable: true)
+    {
+    }
+
+    private RelayCommand(Func<T, CancellationToken, Task> action, Func<T, bool>? canExecute, bool cancellable) : base(cancellable)
     {
         action_ = action;
         canExecute_ = canExecute;
-        CancelCommand = new RelayCommand(Cancel);
     }
 
-    private void Cancel()
+    public override bool CanExecute(object? parameter)
     {
-        cts_.Cancel();
+        return parameter is T value && !IsRunning && canExecute_?.Invoke(value) != false;
     }
+
+    public override void Execute(object? parameter)
+    {
+        if (parameter is T value)
+            ExecuteAsync(value).Forget();
+    }
+
+    /// <summary>
+    /// Runs the action like <see cref="Execute"/>, for a caller which waits for its end; its error is thrown, not shown.
+    /// </summary>
+    public Task ExecuteAsync(T parameter) => RunAsync(token => action_(parameter, token));
+}
+
+/// <summary>
+/// The runs of a command: each has its own cancellation, and the command runs until the latest run ends.
+/// A run which ends after a newer one started (it was cancelled by <see cref="SelfCancelledCommand"/>) changes nothing,
+/// and a run of one command never waits for a run of another, as it did when every run had a message loop of its own.
+/// </summary>
+public abstract class CommandBase : ICommand, INotifyPropertyChanged
+{
+    /// <summary>
+    /// The source of the latest run while it runs. Not disposed: Cancel may still be called on a source which already ended.
+    /// </summary>
+    private CancellationTokenSource? latest_;
+
+    /// <param name="cancellable">Whether the action takes a cancellation token, then <see cref="CancelCommand"/> cancels it.</param>
+    protected CommandBase(bool cancellable)
+    {
+        if (cancellable)
+            CancelCommand = new RelayCommand(Cancel);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler? CanExecuteChanged
     {
@@ -177,49 +169,45 @@ public class RelayCommand<T> : ICommand, INotifyPropertyChanged
         remove { CommandManager.RequerySuggested -= value; }
     }
 
-    public bool IsRunning
-    {
-        get => field;
-        set
-        {
-            field = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning)));
-        }
-    }
-
-    public bool CanExecute(object? parameter)
-    {
-        if (parameter is T value)
-        {
-            return !IsRunning && canExecute_?.Invoke(value) != false;
-        }
-        else
-        {
-            return false;
-        }
-    }
+    /// <summary>
+    /// True from the start of a run until the latest run ends.
+    /// </summary>
+    public bool IsRunning => latest_ != null;
 
     public ICommand? CancelCommand { get; }
 
-    public void Execute(object? parameter)
+    /// <summary>
+    /// Cancels the latest run; it is the only one which may still run, the ones before were cancelled when it started.
+    /// </summary>
+    public void Cancel() => latest_?.Cancel();
+
+    public abstract bool CanExecute(object? parameter);
+
+    public abstract void Execute(object? parameter);
+
+    protected async Task RunAsync(Func<CancellationToken, Task> action)
     {
-        if (parameter is not T value)
-            return;
-
-        IsRunning = true;
-        cts_.Dispose();
-        cts_ = new CancellationTokenSource();
-
-        CommandManager.InvalidateRequerySuggested();
+        var run = new CancellationTokenSource();
+        latest_ = run;
+        RaiseIsRunningChanged();
 
         try
         {
-            action_(value, cts_.Token).WaitAndDispatch();
+            await action(run.Token);
         }
         finally
         {
-            IsRunning = false;
-            CommandManager.InvalidateRequerySuggested();
+            if (latest_ == run)
+            {
+                latest_ = null;
+                RaiseIsRunningChanged();
+            }
         }
+    }
+
+    private void RaiseIsRunningChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRunning)));
+        CommandManager.InvalidateRequerySuggested();
     }
 }
