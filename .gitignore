@@ -6,6 +6,7 @@
 .agent-scripts/
 .cursor/
 .claude/
+AGENTS.md
 
 # User-specific files
 *.rsuser
