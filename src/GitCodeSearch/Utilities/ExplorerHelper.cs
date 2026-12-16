@@ -40,7 +40,9 @@ internal static class ExplorerHelper
             fileArray = [nativeFile];
         }
 
-        SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
+        int result = SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
+        if (result < 0)
+            Debug.WriteLine($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
 
         Marshal.FreeCoTaskMem(nativeFolder);
         if (nativeFile != nint.Zero)

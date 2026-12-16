@@ -55,8 +55,9 @@ internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int
                 var parts = line["# branch.ab ".Length..].Split(' ');
                 if (parts.Length == 2)
                 {
-                    int.TryParse(parts[0].TrimStart('+'), out ahead);
-                    int.TryParse(parts[1].TrimStart('-'), out behind);
+                    // a count which is not a number is taken as none
+                    ahead = int.TryParse(parts[0].TrimStart('+'), out int parsedAhead) ? parsedAhead : 0;
+                    behind = int.TryParse(parts[1].TrimStart('-'), out int parsedBehind) ? parsedBehind : 0;
                 }
             }
             else if (line.StartsWith("1 ") || line.StartsWith("2 ") || line.StartsWith("u "))

@@ -97,9 +97,9 @@ internal partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(handle)?.AddHook(TitleBarHook);
 
-        // Windows 11 rounds the corners of the window frame; ignored by Windows 10, which has no such attribute
+        // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
         int corner = DWMWCP_ROUND;
-        DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+        _ = DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
     }
 
     /// <summary>
