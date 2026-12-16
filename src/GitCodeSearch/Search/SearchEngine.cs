@@ -93,7 +93,7 @@ namespace GitCodeSearch.Search
             string? error = null;
 
             // as bytes: the lines of git grep are in the encoding of each file
-            await foreach (var line in GitProcess.RunByteLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e)
+            await foreach (var line in GitProcess.RunByteLinesAsync(provider.Repository, provider.GetArguments(), e => error = e, cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (provider.TryParseSearchResult(line, out var searchResult))
@@ -108,7 +108,7 @@ namespace GitCodeSearch.Search
 
         private static async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(ISearchProvider provider, CancellationToken cancellationToken)
         {
-            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken)
+            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             int count = 0;

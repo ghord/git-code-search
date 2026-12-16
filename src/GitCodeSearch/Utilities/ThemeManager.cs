@@ -89,7 +89,7 @@ internal static class ThemeManager
 
         var dictionaries = Application.Current.Resources.MergedDictionaries;
         var palette = new ResourceDictionary { Source = new Uri($"pack://application:,,,/GitCodeSearch;component/Themes/{(dark ? "Dark" : "Light")}{PaletteSuffix}") };
-        var current = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix) == true);
+        var current = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix, StringComparison.Ordinal) == true);
 
         if (current == null)
             dictionaries.Insert(0, palette);
@@ -139,7 +139,7 @@ internal static class ThemeManager
         if (!TryGetAccentColor(accent_, out var color))
             return;
 
-        var palette = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix) == true);
+        var palette = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.EndsWith(PaletteSuffix, StringComparison.Ordinal) == true);
         var background = (palette?["CardBrush"] as SolidColorBrush)?.Color ?? (IsDark ? Colors.Black : Colors.White);
         var shades = AccentPalette.Create(color, IsDark, background);
 

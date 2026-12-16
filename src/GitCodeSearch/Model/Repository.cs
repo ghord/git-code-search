@@ -109,7 +109,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
             ? ["fetch", "--all"]
             : ["-c", "credential.interactive=never", "fetch", "--all"];
 
-        string error = await GitProcess.RunVoidAsync(this, arguments, token, interactive ? null : NonInteractiveEnvironment)
+        string error = await GitProcess.RunVoidAsync(this, arguments, interactive ? null : NonInteractiveEnvironment, token)
             .ConfigureAwait(false);
         return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
     }
@@ -129,7 +129,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {
         List<string> lines = [];
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], token)
+        await foreach (string line in GitProcess.RunLinesAsync(this, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], cancellationToken: token)
             .ConfigureAwait(false))
         {
             lines.Add(line);

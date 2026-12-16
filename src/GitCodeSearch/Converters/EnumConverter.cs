@@ -12,7 +12,7 @@ internal class EnumConverter : IValueConverter
     {
         if (value is Enum e)
         {
-            return System.Convert.ToInt32(e);
+            return System.Convert.ToInt32(e, System.Globalization.CultureInfo.InvariantCulture);
         }
 
         return 0;

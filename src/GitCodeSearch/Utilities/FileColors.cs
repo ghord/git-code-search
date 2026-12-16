@@ -1,6 +1,7 @@
 ﻿using GitCodeSearch.Model;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -108,6 +109,8 @@ internal static class FileColors
     /// <summary>
     /// "cs; *.csproj, .xml" gives ".cs", ".csproj" and ".xml".
     /// </summary>
+    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
+        Justification = "Shown to the user (the sample file name), where extensions are lowercase; compared ignoring the case.")]
     public static IEnumerable<string> ParseExtensions(string? extensions) =>
         (extensions ?? string.Empty)
             .Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries)

@@ -207,8 +207,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         if (dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName))
         {
             var gitRepositories = Repositories
-                .Select(g => g.Path.ToLowerInvariant())
-                .ToHashSet();
+                .Select(g => g.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             // a large folder takes a while, the window keeps responding
             string root = dialog.FolderName;
@@ -217,7 +217,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
             {
-                if (!gitRepositories.Contains(repositoryPath.ToLowerInvariant()))
+                if (!gitRepositories.Contains(repositoryPath))
                     added.Add(new RepositoryViewModel(repositoryPath));
             }
 

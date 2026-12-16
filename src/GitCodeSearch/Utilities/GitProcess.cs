@@ -35,9 +35,9 @@ internal static class GitProcess
     /// Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
     /// </summary>
     public static async IAsyncEnumerable<string> RunLinesAsync(Repository repository, IEnumerable<string> arguments,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
+        Action<string>? onError = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (var line in RunByteLinesAsync(repository, arguments, cancellationToken, onError)
+        await foreach (var line in RunByteLinesAsync(repository, arguments, onError, cancellationToken)
             .ConfigureAwait(false))
             yield return Encoding.UTF8.GetString(line);
     }
@@ -48,7 +48,7 @@ internal static class GitProcess
     /// Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.
     /// </summary>
     public static async IAsyncEnumerable<byte[]> RunByteLinesAsync(Repository repository, IEnumerable<string> arguments,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
+        Action<string>? onError = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var git = RunningGit.Start(repository, arguments);
 
@@ -119,7 +119,7 @@ internal static class GitProcess
 
     public static async Task<string> RunAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
-        return (await RunWithErrorAsync(repository, arguments, cancellationToken).ConfigureAwait(false)).Output;
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken: cancellationToken).ConfigureAwait(false)).Output;
     }
 
     /// <summary>
@@ -128,7 +128,7 @@ internal static class GitProcess
     /// </summary>
     public static async Task<string> ReadFileAsync(Repository repository, string revision, string path, CancellationToken cancellationToken = default)
     {
-        var (output, _) = await RunCoreAsync(repository, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken, null)
+        var (output, _) = await RunCoreAsync(repository, ["show", "--end-of-options", $"{revision}:{path}"], null, cancellationToken)
             .ConfigureAwait(false);
         return TextDecoding.DecodeFile(output);
     }
@@ -138,9 +138,9 @@ internal static class GitProcess
     /// </summary>
     /// <param name="environment">Variables set for git and the processes it starts, in addition to those of the application.</param>
     public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
-        CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
     {
-        var (output, error) = await RunCoreAsync(repository, arguments, cancellationToken, environment)
+        var (output, error) = await RunCoreAsync(repository, arguments, environment, cancellationToken)
             .ConfigureAwait(false);
         return (Encoding.UTF8.GetString(output), error);
     }
@@ -149,7 +149,7 @@ internal static class GitProcess
     /// Runs git and returns its output as bytes and, if it failed, its error output.
     /// </summary>
     private static async Task<(byte[] Output, string Error)> RunCoreAsync(Repository repository, IEnumerable<string> arguments,
-        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment)
+        IReadOnlyDictionary<string, string>? environment, CancellationToken cancellationToken)
     {
         var git = RunningGit.Start(repository, arguments, environment);
 
@@ -168,7 +168,13 @@ internal static class GitProcess
             await process.WaitForExitAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            return (outputTask.Result, process.ExitCode != 0 ? errorTask.Result : string.Empty);
+            // both are complete
+            byte[] output = await outputTask
+                .ConfigureAwait(false);
+            string error = await errorTask
+                .ConfigureAwait(false);
+
+            return (output, process.ExitCode != 0 ? error : string.Empty);
         }
         finally
         {
@@ -187,10 +193,10 @@ internal static class GitProcess
     /// <summary>
     /// Runs git for its effect; returns its error output if it failed.
     /// </summary>
-    public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default,
-        IReadOnlyDictionary<string, string>? environment = null)
+    public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments,
+        IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
     {
-        return (await RunWithErrorAsync(repository, arguments, cancellationToken, environment).ConfigureAwait(false)).Error;
+        return (await RunWithErrorAsync(repository, arguments, environment, cancellationToken).ConfigureAwait(false)).Error;
     }
 
     /// <summary>

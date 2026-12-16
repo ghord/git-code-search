@@ -3,6 +3,7 @@ using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -14,6 +15,9 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Writes search results as Markdown, a table per repository with links to the files and commits in the remote service.
 /// </summary>
+[SuppressMessage("Performance", "CA1849:Call async methods when in an async method",
+    Justification = "GetFileRemotePath and GetCommitRemotePath only build the address from the remote resolved once per repository; " +
+        "their Async versions would resolve it with git again for every result.")]
 internal class MarkdownExporter
 {
     private const int MaxCodeLength = 200;
@@ -44,25 +48,25 @@ internal class MarkdownExporter
         builder_.AppendLine();
 
         if (!string.IsNullOrEmpty(author))
-            builder_.AppendLine($"- Author: {Escape(author)}");
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"- Author: {Escape(author)}");
 
-        if (GetQuery(results.FirstOrDefault()) is SearchQuery query)
-            builder_.AppendLine($"- Branch: {Escape(query.Branch)}");
+        if (GetQuery(results.Count > 0 ? results[0] : null) is SearchQuery query)
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"- Branch: {Escape(query.Branch)}");
 
-        builder_.AppendLine($"- Results: {count} in {groups.Count} {(groups.Count == 1 ? "repository" : "repositories")}");
-        builder_.AppendLine($"- Exported: {DateTime.Now:yyyy-MM-dd HH:mm}");
+        builder_.AppendLine(CultureInfo.InvariantCulture, $"- Results: {count} in {groups.Count} {(groups.Count == 1 ? "repository" : "repositories")}");
+        builder_.AppendLine(CultureInfo.InvariantCulture, $"- Exported: {DateTime.Now:yyyy-MM-dd HH:mm}");
         builder_.AppendLine();
 
         foreach (var group in groups)
         {
-            builder_.AppendLine($"## {Escape(group.Key?.Name ?? "Other")}");
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"## {Escape(group.Key?.Name ?? "Other")}");
             builder_.AppendLine();
 
             var otherResults = group.Where(r => r is not FileContentSearchResult and not CommitMessageSearchResult).ToList();
 
             foreach (var result in otherResults)
             {
-                builder_.AppendLine($"- {Escape(result.ToString() ?? string.Empty)}");
+                builder_.AppendLine(CultureInfo.InvariantCulture, $"- {Escape(result.ToString() ?? string.Empty)}");
             }
 
             // without the blank line a following table would continue the list
@@ -92,7 +96,7 @@ internal class MarkdownExporter
                 .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetFileRemotePath(remote.Repository, remote.Branch);
 
-            builder_.AppendLine($"| {Link(result.Path, url)} | {result.Line} | {CodeSpan(result.Text)} |");
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Path, url)} | {result.Line} | {CodeSpan(result.Text)} |");
         }
 
         builder_.AppendLine();
@@ -113,7 +117,7 @@ internal class MarkdownExporter
             string? commitUrl = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
             string? fileUrl = remote == null ? null : result.GetFileRemotePath(remote.Repository);
 
-            builder_.AppendLine($"| {Link(result.Hash, commitUrl)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} " +
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, commitUrl)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} " +
                 $"| {result.ChangeTypeSymbol} | {Link(result.Path, fileUrl)} | {Escape(result.Message)} |");
         }
 
@@ -134,7 +138,7 @@ internal class MarkdownExporter
                 .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
 
-            builder_.AppendLine($"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
+            builder_.AppendLine(CultureInfo.InvariantCulture, $"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
         }
 
         builder_.AppendLine();

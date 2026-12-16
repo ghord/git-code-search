@@ -17,13 +17,13 @@ internal static class EnumExtensions
         var fieldInfo = enumType.GetField(enumValue.ToString());
         if (fieldInfo == null)
         {
-            throw new Exception($"Can not get FieldInfo for {enumType.Name}.{enumValue}");
+            throw new ArgumentException($"Can not get FieldInfo for {enumType.Name}.{enumValue}", nameof(enumValue));
         }
 
         var attributes = (T[])fieldInfo.GetCustomAttributes(typeof(T), false);
         if (attributes.Length == 0)
         {
-            throw new Exception($"{enumType.Name}.{enumValue} do not have {typeof(T).Name} attribute");
+            throw new InvalidOperationException($"{enumType.Name}.{enumValue} does not have the {typeof(T).Name} attribute");
         }
 
         return attributes.First();

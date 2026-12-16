@@ -42,15 +42,15 @@ internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int
 
         foreach (var line in lines)
         {
-            if (line.StartsWith("# branch.head "))
+            if (line.StartsWith("# branch.head ", StringComparison.Ordinal))
             {
                 branch = line["# branch.head ".Length..];
             }
-            else if (line.StartsWith("# branch.upstream "))
+            else if (line.StartsWith("# branch.upstream ", StringComparison.Ordinal))
             {
                 upstream = line["# branch.upstream ".Length..];
             }
-            else if (line.StartsWith("# branch.ab "))
+            else if (line.StartsWith("# branch.ab ", StringComparison.Ordinal))
             {
                 var parts = line["# branch.ab ".Length..].Split(' ');
                 if (parts.Length == 2)
@@ -60,11 +60,11 @@ internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int
                     behind = int.TryParse(parts[1].TrimStart('-'), out int parsedBehind) ? parsedBehind : 0;
                 }
             }
-            else if (line.StartsWith("1 ") || line.StartsWith("2 ") || line.StartsWith("u "))
+            else if (line.StartsWith("1 ", StringComparison.Ordinal) || line.StartsWith("2 ", StringComparison.Ordinal) || line.StartsWith("u ", StringComparison.Ordinal))
             {
                 changes++;
             }
-            else if (line.StartsWith("? "))
+            else if (line.StartsWith("? ", StringComparison.Ordinal))
             {
                 untracked++;
             }

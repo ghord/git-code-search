@@ -110,7 +110,7 @@ public sealed class GitProcessTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var line in GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"], cts.Token))
+            await foreach (var line in GitProcess.RunLinesAsync(repository_, ["show", "HEAD:large.txt"], cancellationToken: cts.Token))
             {
                 if (++count == 10)
                     cts.Cancel();
@@ -138,7 +138,7 @@ public sealed class GitProcessTests : IDisposable
     public async Task RunLinesAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
     {
         using var cts = new CancellationTokenSource();
-        var lines = CollectAsync(GitProcess.RunLinesAsync(repository_, SilentGit, cts.Token));
+        var lines = CollectAsync(GitProcess.RunLinesAsync(repository_, SilentGit, cancellationToken: cts.Token));
 
         await Task.Delay(500);
         cts.Cancel();
@@ -150,7 +150,7 @@ public sealed class GitProcessTests : IDisposable
     public async Task RunWithErrorAsyncEndsAtOnceWhenCancelledWhileGitIsSilent()
     {
         using var cts = new CancellationTokenSource();
-        var run = GitProcess.RunWithErrorAsync(repository_, SilentGit, cts.Token);
+        var run = GitProcess.RunWithErrorAsync(repository_, SilentGit, cancellationToken: cts.Token);
 
         await Task.Delay(500);
         cts.Cancel();
