@@ -214,6 +214,10 @@ internal partial class MainWindow : Window
 
     private void SavePlacement()
     {
+        // started in the background and never shown: the window has no size yet, the saved placement stays as it is
+        if (!IsLoaded)
+            return;
+
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
         if (!bounds.IsEmpty)
             Settings.Current.MainWindow = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized);
