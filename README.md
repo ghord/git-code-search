@@ -84,13 +84,13 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`.
 ## Building
 
 ```powershell
-dotnet build src/GitCodeSearch.sln -c Release
+dotnet build src/GitCodeSearch.slnx -c Release
 ```
 
 The application is then in `src/GitCodeSearch/bin/Release/net10.0-windows/GitCodeSearch.exe`. Run the tests with:
 
 ```powershell
-dotnet test src/GitCodeSearch.sln
+dotnet test src/GitCodeSearch.slnx
 ```
 
 ## License
