@@ -23,7 +23,7 @@ internal static class FileColors
     private static Color otherFilesColor_ = Colors.Gray;
 
     // the brushes of the colors made readable on the background they were made for
-    private static Dictionary<string, Brush>? brushes_;
+    private static Dictionary<string, SolidColorBrush>? brushes_;
     private static Brush otherFiles_ = Brushes.Gray;
     private static Color? brushesBackground_;
 
@@ -132,7 +132,7 @@ internal static class FileColors
         return true;
     }
 
-    private static Brush CreateBrush(Color color)
+    private static SolidColorBrush CreateBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
         brush.Freeze();

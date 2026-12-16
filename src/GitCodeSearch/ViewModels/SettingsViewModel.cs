@@ -251,7 +251,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     private Task RefreshStatusAsync() => RefreshStatusAsync([.. Repositories]);
 
-    private async Task RefreshStatusAsync(IReadOnlyList<RepositoryViewModel> repositories)
+    private async Task RefreshStatusAsync(List<RepositoryViewModel> repositories)
     {
         var statuses = new RepositoryStatus?[repositories.Count];
         var options = new ParallelOptions
