@@ -46,11 +46,11 @@ internal class RepositoryStatusViewModel : ViewModelBase
     public ICommand RefreshCommand { get; }
     public ICommand CancelAutoFetchCommand { get; }
 
-    public bool HasStatus { get => field; private set => SetField(ref field, value); }
-    public bool NeedsAttention { get => field; private set => SetField(ref field, value); }
-    public string Summary { get => field; private set => SetField(ref field, value); } = string.Empty;
-    public bool IsAutoFetching { get => field; private set => SetField(ref field, value); }
-    public Repository? CurrentRepository { get => field; private set => SetField(ref field, value); }
+    public bool HasStatus { get; private set => SetField(ref field, value); }
+    public bool NeedsAttention { get; private set => SetField(ref field, value); }
+    public string Summary { get; private set => SetField(ref field, value); } = string.Empty;
+    public bool IsAutoFetching { get; private set => SetField(ref field, value); }
+    public Repository? CurrentRepository { get; private set => SetField(ref field, value); }
 
     [SuppressMessage("Performance", "CA1822:Mark members as static",
         Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]

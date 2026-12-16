@@ -105,19 +105,19 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     public bool IsSearching
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public bool HasSearched
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string Summary
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -127,19 +127,19 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     public int HitCount
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public bool IsEmptyStateVisible
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string EmptyStateText
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -148,7 +148,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string ResultFilter
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -246,25 +246,25 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     public string Search
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
     public string Author
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
     public ObservableCollection<ISearchResult> Results
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = [];
 
     public Visibility TabVisibility
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = Settings.Current.UseTabs ? Visibility.Visible : Visibility.Collapsed;
 
@@ -375,7 +375,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
             .OrderBy(r => r.Line)
             .ToList();
-        var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
+
+        void navigate(int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
         string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
             ? previous.Content

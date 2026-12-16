@@ -24,7 +24,7 @@ internal partial class SearchView : UserControl
     /// <summary>
     /// Group containers are virtualized and recreated on scroll, so the collapsed state has to be kept per group.
     /// </summary>
-    private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> collapsedGroups_ = new();
+    private static readonly ConditionalWeakTable<CollectionViewGroup, StrongBox<bool>> collapsedGroups_ = [];
 
     /// <summary>
     /// Holding an arrow key moves the selection quickly, the preview loads only when it stops.

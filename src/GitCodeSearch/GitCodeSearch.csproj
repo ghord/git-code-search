@@ -10,6 +10,8 @@
         <ApplicationIcon>GitCodeSearch.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <LangVersion>preview</LangVersion>
+        <!-- the P/Invoke code which LibraryImport generates uses pointers -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>

@@ -6,15 +6,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
-
-#pragma warning disable CA1416 // This call site is reachable on all platforms. '{0}' is only supported on: 'Windows' 7.0 and later.
 
 namespace GitCodeSearch.ViewModels;
 
@@ -88,7 +85,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public SettingsSection SelectedSection
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
@@ -105,7 +102,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public string RepositoryFilter
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -119,7 +116,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     public bool ShowActiveOnly
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -169,13 +166,13 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public bool IsFetching
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string FetchProgress
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -322,7 +319,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public int AutoFetchMinutes
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
@@ -353,7 +350,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     public IReadOnlyList<string> AvailableBranches
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -363,7 +360,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public string NewFavourite
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
@@ -375,7 +372,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public string InvalidBranchRegex
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -385,7 +382,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public string? InvalidBranchRegexError
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -395,7 +392,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public string HiddenBranchesSummary
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -468,7 +465,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
     public AppTheme Theme
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -489,7 +486,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string AccentColor
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value ?? string.Empty);

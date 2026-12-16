@@ -23,7 +23,7 @@ internal class FileColorViewModel : ViewModelBase
 
     public string Extensions
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -34,7 +34,7 @@ internal class FileColorViewModel : ViewModelBase
 
     public string Color
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);

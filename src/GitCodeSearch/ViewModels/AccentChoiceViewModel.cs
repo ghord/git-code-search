@@ -14,13 +14,13 @@ internal class AccentChoiceViewModel(string name, string value, Color color) : V
 
     public Brush Brush
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = CreateBrush(color);
 
     public bool IsSelected
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 

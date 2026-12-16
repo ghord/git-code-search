@@ -5,32 +5,25 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-internal class PreviewViewModel : ViewModelBase
+internal class PreviewViewModel(FileContentSearchResult searchResult,
+    string content,
+    IReadOnlyList<FileContentSearchResult> hits,
+    Action<int> navigate) : ViewModelBase
 {
-    public PreviewViewModel(FileContentSearchResult searchResult, string content, IReadOnlyList<FileContentSearchResult> hits, Action<int> navigate)
-    {
-        SearchResult = searchResult;
-        Content = content;
-        Hits = hits;
-        HitIndex = IndexOf(hits, searchResult);
-        NextHitCommand = new RelayCommand(() => navigate(1));
-        PreviousHitCommand = new RelayCommand(() => navigate(-1));
-    }
-
-    public FileContentSearchResult SearchResult { get; }
-    public string Content { get; }
+    public FileContentSearchResult SearchResult { get; } = searchResult;
+    public string Content { get; } = content;
 
     /// <summary>
     /// Results of the same search in the same file, sorted by line.
     /// </summary>
-    public IReadOnlyList<FileContentSearchResult> Hits { get; }
+    public IReadOnlyList<FileContentSearchResult> Hits { get; } = hits;
 
-    public int HitIndex { get; }
+    public int HitIndex { get; } = IndexOf(hits, searchResult);
     public int HitCount => Hits.Count;
     public string HitCounter => HitIndex < 0 ? $"{HitCount} hits in file" : $"Hit {HitIndex + 1} of {HitCount} in file";
 
-    public ICommand NextHitCommand { get; }
-    public ICommand PreviousHitCommand { get; }
+    public ICommand NextHitCommand { get; } = new RelayCommand(() => navigate(1));
+    public ICommand PreviousHitCommand { get; } = new RelayCommand(() => navigate(-1));
 
     public bool SharesContentWith(PreviewViewModel? other) => other != null && SharesContentWith(other.SearchResult);
 

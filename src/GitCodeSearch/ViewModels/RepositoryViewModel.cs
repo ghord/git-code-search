@@ -27,13 +27,13 @@ internal class RepositoryViewModel : ViewModelBase
 
     public bool Active
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
     public string Path
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -58,7 +58,7 @@ internal class RepositoryViewModel : ViewModelBase
 
     public RepositoryStatus? Status
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -104,7 +104,7 @@ internal class RepositoryViewModel : ViewModelBase
     /// </summary>
     public string? FetchError
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);

@@ -20,7 +20,7 @@ namespace GitCodeSearch.Utilities;
 /// A cancelled or abandoned git is killed and nothing waits for it: a process started by git
 /// can keep its output open long after git itself was killed.
 /// </summary>
-internal static class GitProcess
+internal static partial class GitProcess
 {
     /// <summary>
     /// Whether <paramref name="exception"/> is a failure of running git: git cannot be started, e.g. it is not installed
@@ -332,21 +332,21 @@ internal static class GitProcess
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeJobHandle CreateJobObject(nint jobAttributes, string? name);
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateJobObjectW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeJobHandle CreateJobObject(nint jobAttributes, string? name);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool AssignProcessToJobObject(SafeJobHandle job, SafeProcessHandle process);
+    private static partial bool AssignProcessToJobObject(SafeJobHandle job, SafeProcessHandle process);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool TerminateJobObject(SafeJobHandle job, uint exitCode);
+    private static partial bool TerminateJobObject(SafeJobHandle job, uint exitCode);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(nint handle);
+    private static partial bool CloseHandle(nint handle);
 }

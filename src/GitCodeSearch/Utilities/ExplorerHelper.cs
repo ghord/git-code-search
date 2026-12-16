@@ -7,15 +7,15 @@ using System.Runtime.InteropServices;
 
 namespace GitCodeSearch.Utilities;
 
-internal static class ExplorerHelper
+internal static partial class ExplorerHelper
 {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("shell32.dll", SetLastError = true)]
-    public static extern int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In, MarshalAs(UnmanagedType.LPArray)] nint[] apidl, uint dwFlags);
+    [LibraryImport("shell32.dll", SetLastError = true)]
+    public static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, nint[] apidl, uint dwFlags);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("shell32.dll", SetLastError = true)]
-    public static extern void SHParseDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, nint bindingContext, [Out] out nint pidl, uint sfgaoIn, [Out] out uint psfgaoOut);
+    [LibraryImport("shell32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial void SHParseDisplayName(string name, nint bindingContext, out nint pidl, uint sfgaoIn, out uint psfgaoOut);
 
     public static void OpenFolderAndSelectItem(string folderPath, string file)
     {

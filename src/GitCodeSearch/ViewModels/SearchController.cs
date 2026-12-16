@@ -15,7 +15,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
 {
     public string SearchText 
     { 
-        get => field;
+        get;
         set
         {
             field = value;
@@ -25,7 +25,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
 
     public string Author
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -35,7 +35,7 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
 
     public int CurrentIndex 
     { 
-        get => field;
+        get;
         set
         {
             field = value;

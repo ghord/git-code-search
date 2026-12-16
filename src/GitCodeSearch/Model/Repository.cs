@@ -23,7 +23,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
     [JsonIgnore]
     public RepositoryStatus? Status
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -37,7 +37,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
     [JsonIgnore]
     public string? FetchError
     {
-        get => field;
+        get;
         set
         {
             field = value;

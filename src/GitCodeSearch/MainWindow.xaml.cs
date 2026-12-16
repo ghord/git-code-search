@@ -22,7 +22,7 @@ internal partial class MainWindow : Window
 {
     private MainViewModel ViewModel
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -60,12 +60,12 @@ internal partial class MainWindow : Window
     private const int DWMWCP_ROUND = 2;
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
+    [LibraryImport("user32.dll")]
+    private static partial int GetSystemMetrics(int index);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private void MinimizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
     private void MaximizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MaximizeWindow(this);

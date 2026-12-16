@@ -48,13 +48,13 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     public PreviewViewModel? FilePreview
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public DiffPreviewViewModel? DiffPreview
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
@@ -67,7 +67,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     public ViewModelBase? Preview
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -208,19 +208,19 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
     public bool IsFileFilterVisible => SearchType is SearchType.FileContent or SearchType.CodeHistory;
 
-    public bool IsAuthorVisible =>SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
+    public bool IsAuthorVisible => SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
 
     public Repository? CurrentRepository
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
     public ObservableCollection<string> SearchHistory
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
-    } = new(Settings.Current.SearchHistory);
+    } = [with(Settings.Current.SearchHistory)];
 
     public SearchController SearchController { get; }
     public RepositoryStatusViewModel RepositoryStatus { get; }
@@ -263,13 +263,13 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     /// </summary>
     public int ProcessedRepositories
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public int RepositoryCount
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
