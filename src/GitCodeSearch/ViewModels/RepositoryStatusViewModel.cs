@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -51,6 +52,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
     public bool IsAutoFetching { get => field; private set => SetField(ref field, value); }
     public Repository? CurrentRepository { get => field; private set => SetField(ref field, value); }
 
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
     public string AutoFetchDescription => Settings.Current.AutoFetchInterval > 0
         ? $"Auto fetch every {Settings.Current.AutoFetchInterval} min"
         : "Auto fetch disabled";
