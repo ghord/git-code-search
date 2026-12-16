@@ -106,7 +106,7 @@ internal static class ExplorerHelper
         try
         {
             // wt treats ';' as a command separator
-            using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;")]);
+            using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;", StringComparison.Ordinal)]);
             return true;
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)

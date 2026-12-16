@@ -187,11 +187,11 @@ internal class MarkdownExporter
     /// characters which end a Markdown link destination.
     /// </summary>
     private static string LinkDestination(string url) => url
-        .Replace(" ", "%20")
-        .Replace("(", "%28")
-        .Replace(")", "%29")
-        .Replace("<", "%3C")
-        .Replace(">", "%3E");
+        .Replace(" ", "%20", StringComparison.Ordinal)
+        .Replace("(", "%28", StringComparison.Ordinal)
+        .Replace(")", "%29", StringComparison.Ordinal)
+        .Replace("<", "%3C", StringComparison.Ordinal)
+        .Replace(">", "%3E", StringComparison.Ordinal);
 
     private static string Escape(string text)
     {
@@ -221,9 +221,9 @@ internal class MarkdownExporter
         if (code.Length > MaxCodeLength)
             code = code[..MaxCodeLength] + "…";
 
-        code = code.Replace("|", "\\|");
+        code = code.Replace("|", "\\|", StringComparison.Ordinal);
 
-        return code.Contains('`') ? $"`` {code} ``" : $"`{code}`";
+        return code.Contains('`', StringComparison.Ordinal) ? $"`` {code} ``" : $"`{code}`";
     }
 
     private static string SingleLine(string text) => text.ReplaceLineEndings(" ");

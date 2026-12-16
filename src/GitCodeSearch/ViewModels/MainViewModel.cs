@@ -247,7 +247,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
             Branches.Add(new Branch(branch));
         }
 
-        Branch = Branches.FirstOrDefault(b => string.Equals(b, currentBranch)) ?? Branch.Empty;
+        Branch = Branches.FirstOrDefault(b => string.Equals(b, currentBranch, StringComparison.Ordinal)) ?? Branch.Empty;
     }
 
     private void UpdateCurrentRepository(Repository? repository)

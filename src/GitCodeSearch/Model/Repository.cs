@@ -146,7 +146,7 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"])
             .ConfigureAwait(false))
         {
-            if (line.Contains(" -> "))
+            if (line.Contains(" -> ", StringComparison.Ordinal))
                 continue;
 
             yield return line.Trim();

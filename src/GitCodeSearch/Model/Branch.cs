@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Converters;
+using System;
 using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Model;
@@ -19,13 +20,13 @@ internal class Branch(string branch)
 
     private static string GetRemote(string branch)
     {
-        int separator = branch.IndexOf('/');
+        int separator = branch.IndexOf('/', StringComparison.Ordinal);
         return separator > 0 ? branch[..separator] : string.Empty;
     }
 
     private static string GetBranch(string branch)
     {
-        int separator = branch.IndexOf('/');
+        int separator = branch.IndexOf('/', StringComparison.Ordinal);
         return separator > 0 ? branch[(separator + 1)..] : branch;
     }
 }
