@@ -15,7 +15,7 @@ using System.Windows.Controls;
 
 namespace GitCodeSearch.Views
 {
-    public partial class DiffPreviewView : UserControl
+    internal partial class DiffPreviewView : UserControl
     {
         /// <summary>
         /// Monaco computes the diff in a web worker, which cannot be loaded from a file:// URL

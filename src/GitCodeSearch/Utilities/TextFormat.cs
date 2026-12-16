@@ -1,6 +1,6 @@
 namespace GitCodeSearch.Utilities;
 
-public static class TextFormat
+internal static class TextFormat
 {
     /// <summary>
     /// "1 file", "2 files"; <paramref name="plural"/> for a word which does not just add an "s", e.g. "repositories".

@@ -19,7 +19,7 @@ using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SearchViewModel : ViewModelBase
+internal class SearchViewModel : ViewModelBase, IDisposable
 {
     /// <summary>
     /// Previews load asynchronously, only the latest request (of any tab) may reach the pane; it cancels the ones before.
@@ -380,7 +380,7 @@ public class SearchViewModel : ViewModelBase
         return new PreviewViewModel(searchResult, content, hits, navigate);
     }
 
-    private async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    private static async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
     {
         var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
         return new DiffPreviewViewModel(searchResult, original, modified);
@@ -535,5 +535,10 @@ public class SearchViewModel : ViewModelBase
         SettingsManager.SaveSettings();
 
         await SearchRepositoryAsync(searchResult, cancellationToken);
+    }
+
+    public void Dispose()
+    {
+        resultsCts_?.Dispose();
     }
 }

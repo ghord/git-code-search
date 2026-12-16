@@ -5,7 +5,7 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class PreviewViewModel : ViewModelBase
+internal class PreviewViewModel : ViewModelBase
 {
     public PreviewViewModel(FileContentSearchResult searchResult, string content, IReadOnlyList<FileContentSearchResult> hits, Action<int> navigate)
     {

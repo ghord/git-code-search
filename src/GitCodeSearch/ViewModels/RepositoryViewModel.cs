@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.ViewModels;
 
-public class RepositoryViewModel : ViewModelBase
+internal class RepositoryViewModel : ViewModelBase
 {
     public RepositoryViewModel(string path, bool active = false)
     {
@@ -142,7 +142,7 @@ public class RepositoryViewModel : ViewModelBase
     private bool IsRepository() => Repository.IsGitRepository(Path);
 }
 
-public class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>
+internal class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>
 {
     public RepositoriesViewModel(List<Repository> repositories)
     {

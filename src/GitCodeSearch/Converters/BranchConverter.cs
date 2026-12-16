@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Converters;
 
-public class BranchConverter : JsonConverter<Branch>
+internal class BranchConverter : JsonConverter<Branch>
 {
     public override Branch Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

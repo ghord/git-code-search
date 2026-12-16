@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Utilities;
 
-public class SearchHistory : List<string>
+internal class SearchHistory : List<string>
 {
     [JsonIgnore]
     public new int Capacity { get; set; } = 30;

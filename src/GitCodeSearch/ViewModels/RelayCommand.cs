@@ -10,7 +10,7 @@ namespace GitCodeSearch.ViewModels;
 /// <summary>
 /// A command which runs again while it runs: the run before is cancelled, e.g. a new search stops the one before.
 /// </summary>
-public class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute = null)
+internal class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<bool>? canExecute = null)
     : RelayCommand(action, canExecute)
 {
     public override bool CanExecute(object? parameter)
@@ -34,7 +34,7 @@ public class SelfCancelledCommand(Func<CancellationToken, Task> action, Func<boo
 /// An action which does not await is done when <see cref="Execute"/> returns. An error of the action is shown
 /// (<see cref="ErrorReporter"/>), a cancelled action is not an error.
 /// </summary>
-public class RelayCommand : CommandBase
+internal class RelayCommand : CommandBase
 {
     private readonly Func<CancellationToken, Task> action_;
     protected readonly Func<bool>? canExecute_;
@@ -86,7 +86,7 @@ public class RelayCommand : CommandBase
     public Task ExecuteAsync() => RunAsync(action_);
 }
 
-public class RelayCommand<T> : CommandBase
+internal class RelayCommand<T> : CommandBase
 {
     private readonly Func<T, CancellationToken, Task> action_;
     private readonly Func<T, bool>? canExecute_;
@@ -147,7 +147,7 @@ public class RelayCommand<T> : CommandBase
 /// A run which ends after a newer one started (it was cancelled by <see cref="SelfCancelledCommand"/>) changes nothing,
 /// and a run of one command never waits for a run of another, as it did when every run had a message loop of its own.
 /// </summary>
-public abstract class CommandBase : ICommand, INotifyPropertyChanged
+internal abstract class CommandBase : ICommand, INotifyPropertyChanged
 {
     /// <summary>
     /// The source of the latest run while it runs. Not disposed: Cancel may still be called on a source which already ended.

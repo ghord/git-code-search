@@ -10,7 +10,7 @@ namespace GitCodeSearch.Views
     /// <summary>
     /// Interaction logic for AppearanceSettingsView.xaml
     /// </summary>
-    public partial class AppearanceSettingsView : UserControl
+    internal partial class AppearanceSettingsView : UserControl
     {
         public AppearanceSettingsView()
         {

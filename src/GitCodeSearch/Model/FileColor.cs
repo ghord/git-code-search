@@ -7,7 +7,7 @@ namespace GitCodeSearch.Model;
 /// </summary>
 /// <param name="Extensions">Extensions separated by ';', ',' or spaces, with or without the leading "*." or ".".</param>
 /// <param name="Color">Color as "#RRGGBB" or "#AARRGGBB".</param>
-public record FileColor(string Extensions, string Color)
+internal record FileColor(string Extensions, string Color)
 {
     public const string DefaultOtherFilesColor = "#808080";
 

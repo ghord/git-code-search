@@ -18,9 +18,9 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SettingsViewModel : ViewModelBase
+internal class SettingsViewModel : ViewModelBase, IDisposable
 {
-    public enum SettingsSection
+    internal enum SettingsSection
     {
         Repositories,
         Search,
@@ -29,7 +29,7 @@ public class SettingsViewModel : ViewModelBase
     }
 
     /// <param name="Glyph">Icon of the section in the icon font.</param>
-    public record SectionInfo(SettingsSection Section, string Title, string Glyph, string Description);
+    internal record SectionInfo(SettingsSection Section, string Title, string Glyph, string Description);
 
     public static IReadOnlyList<SectionInfo> Sections { get; } =
     [
@@ -656,5 +656,10 @@ public class SettingsViewModel : ViewModelBase
         Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
 
         SettingsManager.SaveSettings();
+    }
+
+    public void Dispose()
+    {
+        statusCts_?.Dispose();
     }
 }

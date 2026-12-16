@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 
 namespace GitCodeSearch.Search.Provider;
 
-public class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractSearchProvider(Query)
+internal class FileContentSearchProvider(FileContentSearchQuery Query) : AbstractSearchProvider(Query)
 {
     private readonly Regex? matchRegex_ = CreateMatchRegex(Query);
 

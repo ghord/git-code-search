@@ -7,7 +7,7 @@ namespace GitCodeSearch.Utilities;
 /// starting a request cancels the one before, so it does not run git or read a file for a result nobody looks at any more.
 /// Used on the UI thread only.
 /// </summary>
-public sealed class LatestRequest
+internal sealed class LatestRequest
 {
     private CancellationTokenSource? current_;
 

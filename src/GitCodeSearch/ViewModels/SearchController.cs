@@ -10,7 +10,7 @@ using System.Windows.Data;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost) : ObservableCollection<SearchViewModel>
+internal class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost) : ObservableCollection<SearchViewModel>
 {
     public string SearchText 
     { 

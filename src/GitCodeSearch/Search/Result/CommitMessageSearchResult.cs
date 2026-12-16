@@ -4,7 +4,7 @@ using System;
 
 namespace GitCodeSearch.Search.Result;
 
-public record CommitMessageSearchResult(string Message, string Hash, string LongHash, string Author, DateTime DateTime,
+internal record CommitMessageSearchResult(string Message, string Hash, string LongHash, string Author, DateTime DateTime,
         CommitMessageSearchQuery Query) : ISearchResult
 {
     /// <summary>

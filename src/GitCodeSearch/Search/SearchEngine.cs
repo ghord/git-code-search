@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Search
 {
-    public class SearchEngine(string Search, string Author, ObservableCollection<ISearchResult> Results, Action<Repository?> OnRepositorySearch)
+    internal class SearchEngine(string Search, string Author, ObservableCollection<ISearchResult> Results, Action<Repository?> OnRepositorySearch)
     {
         /// <summary>
         /// Adding a result to the grouped list gets slower with every result, so the UI thread is given back after this much work.

@@ -7,7 +7,7 @@ namespace GitCodeSearch.Converters;
 /// <summary>
 /// Checks a radio button when the bound enum has the value named by the parameter, and sets that value when it is checked.
 /// </summary>
-public class EnumMatchConverter : IValueConverter
+internal class EnumMatchConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object? parameter, CultureInfo culture) =>
         value is Enum e && parameter is string name && string.Equals(e.ToString(), name, StringComparison.Ordinal);

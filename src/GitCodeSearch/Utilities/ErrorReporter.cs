@@ -8,7 +8,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Shows the errors nobody handled, so that one failed action does not close the application.
 /// </summary>
-public static class ErrorReporter
+internal static class ErrorReporter
 {
     private static bool isShowing_;
 

@@ -7,7 +7,7 @@ using GitCodeSearch.Model;
 namespace GitCodeSearch.Search.Result;
 
 /// <param name="TrimmedLength">Number of leading white space characters removed from <paramref name="Text"/>, <paramref name="Column"/> counts them.</param>
-public record FileContentSearchResult(string Text, string Path, int Line, int Column, int Length, FileContentSearchQuery Query, int TrimmedLength = 0) : ISearchResult
+internal record FileContentSearchResult(string Text, string Path, int Line, int Column, int Length, FileContentSearchQuery Query, int TrimmedLength = 0) : ISearchResult
 {
     private int MatchStart => System.Math.Clamp(Column - 1 - TrimmedLength, 0, Text.Length);
     private int MatchEnd => System.Math.Clamp(MatchStart + Length, MatchStart, Text.Length);

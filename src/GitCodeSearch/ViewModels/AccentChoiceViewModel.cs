@@ -6,7 +6,7 @@ namespace GitCodeSearch.ViewModels;
 /// One accent color offered in the settings.
 /// </summary>
 /// <param name="value">The <see cref="Model.Settings.AccentColor"/> it sets.</param>
-public class AccentChoiceViewModel(string name, string value, Color color) : ViewModelBase
+internal class AccentChoiceViewModel(string name, string value, Color color) : ViewModelBase
 {
     public string Name { get; } = name;
 

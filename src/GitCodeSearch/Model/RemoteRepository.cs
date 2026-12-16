@@ -9,7 +9,7 @@ namespace GitCodeSearch.Model;
 /// </summary>
 /// <param name="WebUrl">The repository page, e.g. "https://github.com/org/repo", without user name, password or ".git".</param>
 /// <param name="IsGitLab">GitLab puts "-/" before the commit and file pages.</param>
-public partial record RemoteRepository(string WebUrl, bool IsGitLab)
+internal partial record RemoteRepository(string WebUrl, bool IsGitLab)
 {
     /// <summary>
     /// Returns null when the remote has no web page: a local path, a file:// address, or no address at all.

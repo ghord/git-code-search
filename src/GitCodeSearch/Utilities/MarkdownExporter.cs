@@ -3,7 +3,9 @@ using GitCodeSearch.Search;
 using GitCodeSearch.Search.Result;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -12,7 +14,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Writes search results as Markdown, a table per repository with links to the files and commits in the remote service.
 /// </summary>
-public class MarkdownExporter
+internal class MarkdownExporter
 {
     private const int MaxCodeLength = 200;
 

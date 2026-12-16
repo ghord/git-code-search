@@ -6,11 +6,13 @@ using System.Runtime.InteropServices;
 
 namespace GitCodeSearch.Utilities;
 
-public static class ExplorerHelper
+internal static class ExplorerHelper
 {
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("shell32.dll", SetLastError = true)]
     public static extern int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In, MarshalAs(UnmanagedType.LPArray)] nint[] apidl, uint dwFlags);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("shell32.dll", SetLastError = true)]
     public static extern void SHParseDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, nint bindingContext, [Out] out nint pidl, uint sfgaoIn, [Out] out uint psfgaoOut);
 
@@ -121,7 +123,7 @@ public static class ExplorerHelper
     /// </summary>
     internal static string? GetCmdArguments(string command, string folderPath)
     {
-        if (folderPath.Contains('%') || folderPath.Contains('"'))
+        if (folderPath.Contains('%', StringComparison.Ordinal) || folderPath.Contains('"', StringComparison.Ordinal))
             return null;
 
         return $"/d /c {command} \"{folderPath}\"";

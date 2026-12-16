@@ -14,7 +14,7 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class MainViewModel : ViewModelBase, IPreviewHost
+internal class MainViewModel : ViewModelBase, IPreviewHost
 {
     public MainViewModel()
     {
@@ -240,7 +240,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             branches.Remove(branch);
         }
 
-        foreach (var branch in branches.OrderBy(branch => branch.ToLower()))
+        foreach (var branch in branches.OrderBy(branch => branch.ToUpperInvariant()))
         {
             Branches.Add(new Branch(branch));
         }

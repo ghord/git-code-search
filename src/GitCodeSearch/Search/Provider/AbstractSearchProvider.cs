@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace GitCodeSearch.Search.Provider;
 
-public abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvider
+internal abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvider
 {
     public abstract Repository Repository { get; }
     public abstract IEnumerable<string> GetArguments();

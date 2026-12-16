@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace GitCodeSearch.Views;
 
-public class RepositoryGroupDescription : GroupDescription
+internal class RepositoryGroupDescription : GroupDescription
 {
     public override object? GroupNameFromItem(object item, int level, CultureInfo culture) => item switch
     {
@@ -21,7 +21,7 @@ public class RepositoryGroupDescription : GroupDescription
 /// <summary>
 /// Results without a file (commits, errors) get an empty group name, which the view renders without a header.
 /// </summary>
-public class FileGroupDescription : GroupDescription
+internal class FileGroupDescription : GroupDescription
 {
     public override object GroupNameFromItem(object item, int level, CultureInfo culture) => item switch
     {

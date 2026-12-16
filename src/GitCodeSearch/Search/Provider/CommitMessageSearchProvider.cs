@@ -7,7 +7,7 @@ using System.Globalization;
 
 namespace GitCodeSearch.Search.Provider;
 
-public class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : AbstractSearchProvider(Query)
+internal class CommitMessageSearchProvider(CommitMessageSearchQuery Query) : AbstractSearchProvider(Query)
 {
     public override Repository Repository => Query.Repository;
 

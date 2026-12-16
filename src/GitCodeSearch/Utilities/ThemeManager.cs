@@ -13,7 +13,7 @@ using System.Windows.Media;
 
 namespace GitCodeSearch.Utilities;
 
-public static class ThemeManager
+internal static class ThemeManager
 {
     public const string AutoPreviewTheme = "auto";
 

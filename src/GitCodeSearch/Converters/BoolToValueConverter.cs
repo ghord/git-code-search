@@ -4,7 +4,7 @@ using System.Windows.Data;
 
 namespace GitCodeSearch.Converters;
 
-public class BoolToValueConverter : IValueConverter
+internal class BoolToValueConverter : IValueConverter
 {
     public object? TrueValue { get; set; }
 

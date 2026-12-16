@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
-public record RepositoryBranch(Repository Repository, Branch Branch)
+internal record RepositoryBranch(Repository Repository, Branch Branch)
 {
     private const string DefaultRemote = "origin";
 

@@ -13,7 +13,7 @@ using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
-public class RepositoryStatusViewModel : ViewModelBase
+internal class RepositoryStatusViewModel : ViewModelBase
 {
     private static readonly TimeSpan ActivationRefreshInterval = TimeSpan.FromSeconds(10);
     internal const int MaxParallelStatusQueries = 4;

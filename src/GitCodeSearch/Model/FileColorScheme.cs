@@ -5,7 +5,7 @@ namespace GitCodeSearch.Model;
 /// <summary>
 /// A predefined set of file colors; picking it in the settings fills the file color rules, which stay editable.
 /// </summary>
-public record FileColorScheme(string Name, string Description, IReadOnlyList<FileColor> Colors, string OtherFilesColor)
+internal record FileColorScheme(string Name, string Description, IReadOnlyList<FileColor> Colors, string OtherFilesColor)
 {
     public static FileColorScheme Default { get; } = new(
         "Default", "The original colors, one per common file type.",

@@ -8,7 +8,7 @@ namespace GitCodeSearch.Utilities;
 /// The Monaco language which colors a file in the preview, chosen by its name.
 /// Only languages of the Monaco in the Monaco folder: basic-languages, and css, html, json and typescript in language.
 /// </summary>
-public static class PreviewLanguages
+internal static class PreviewLanguages
 {
     public const string PlainText = "plaintext";
 

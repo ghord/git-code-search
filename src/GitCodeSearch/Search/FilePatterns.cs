@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace GitCodeSearch.Search;
 
-public static class FilePatterns
+internal static class FilePatterns
 {
     /// <summary>
     /// Splits the file filter, e.g. "*.cs; *.xaml", into git pathspecs.

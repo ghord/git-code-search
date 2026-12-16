@@ -8,6 +8,7 @@
         xmlns:views="clr-namespace:GitCodeSearch.Views"
         xmlns:converters="clr-namespace:GitCodeSearch.Converters"
         xmlns:utilities="clr-namespace:GitCodeSearch.Utilities"
+        x:ClassModifier="internal"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         WindowStartupLocation="CenterScreen"
         xmlns:local="clr-namespace:GitCodeSearch"

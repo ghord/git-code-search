@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
-public class Repositories : List<Repository>
+internal class Repositories : List<Repository>
 {
     public async Task<HashSet<string>> GetAllBranchesAsync()
     {

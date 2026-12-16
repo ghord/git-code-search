@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace GitCodeSearch.Utilities;
 
-public static class BatchingExtensions
+internal static class BatchingExtensions
 {
     /// <summary>
     /// Enumerates <paramref name="source"/> on the thread pool and passes its items in order to <paramref name="onItem"/>

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace GitCodeSearch.Model;
 
-public record RepositoryStatus(string Branch, string? Upstream, int Ahead, int Behind, int Changes, int Untracked, DateTime? LastFetch)
+internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int Behind, int Changes, int Untracked, DateTime? LastFetch)
 {
     public bool HasChanges => Changes > 0 || Untracked > 0;
 

@@ -11,7 +11,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Brushes for the file names in the search results, from the file colors of the settings.
 /// </summary>
-public static class FileColors
+internal static class FileColors
 {
     /// <summary>
     /// Contrast a file name keeps to the background of the results, the WCAG minimum for normal text:

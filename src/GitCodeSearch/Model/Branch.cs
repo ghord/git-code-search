@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace GitCodeSearch.Model;
 
 [JsonConverter(typeof(BranchConverter))]
-public class Branch(string branch)
+internal class Branch(string branch)
 {
     public static readonly Branch Empty = new(string.Empty);
 

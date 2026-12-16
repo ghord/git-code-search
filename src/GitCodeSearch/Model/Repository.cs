@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
-public class Repository(string path, bool active) : INotifyPropertyChanged
+internal class Repository(string path, bool active) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 

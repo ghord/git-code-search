@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Search.Result;
 
-public enum FileChangeType
+internal enum FileChangeType
 {
     Added,
     Modified,
@@ -15,7 +15,7 @@ public enum FileChangeType
     Other
 }
 
-public record CodeHistorySearchResult(string Message, string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime,
+internal record CodeHistorySearchResult(string Message, string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime,
         FileChangeType ChangeType, string Path, string OldPath, CodeHistorySearchQuery HistoryQuery)
     : CommitMessageSearchResult(Message, Hash, LongHash, Author, DateTime, HistoryQuery)
 {

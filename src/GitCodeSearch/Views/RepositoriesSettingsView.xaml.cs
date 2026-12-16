@@ -10,7 +10,7 @@ namespace GitCodeSearch.Views;
 /// <summary>
 /// Interaction logic for RepositoriesSettingsView.xaml
 /// </summary>
-public partial class RepositoriesSettingsView : UserControl
+internal partial class RepositoriesSettingsView : UserControl
 {
     public RepositoriesSettingsView()
     {

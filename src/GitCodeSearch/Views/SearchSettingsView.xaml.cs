@@ -5,7 +5,7 @@ namespace GitCodeSearch.Views;
 /// <summary>
 /// Interaction logic for SearchSettingsView.xaml
 /// </summary>
-public partial class SearchSettingsView : UserControl
+internal partial class SearchSettingsView : UserControl
 {
     public SearchSettingsView()
     {

@@ -3,7 +3,7 @@ using System.Windows.Data;
 
 namespace GitCodeSearch.Converters;
 
-public class EnumConverter : IValueConverter
+internal class EnumConverter : IValueConverter
 {
     public Type? EnumType { get; set; }
 

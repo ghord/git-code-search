@@ -10,7 +10,7 @@ namespace GitCodeSearch.Search.Provider;
 /// <summary>
 /// Finds commits which added or removed the searched text (git log -S / -G) and reports every matching file.
 /// </summary>
-public class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractSearchProvider(Query)
+internal class CodeHistorySearchProvider(CodeHistorySearchQuery Query) : AbstractSearchProvider(Query)
 {
     private const char CommitSeparator = '\x1e';
 
