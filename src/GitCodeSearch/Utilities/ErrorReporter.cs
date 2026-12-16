@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -48,6 +49,8 @@ internal static class ErrorReporter
     /// <summary>
     /// Runs a task nobody waits for, reporting its error instead of losing it.
     /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "The last handler of a task nobody waits for: every error is reported, none is lost.")]
     public static async void Forget(this Task task)
     {
         try

@@ -407,7 +407,7 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
                 .ConfigureAwait(true);
             AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
         }
-        catch (Exception e)
+        catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
             System.Diagnostics.Debug.WriteLine(e);
         }

@@ -6,6 +6,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Web;
 using System.Windows;
@@ -48,7 +49,8 @@ namespace GitCodeSearch.Views
                     .ConfigureAwait(true);
                 WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
             }
-            catch (Exception e)
+            catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException
+                or IOException or UnauthorizedAccessException)
             {
                 // an async void method would take the application down, without WebView2 only the preview stays empty
                 Debug.WriteLine(e);

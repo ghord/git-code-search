@@ -7,6 +7,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Web;
@@ -57,7 +58,8 @@ internal partial class PreviewView : UserControl
             };
             WebView.Source = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Monaco\index.html"));
         }
-        catch (Exception e)
+        catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException
+            or IOException or UnauthorizedAccessException)
         {
             // an async void method would take the application down, without WebView2 only the preview stays empty
             System.Diagnostics.Debug.WriteLine(e);

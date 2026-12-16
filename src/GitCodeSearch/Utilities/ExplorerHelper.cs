@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -57,7 +58,7 @@ internal static class ExplorerHelper
             explorerProcess.StartInfo.Arguments = $"\"{filePath.Replace('/', '\\')}\"";
             explorerProcess.Start();
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
         }
@@ -88,7 +89,7 @@ internal static class ExplorerHelper
             process.WaitForExit(10_000);
             return !process.HasExited || process.ExitCode == 0;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
             return false;
@@ -108,7 +109,7 @@ internal static class ExplorerHelper
             using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;")]);
             return true;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
             return false;
@@ -173,7 +174,7 @@ internal static class ExplorerHelper
         {
             using var _ = Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = url });
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
         }

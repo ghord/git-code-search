@@ -3,6 +3,7 @@ using Microsoft.Win32.SafeHandles;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -21,6 +22,14 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal static class GitProcess
 {
+    /// <summary>
+    /// Whether <paramref name="exception"/> is a failure of running git: git cannot be started, e.g. it is not installed
+    /// or the folder of the repository is gone (<see cref="Win32Exception"/>), the process was already disposed
+    /// (<see cref="InvalidOperationException"/>), or its output could not be read (<see cref="IOException"/>).
+    /// </summary>
+    public static bool IsGitFailure(Exception exception) =>
+        exception is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException;
+
     /// <summary>
     /// Returns the output lines of git, decoded as UTF-8: what git itself writes, e.g. paths, branches and commit messages.
     /// Its error output is not a line: when git fails, it goes to <paramref name="onError"/>.

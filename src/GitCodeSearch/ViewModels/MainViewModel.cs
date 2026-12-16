@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -369,7 +370,8 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
                 }
             }
         }
-        catch (Exception e)
+        // any other error (e.g. of git, for the remote links) is reported by the command
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
             MessageBox.Show(e.ToString());
         }

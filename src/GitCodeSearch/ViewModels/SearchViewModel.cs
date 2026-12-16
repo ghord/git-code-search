@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -344,7 +345,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None)
                 .ConfigureAwait(true);
         }
-        catch (Exception e)
+        // a newer selection cancels the preview
+        catch (Exception e) when (GitProcess.IsGitFailure(e) || e is OperationCanceledException)
         {
             Debug.WriteLine(e);
         }
@@ -424,7 +426,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         {
             Clipboard.SetText(new Uri(searchResult.FullPath).LocalPath);
         }
-        catch (Exception e)
+        // the clipboard may be held by another application
+        catch (Exception e) when (e is ExternalException or UriFormatException)
         {
             Debug.WriteLine(e);
         }
@@ -490,7 +493,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         {
             Clipboard.SetText(new Uri(searchResult.FullPath).LocalPath);
         }
-        catch (Exception e)
+        // the clipboard may be held by another application
+        catch (Exception e) when (e is ExternalException or UriFormatException)
         {
             Debug.WriteLine(e);
         }

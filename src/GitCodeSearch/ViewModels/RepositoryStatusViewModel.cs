@@ -141,7 +141,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
             return await repository.GetStatusAsync(token)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (GitProcess.IsGitFailure(ex) || ex is OperationCanceledException)
         {
             Debug.WriteLine($"Failed to get status of {repository.Path}: {ex.Message}");
             return null;
@@ -185,7 +185,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
             await AutoFetchAsync()
                 .ConfigureAwait(true);
         }
-        catch (Exception ex)
+        // FetchAllAsync keeps the error of each repository; anything else is a bug, shown by the application
+        catch (Exception ex) when (GitProcess.IsGitFailure(ex))
         {
             Debug.WriteLine($"Auto fetch failed: {ex.Message}");
         }
