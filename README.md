@@ -78,7 +78,7 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`.
 
 - Windows 10 or 11
 - [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Git](https://git-scm.com/) on the `PATH`
+- [Git](https://git-scm.com/) 2.44 or newer on the `PATH`; older versions of `git grep` reject `--end-of-options`, and the content search finds nothing
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), part of current Windows versions, for the preview
 
 ## Building
