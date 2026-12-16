@@ -334,6 +334,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
             SearchController.UpdateGrouping();
             SearchController.RefreshResults();
             RepositoryStatus.UpdateAutoFetch();
+            GlobalHotKeyChanged?.Invoke();
         }
 
         // a fetch in the settings changes the status even when they are cancelled
@@ -403,6 +404,30 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     {
         SearchController.Clear();
     }
+    #endregion
+
+    #region Global shortcut
+
+    /// <summary>
+    /// The settings of the global shortcut may have changed, the window registers it again.
+    /// </summary>
+    public event Action? GlobalHotKeyChanged;
+
+    /// <summary>
+    /// The global shortcut brought up the window: the text of the clipboard (if the settings want it) becomes the searched text,
+    /// and is searched at once if they want that too.
+    /// </summary>
+    /// <param name="clipboard">The text of the clipboard, null when it holds none.</param>
+    public void OnGlobalHotKey(string? clipboard)
+    {
+        if (!Settings.Current.PasteClipboardOnHotKey || ClipboardSearchText.Prepare(clipboard, IsRegex) is not { } text)
+            return;
+
+        SearchController.SearchText = text;
+        if (Settings.Current.SearchOnHotKey && SearchCommand.CanExecute(null))
+            SearchCommand.Execute(null);
+    }
+
     #endregion
 
     #region Command palette

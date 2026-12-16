@@ -56,6 +56,36 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+
+            <!-- Global shortcut: brings up the window from any application -->
+            <Border Style="{StaticResource SettingCard}">
+                <StackPanel>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"
+                                  IsChecked="{Binding GlobalHotKeyEnabled}" AutomationProperties.Name="Global shortcut" />
+                        <StackPanel>
+                            <TextBlock Text="Global shortcut" Style="{StaticResource SettingTitle}" />
+                            <TextBlock Style="{StaticResource SettingDescription}"
+                                       Text="Brings up Git Code Search from any application while it runs. Click the box and press the keys of the shortcut." />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel Margin="0,10,0,0" IsEnabled="{Binding GlobalHotKeyEnabled}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="GlobalHotKeyBox" Width="200" Height="28" VerticalContentAlignment="Center"
+                                     IsReadOnly="True" IsReadOnlyCaretVisible="False" AutomationProperties.Name="Shortcut keys"
+                                     ToolTip="Press the keys of the shortcut, e.g. Ctrl+Alt+F"
+                                     Text="{Binding GlobalHotKey, Mode=OneWay}" PreviewKeyDown="GlobalHotKeyBox_PreviewKeyDown" />
+                            <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                                       Foreground="{DynamicResource WarningBrush}" Text="{Binding GlobalHotKeyProblem}" />
+                        </StackPanel>
+                        <CheckBox Margin="0,10,0,0" Content="Put the text of the clipboard into the search box"
+                                  IsChecked="{Binding PasteClipboardOnHotKey}" />
+                        <CheckBox Margin="0,6,0,0" Content="Search it at once" IsChecked="{Binding SearchOnHotKey}"
+                                  IsEnabled="{Binding PasteClipboardOnHotKey}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

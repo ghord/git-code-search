@@ -339,6 +339,57 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     public bool UseTabs { get; set; } = Settings.Current.UseTabs;
     public bool GroupResults { get; set; } = Settings.Current.GroupResults;
 
+    public bool GlobalHotKeyEnabled
+    {
+        get;
+        set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(GlobalHotKeyProblem));
+        }
+    } = Settings.Current.GlobalHotKeyEnabled;
+
+    /// <summary>
+    /// Set by pressing the keys in the shortcut box, see <see cref="RecordGlobalHotKey"/>.
+    /// </summary>
+    public string GlobalHotKey
+    {
+        get;
+        set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(GlobalHotKeyProblem));
+        }
+    } = Settings.Current.GlobalHotKey;
+
+    public bool PasteClipboardOnHotKey { get; set; } = Settings.Current.PasteClipboardOnHotKey;
+    public bool SearchOnHotKey { get; set; } = Settings.Current.SearchOnHotKey;
+
+    /// <summary>
+    /// Why the shortcut does not work: a key without Ctrl, Alt or Win, or one which another application registered;
+    /// the latter is known only of the shortcut registered now, the one of the saved settings.
+    /// </summary>
+    public string GlobalHotKeyProblem =>
+        !GlobalHotKeyEnabled ? string.Empty
+        : !HotKey.TryParse(GlobalHotKey, out _) ? "Press Ctrl, Alt or Win together with a key."
+        : string.Equals(GlobalHotKey, Settings.Current.GlobalHotKey, StringComparison.Ordinal) && Settings.Current.GlobalHotKeyEnabled
+            ? GlobalHotKeyRegistration.Problem
+            : string.Empty;
+
+    /// <summary>
+    /// Takes the keys pressed in the shortcut box as the shortcut; the modifier keys alone change nothing yet.
+    /// </summary>
+    /// <returns>Whether the keys made a shortcut.</returns>
+    public bool RecordGlobalHotKey(ModifierKeys modifiers, Key key)
+    {
+        var hotKey = new HotKey(modifiers, key);
+        if (HotKey.IsModifierKey(key))
+            return false;
+
+        GlobalHotKey = hotKey.ToString();
+        return hotKey.IsValid;
+    }
+
     #endregion
 
     #region Branches
@@ -643,6 +694,10 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         ThemeManager.ApplyAccent(Settings.Current.AccentColor);
         Settings.Current.UseTabs = UseTabs;
         Settings.Current.GroupResults = GroupResults;
+        Settings.Current.GlobalHotKeyEnabled = GlobalHotKeyEnabled;
+        Settings.Current.GlobalHotKey = GlobalHotKey;
+        Settings.Current.PasteClipboardOnHotKey = PasteClipboardOnHotKey;
+        Settings.Current.SearchOnHotKey = SearchOnHotKey;
 
         Settings.Current.FavouriteBranches = FavouriteBranches
             .Select(b => b.Trim())

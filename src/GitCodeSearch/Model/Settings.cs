@@ -89,6 +89,26 @@ internal class Settings
     /// </summary>
     public List<string> RecentPaletteCommands { get; set; } = [];
 
+    /// <summary>
+    /// Whether <see cref="GlobalHotKey"/> brings up the window from any application.
+    /// </summary>
+    public bool GlobalHotKeyEnabled { get; set; } = true;
+
+    /// <summary>
+    /// The shortcut for the whole system, e.g. "Ctrl+Alt+F", see <see cref="HotKey"/>.
+    /// </summary>
+    public string GlobalHotKey { get; set; } = HotKey.Default;
+
+    /// <summary>
+    /// Whether the global shortcut puts the text of the clipboard into the search box.
+    /// </summary>
+    public bool PasteClipboardOnHotKey { get; set; } = true;
+
+    /// <summary>
+    /// Whether the global shortcut also starts the search of the text of the clipboard.
+    /// </summary>
+    public bool SearchOnHotKey { get; set; }
+
     public bool UseTabs { get; set; }
 
     public bool GroupResults { get; set; }

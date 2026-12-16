@@ -44,6 +44,10 @@ Open the file, reveal it in Explorer, open the solution that contains it, view t
 
 **Ctrl+Shift+P** (or **F1**) lists every command by name: type a few letters, such as `hp` for *Hide the preview*, and press **Enter**. Besides the commands of the toolbar and their shortcuts it offers the search history, the branches, activating or deactivating a repository, a section of the settings and the theme. The commands used most recently come first.
 
+### Global shortcut
+
+**Ctrl+Alt+F** brings up Git Code Search from any application while it runs, also when it is minimized, with the first line of the clipboard in the search box: copy a name in the editor, press the shortcut and press **Enter**. In a regular expression search the copied text is escaped, so it is found as it is. The shortcut, whether the clipboard is used and whether the search starts at once are set in **Settings** > **Search**.
+
 ### Repository status
 
 The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.
@@ -53,7 +57,7 @@ The status bar shows when repositories have commits to pull or push or uncommitt
 **Settings** (**Ctrl+,**) has four sections:
 
 - **Repositories**: add all git repositories in a folder, choose the active ones, see their branch, upstream, sync state, local changes and last fetch, and set the automatic fetch interval.
-- **Search**: tabs per search, grouping, counting matches in inactive repositories and reporting repositories without the searched branch.
+- **Search**: tabs per search, grouping, counting matches in inactive repositories, reporting repositories without the searched branch, and the global shortcut.
 - **Branches**: favourite branches and a regular expression for branches to hide from the branch list.
 - **Appearance**: light, dark or system theme, the preview editor theme, and the colors of the file names by extension, with predefined schemes, a palette and the Windows color dialog.
 
@@ -78,6 +82,7 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`.
 | **Ctrl+W** | Close the tab |
 | **Ctrl+,** | Settings |
 | **Ctrl+Shift+P**, **F1** | Command palette |
+| **Ctrl+Alt+F** | Bring up the window from any application, with the clipboard in the search box (configurable) |
 
 ## Requirements
 

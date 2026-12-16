@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Model;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using System;
@@ -95,6 +96,12 @@ internal partial class MainWindow : Window
         base.OnSourceInitialized(e);
         var handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(handle)?.AddHook(TitleBarHook);
+
+        globalHotKey_ = new GlobalHotKeyRegistration(handle);
+        HwndSource.FromHwnd(handle)?.AddHook(GlobalHotKeyHook);
+        UpdateGlobalHotKey();
+        ViewModel.GlobalHotKeyChanged += UpdateGlobalHotKey;
+        Closed += (s, e) => globalHotKey_.Unregister();
 
         // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
         int corner = DWMWCP_ROUND;
@@ -251,8 +258,7 @@ internal partial class MainWindow : Window
 
         if (e.Key == Key.F && modifiers is (ModifierKeys.Control | ModifierKeys.Shift) or ModifierKeys.Control)
         {
-            SearchBox.Focus();
-            (SearchBox.Template.FindName("PART_EditableTextBox", SearchBox) as TextBox)?.SelectAll();
+            FocusSearchBox();
             e.Handled = true;
         }
         else if (e.Key == Key.F8 && modifiers is ModifierKeys.None or ModifierKeys.Shift)
@@ -261,6 +267,77 @@ internal partial class MainWindow : Window
             e.Handled = true;
         }
     }
+
+    /// <summary>
+    /// The search box with its text selected, so typing replaces it.
+    /// </summary>
+    private void FocusSearchBox()
+    {
+        SearchBox.Focus();
+        (SearchBox.Template.FindName("PART_EditableTextBox", SearchBox) as TextBox)?.SelectAll();
+    }
+
+    #region Global shortcut
+
+    private GlobalHotKeyRegistration? globalHotKey_;
+
+    private void UpdateGlobalHotKey() =>
+        globalHotKey_?.Update(Settings.Current.GlobalHotKeyEnabled, Settings.Current.GlobalHotKey);
+
+    private IntPtr GlobalHotKeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (GlobalHotKeyRegistration.IsHotKeyMessage(msg, wParam))
+        {
+            handled = true;
+            BringUpFromHotKey();
+        }
+
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Shows the window in front, also when it is minimized or behind other windows, with the text of the clipboard in the search box.
+    /// Windows lets the application which received the shortcut take the foreground.
+    /// </summary>
+    private void BringUpFromHotKey()
+    {
+        if (WindowState == WindowState.Minimized)
+            SystemCommands.RestoreWindow(this);
+
+        Show();
+
+        // an open dialog (e.g. the settings) keeps the window disabled, it comes up instead and the search is left as it is
+        foreach (Window owned in OwnedWindows)
+        {
+            if (owned.IsVisible)
+            {
+                owned.Activate();
+                return;
+            }
+        }
+
+        Activate();
+
+        ViewModel.OnGlobalHotKey(ReadClipboardText());
+        FocusSearchBox();
+    }
+
+    /// <summary>
+    /// The text of the clipboard, null when it holds none or another application keeps it open.
+    /// </summary>
+    private static string? ReadClipboardText()
+    {
+        try
+        {
+            return Clipboard.ContainsText() ? Clipboard.GetText() : null;
+        }
+        catch (ExternalException)
+        {
+            return null;
+        }
+    }
+
+    #endregion
 
     #region Command palette
 
