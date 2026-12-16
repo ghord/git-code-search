@@ -193,7 +193,8 @@ internal abstract class CommandBase : ICommand, INotifyPropertyChanged
 
         try
         {
-            await action(run.Token);
+            await action(run.Token)
+                .ConfigureAwait(true);
         }
         finally
         {

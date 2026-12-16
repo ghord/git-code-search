@@ -212,7 +212,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
             // a large folder takes a while, the window keeps responding
             string root = dialog.FolderName;
-            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root));
+            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root))
+                .ConfigureAwait(true);
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
             {
@@ -261,7 +262,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
 
         try
         {
-            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token));
+            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token).ConfigureAwait(false))
+                .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -288,7 +290,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             for (int i = 0; i < repositories.Count; i++)
             {
                 FetchProgress = $"Fetching {i + 1} of {repositories.Count}: {repositories[i].Name}";
-                await repositories[i].FetchAsync(statusCts_.Token);
+                await repositories[i].FetchAsync(statusCts_.Token)
+                    .ConfigureAwait(true);
             }
         }
         catch (OperationCanceledException)
@@ -301,7 +304,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
             FetchProgress = string.Empty;
         }
 
-        await RefreshStatusAsync();
+        await RefreshStatusAsync()
+            .ConfigureAwait(true);
     }
 
     #endregion
@@ -399,7 +403,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync();
+            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync()
+                .ConfigureAwait(true);
             AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
         }
         catch (Exception e)

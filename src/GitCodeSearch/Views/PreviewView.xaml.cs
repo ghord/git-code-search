@@ -43,14 +43,17 @@ internal partial class PreviewView : UserControl
     {
         try
         {
-                _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
-                await WebView.EnsureCoreWebView2Async(_environment);
+            _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"))
+                .ConfigureAwait(true);
+            await WebView.EnsureCoreWebView2Async(_environment)
+                .ConfigureAwait(true);
 
             WebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             WebView.NavigationCompleted += async (o, e) =>
             {
                 _loadedViewModel = null;
-                    await LoadContentToEditor();
+                await LoadContentToEditor()
+                    .ConfigureAwait(true);
             };
             WebView.Source = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Monaco\index.html"));
         }
@@ -63,7 +66,8 @@ internal partial class PreviewView : UserControl
 
     private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-            await LoadContentToEditor();
+        await LoadContentToEditor()
+            .ConfigureAwait(true);
     }
 
     private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -104,7 +108,8 @@ internal partial class PreviewView : UserControl
                 ? CreateJavascriptToShowHit(viewModel)
                 : CreateJavascriptToLoadContent(viewModel);
             _loadedViewModel = viewModel;
-                await WebView.ExecuteScriptAsync(javaScript);
+            await WebView.ExecuteScriptAsync(javaScript)
+                .ConfigureAwait(true);
         }
     }
 

@@ -57,10 +57,12 @@ internal class RepositoryStatusViewModel : ViewModelBase
 
     public async Task StartAsync()
     {
-        await RefreshAsync();
+        await RefreshAsync()
+            .ConfigureAwait(true);
 
         if (Settings.Current.AutoFetchInterval > 0)
-            await AutoFetchAsync();
+            await AutoFetchAsync()
+                .ConfigureAwait(true);
     }
 
     public void UpdateAutoFetch()
@@ -106,7 +108,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
                 var statuses = new RepositoryStatus?[repositories.Count];
 
                 await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelStatusQueries },
-                    async (i, token) => statuses[i] = await GetStatusAsync(repositories[i], token));
+                    async (i, token) => statuses[i] = await GetStatusAsync(repositories[i], token).ConfigureAwait(false))
+                    .ConfigureAwait(true);
 
                 for (int i = 0; i < repositories.Count; i++)
                 {
@@ -135,7 +138,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
     {
         try
         {
-            return await repository.GetStatusAsync(token);
+            return await repository.GetStatusAsync(token)
+                .ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -178,7 +182,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
     {
         try
         {
-            await AutoFetchAsync();
+            await AutoFetchAsync()
+                .ConfigureAwait(true);
         }
         catch (Exception ex)
         {
@@ -196,7 +201,8 @@ internal class RepositoryStatusViewModel : ViewModelBase
         IsAutoFetching = true;
         try
         {
-            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout);
+            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout)
+                .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -208,6 +214,7 @@ internal class RepositoryStatusViewModel : ViewModelBase
             CurrentRepository = null;
         }
 
-        await RefreshAsync();
+        await RefreshAsync()
+            .ConfigureAwait(true);
     }
 }

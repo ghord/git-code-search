@@ -228,7 +228,8 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     public async Task UpdateBranchesAsync()
     {
         var currentBranch = Branch;
-        var branches = await Settings.Current.Repositories.GetAllBranchesAsync();
+        var branches = await Settings.Current.Repositories.GetAllBranchesAsync()
+            .ConfigureAwait(true);
 
         Branches.Clear();
         Branches.Add(Branch.Empty);
@@ -292,7 +293,8 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         UpdateSearchHistory();
         ShowPreview(null, reveal: false);
         StartRepositoryProgress();
-        await SearchController.SearchAsync(cancellationToken);
+        await SearchController.SearchAsync(cancellationToken)
+            .ConfigureAwait(true);
     }
 
     public bool CanSearch()
@@ -322,7 +324,8 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         {
             viewModel.ApplySettings();
             RaisePropertyChanged(nameof(SearchPlaceholder));
-            await UpdateBranchesAsync();
+            await UpdateBranchesAsync()
+                .ConfigureAwait(true);
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
             SearchController.RefreshResults();
@@ -330,15 +333,18 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         }
 
         // a fetch in the settings changes the status even when they are cancelled
-        await RepositoryStatus.RefreshAsync();
+        await RepositoryStatus.RefreshAsync()
+            .ConfigureAwait(true);
     }
 
     private async Task FetchAllAsync(CancellationToken cancellationToken)
     {
         RepositoryStatus.CancelAutoFetch();
         StartRepositoryProgress();
-        await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken);
-        await RepositoryStatus.RefreshAsync();
+        await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken)
+            .ConfigureAwait(true);
+        await RepositoryStatus.RefreshAsync()
+            .ConfigureAwait(true);
     }
 
     private async Task SaveResultsAsync()
@@ -352,11 +358,14 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
 
                 if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
                 {
-                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results));
+                    // true also inside: the outer await would capture no context on the thread pool
+                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results).ConfigureAwait(true))
+                        .ConfigureAwait(true);
                 }
                 else
                 {
-                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty));
+                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty))
+                        .ConfigureAwait(true);
                 }
             }
         }

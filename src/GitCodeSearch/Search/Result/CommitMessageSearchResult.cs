@@ -12,7 +12,7 @@ internal record CommitMessageSearchResult(string Message, string Hash, string Lo
     /// </summary>
     public async Task<string?> GetCommitRemotePathAsync()
     {
-        return await Query.GetRemoteRepositoryAsync() is { } remote ? GetCommitRemotePath(remote) : null;
+        return await Query.GetRemoteRepositoryAsync().ConfigureAwait(false) is { } remote ? GetCommitRemotePath(remote) : null;
     }
 
     public string GetCommitRemotePath(RemoteRepository remote) => remote.GetCommitUrl(Hash);

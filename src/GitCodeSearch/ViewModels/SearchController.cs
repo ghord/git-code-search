@@ -51,7 +51,8 @@ internal class SearchController(Action<Repository?> OnRepositorySearch, IPreview
 
     public async Task SearchAsync(CancellationToken cancellationToken)
     {
-        await GetOrAddSearchViewModel().SearchAsync(cancellationToken);
+        await GetOrAddSearchViewModel().SearchAsync(cancellationToken)
+            .ConfigureAwait(true);
     }
 
     /// <summary>

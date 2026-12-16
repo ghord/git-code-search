@@ -128,7 +128,7 @@ internal class RepositoryViewModel : ViewModelBase
     /// </summary>
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {
-        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token) : null;
+        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token).ConfigureAwait(true) : null;
     }
 
     public async Task FetchAsync(CancellationToken token)
@@ -136,7 +136,8 @@ internal class RepositoryViewModel : ViewModelBase
         if (!IsRepository())
             return;
 
-        FetchError = await new Repository(Path, Active).FetchAsync(token);
+        FetchError = await new Repository(Path, Active).FetchAsync(token)
+            .ConfigureAwait(true);
     }
 
     private bool IsRepository() => Repository.IsGitRepository(Path);

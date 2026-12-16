@@ -28,7 +28,8 @@ internal static class GitProcess
     public static async IAsyncEnumerable<string> RunLinesAsync(Repository repository, IEnumerable<string> arguments,
         [EnumeratorCancellation] CancellationToken cancellationToken = default, Action<string>? onError = null)
     {
-        await foreach (var line in RunByteLinesAsync(repository, arguments, cancellationToken, onError))
+        await foreach (var line in RunByteLinesAsync(repository, arguments, cancellationToken, onError)
+            .ConfigureAwait(false))
             yield return Encoding.UTF8.GetString(line);
     }
 
@@ -56,7 +57,7 @@ internal static class GitProcess
             var line = new ArrayBufferWriter<byte>();
             int read;
 
-            while ((read = await output.ReadAsync(buffer, cancellationToken)) > 0)
+            while ((read = await output.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
                 int start = 0;
                 int end;
@@ -89,8 +90,10 @@ internal static class GitProcess
             if (line.WrittenCount > 0 && !cancellationToken.IsCancellationRequested)
                 yield return ToLine(line.WrittenSpan);
 
-            await process.WaitForExitAsync(cancellationToken);
-            string error = await errorTask.WaitAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken)
+                .ConfigureAwait(false);
+            string error = await errorTask.WaitAsync(cancellationToken)
+                .ConfigureAwait(false);
 
             if (process.ExitCode != 0 && !string.IsNullOrWhiteSpace(error))
                 onError?.Invoke(error);
@@ -107,7 +110,7 @@ internal static class GitProcess
 
     public static async Task<string> RunAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default)
     {
-        return (await RunWithErrorAsync(repository, arguments, cancellationToken)).Output;
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken).ConfigureAwait(false)).Output;
     }
 
     /// <summary>
@@ -116,7 +119,8 @@ internal static class GitProcess
     /// </summary>
     public static async Task<string> ReadFileAsync(Repository repository, string revision, string path, CancellationToken cancellationToken = default)
     {
-        var (output, _) = await RunCoreAsync(repository, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken, null);
+        var (output, _) = await RunCoreAsync(repository, ["show", "--end-of-options", $"{revision}:{path}"], cancellationToken, null)
+            .ConfigureAwait(false);
         return TextDecoding.DecodeFile(output);
     }
 
@@ -127,7 +131,8 @@ internal static class GitProcess
     public static async Task<(string Output, string Error)> RunWithErrorAsync(Repository repository, IEnumerable<string> arguments,
         CancellationToken cancellationToken = default, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var (output, error) = await RunCoreAsync(repository, arguments, cancellationToken, environment);
+        var (output, error) = await RunCoreAsync(repository, arguments, cancellationToken, environment)
+            .ConfigureAwait(false);
         return (Encoding.UTF8.GetString(output), error);
     }
 
@@ -149,8 +154,10 @@ internal static class GitProcess
         try
         {
             using var registration = git.KillOnCancel(cancellationToken);
-            await Task.WhenAll(outputTask, errorTask);
-            await process.WaitForExitAsync(cancellationToken);
+            await Task.WhenAll(outputTask, errorTask)
+                .ConfigureAwait(false);
+            await process.WaitForExitAsync(cancellationToken)
+                .ConfigureAwait(false);
 
             return (outputTask.Result, process.ExitCode != 0 ? errorTask.Result : string.Empty);
         }
@@ -163,7 +170,8 @@ internal static class GitProcess
     private static async Task<byte[]> ReadAllAsync(Stream stream, CancellationToken cancellationToken)
     {
         using var bytes = new MemoryStream();
-        await stream.CopyToAsync(bytes, cancellationToken);
+        await stream.CopyToAsync(bytes, cancellationToken)
+            .ConfigureAwait(false);
         return bytes.ToArray();
     }
 
@@ -173,7 +181,7 @@ internal static class GitProcess
     public static async Task<string> RunVoidAsync(Repository repository, IEnumerable<string> arguments, CancellationToken cancellationToken = default,
         IReadOnlyDictionary<string, string>? environment = null)
     {
-        return (await RunWithErrorAsync(repository, arguments, cancellationToken, environment)).Error;
+        return (await RunWithErrorAsync(repository, arguments, cancellationToken, environment).ConfigureAwait(false)).Error;
     }
 
     /// <summary>

@@ -30,7 +30,8 @@ internal class MarkdownExporter
     public static async Task<string> ExportAsync(string search, string author, IReadOnlyList<ISearchResult> results)
     {
         var exporter = new MarkdownExporter();
-        await exporter.WriteAsync(search, author, results);
+        await exporter.WriteAsync(search, author, results)
+            .ConfigureAwait(false);
         return exporter.builder_.ToString();
     }
 
@@ -68,9 +69,12 @@ internal class MarkdownExporter
             if (otherResults.Count > 0)
                 builder_.AppendLine();
 
-            await WriteTableAsync(group.OfType<FileContentSearchResult>().ToList());
-            await WriteTableAsync(group.OfType<CodeHistorySearchResult>().ToList());
-            await WriteTableAsync(group.OfType<CommitMessageSearchResult>().Where(r => r is not CodeHistorySearchResult).ToList());
+            await WriteTableAsync(group.OfType<FileContentSearchResult>().ToList())
+                .ConfigureAwait(false);
+            await WriteTableAsync(group.OfType<CodeHistorySearchResult>().ToList())
+                .ConfigureAwait(false);
+            await WriteTableAsync(group.OfType<CommitMessageSearchResult>().Where(r => r is not CodeHistorySearchResult).ToList())
+                .ConfigureAwait(false);
         }
     }
 
@@ -84,7 +88,8 @@ internal class MarkdownExporter
 
         foreach (var result in results)
         {
-            var remote = await GetRemoteAsync(result.Query);
+            var remote = await GetRemoteAsync(result.Query)
+                .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetFileRemotePath(remote.Repository, remote.Branch);
 
             builder_.AppendLine($"| {Link(result.Path, url)} | {result.Line} | {CodeSpan(result.Text)} |");
@@ -103,7 +108,8 @@ internal class MarkdownExporter
 
         foreach (var result in results)
         {
-            var remote = await GetRemoteAsync(result.Query);
+            var remote = await GetRemoteAsync(result.Query)
+                .ConfigureAwait(false);
             string? commitUrl = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
             string? fileUrl = remote == null ? null : result.GetFileRemotePath(remote.Repository);
 
@@ -124,7 +130,8 @@ internal class MarkdownExporter
 
         foreach (var result in results)
         {
-            var remote = await GetRemoteAsync(result.Query);
+            var remote = await GetRemoteAsync(result.Query)
+                .ConfigureAwait(false);
             string? url = remote == null ? null : result.GetCommitRemotePath(remote.Repository);
 
             builder_.AppendLine($"| {Link(result.Hash, url)} | {result.DateTime:yyyy-MM-dd HH:mm} | {Escape(result.Author)} | {Escape(result.Message)} |");
@@ -152,8 +159,9 @@ internal class MarkdownExporter
     /// </summary>
     private static async Task<Remote?> ResolveRemoteAsync(SearchQuery query)
     {
-        Branch branch = await query.ResolveRemoteBranchAsync();
-        return await query.GetRemoteRepositoryAsync(branch) is { } repository ? new Remote(branch, repository) : null;
+        Branch branch = await query.ResolveRemoteBranchAsync()
+            .ConfigureAwait(false);
+        return await query.GetRemoteRepositoryAsync(branch).ConfigureAwait(false) is { } repository ? new Remote(branch, repository) : null;
     }
 
     private static Repository? GetRepository(ISearchResult result) => result switch

@@ -39,7 +39,9 @@ internal static class BatchingExtensions
         var reader = channel.Reader;
         var slice = new Stopwatch();
 
-        while (!cancellationToken.IsCancellationRequested && await reader.WaitToReadAsync(CancellationToken.None))
+        // onItem runs in the context of the caller
+        while (!cancellationToken.IsCancellationRequested && await reader.WaitToReadAsync(CancellationToken.None)
+            .ConfigureAwait(true))
         {
             slice.Restart();
 
@@ -49,13 +51,15 @@ internal static class BatchingExtensions
 
                 if (slice.Elapsed >= timeSlice)
                 {
-                    await YieldAsync();
+                    await YieldAsync()
+                        .ConfigureAwait(true);
                     slice.Restart();
                 }
             }
         }
 
-        await producer;
+        await producer
+            .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
     }
 

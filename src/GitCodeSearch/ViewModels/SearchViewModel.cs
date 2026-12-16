@@ -301,7 +301,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
         {
             // also stopped when the tab is closed or used for the next search
             using var cts = LinkToResults(cancellationToken);
-            await SearchEngine.SearchAsync(cts.Token);
+            await SearchEngine.SearchAsync(cts.Token)
+                .ConfigureAwait(true);
         }
         finally
         {
@@ -340,7 +341,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         try
         {
-            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None);
+            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None)
+                .ConfigureAwait(true);
         }
         catch (Exception e)
         {
@@ -355,8 +357,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         ViewModelBase? preview = result switch
         {
-            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request),
-            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request),
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request).ConfigureAwait(true),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request).ConfigureAwait(true),
             _ => null
         };
 
@@ -375,14 +377,16 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
             ? previous.Content
-            : await searchResult.GetFileContentAsync(cancellationToken);
+            : await searchResult.GetFileContentAsync(cancellationToken)
+                .ConfigureAwait(true);
 
         return new PreviewViewModel(searchResult, content, hits, navigate);
     }
 
     private static async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
     {
-        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
+        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken)
+            .ConfigureAwait(true);
         return new DiffPreviewViewModel(searchResult, original, modified);
     }
 
@@ -396,7 +400,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     /// <summary>
@@ -469,7 +473,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -477,7 +481,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -519,7 +523,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             return;
 
         using var cts = LinkToResults(cancellationToken);
-        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
+        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token)
+            .ConfigureAwait(true);
     }
 
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
@@ -534,7 +539,8 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         SettingsManager.SaveSettings();
 
-        await SearchRepositoryAsync(searchResult, cancellationToken);
+        await SearchRepositoryAsync(searchResult, cancellationToken)
+            .ConfigureAwait(true);
     }
 
     public void Dispose()

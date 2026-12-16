@@ -36,13 +36,16 @@ namespace GitCodeSearch.Views
         {
             try
             {
-                var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
-                await WebView.EnsureCoreWebView2Async(environment);
+                var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"))
+                    .ConfigureAwait(true);
+                await WebView.EnsureCoreWebView2Async(environment)
+                    .ConfigureAwait(true);
 
                 WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(MonacoHostName,
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Monaco"), CoreWebView2HostResourceAccessKind.Allow);
 
-                WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor();
+                WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor()
+                    .ConfigureAwait(true);
                 WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
             }
             catch (Exception e)
@@ -54,14 +57,16 @@ namespace GitCodeSearch.Views
 
         private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            await LoadDiffToEditor();
+            await LoadDiffToEditor()
+                .ConfigureAwait(true);
         }
 
         private async Task LoadDiffToEditor()
         {
             if (WebView.CoreWebView2 != null && DataContext is DiffPreviewViewModel viewModel)
             {
-                await WebView.ExecuteScriptAsync(CreateJavascriptToLoadDiff(viewModel));
+                await WebView.ExecuteScriptAsync(CreateJavascriptToLoadDiff(viewModel))
+                    .ConfigureAwait(true);
             }
         }
 

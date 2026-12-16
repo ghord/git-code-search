@@ -28,8 +28,9 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
     /// </summary>
     public async Task<string?> GetFileRemotePathAsync()
     {
-        Branch remoteBranch = await Query.ResolveRemoteBranchAsync();
-        return await Query.GetRemoteRepositoryAsync(remoteBranch) is { } remote ? GetFileRemotePath(remote, remoteBranch) : null;
+        Branch remoteBranch = await Query.ResolveRemoteBranchAsync()
+            .ConfigureAwait(false);
+        return await Query.GetRemoteRepositoryAsync(remoteBranch).ConfigureAwait(false) is { } remote ? GetFileRemotePath(remote, remoteBranch) : null;
     }
 
     public string GetFileRemotePath(RemoteRepository remote, Branch remoteBranch) => remote.GetFileUrl(remoteBranch.Name, Path, Line);
@@ -39,11 +40,13 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
         // decoded like the lines of the results, so the columns of the hits fit; see TextDecoding
         if (Query.Branch == Branch.Empty && File.Exists(FullPath))
         {
-            return TextDecoding.DecodeFile(await File.ReadAllBytesAsync(FullPath, token));
+            return TextDecoding.DecodeFile(await File.ReadAllBytesAsync(FullPath, token)
+                .ConfigureAwait(false));
         }
 
         string branch = Query.Branch == Branch.Empty ? "HEAD" : Query.Branch;
-        return await GitProcess.ReadFileAsync(Query.Repository, branch, Path, token);
+        return await GitProcess.ReadFileAsync(Query.Repository, branch, Path, token)
+            .ConfigureAwait(false);
     }
 
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";

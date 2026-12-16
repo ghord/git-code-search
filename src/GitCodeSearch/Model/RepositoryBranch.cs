@@ -12,12 +12,14 @@ internal record RepositoryBranch(Repository Repository, Branch Branch)
     /// </summary>
     public async Task<RemoteRepository?> GetRemoteRepositoryAsync()
     {
-        return await GetRemoteRepositoryAsync(await ResolveRemoteBranchAsync());
+        return await GetRemoteRepositoryAsync(await ResolveRemoteBranchAsync().ConfigureAwait(false))
+            .ConfigureAwait(false);
     }
 
     public async Task<RemoteRepository?> GetRemoteRepositoryAsync(Branch remoteBranch)
     {
-        return RemoteRepository.FromRemoteUrl(await GitProcess.RunAsync(Repository, ["remote", "get-url", remoteBranch.Remote]));
+        return RemoteRepository.FromRemoteUrl(await GitProcess.RunAsync(Repository, ["remote", "get-url", remoteBranch.Remote])
+            .ConfigureAwait(false));
     }
 
     public async Task<Branch> ResolveRemoteBranchAsync()
@@ -28,10 +30,10 @@ internal record RepositoryBranch(Repository Repository, Branch Branch)
         }
 
         string localBranch = Branch == Branch.Empty
-            ? (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "HEAD"])).Trim()
+            ? (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "HEAD"]).ConfigureAwait(false)).Trim()
             : Branch.Name;
 
-        string upstream = (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", $"{localBranch}@{{u}}"])).Trim();
+        string upstream = (await GitProcess.RunAsync(Repository, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", $"{localBranch}@{{u}}"]).ConfigureAwait(false)).Trim();
 
         return new Branch(string.IsNullOrEmpty(upstream) ? $"{DefaultRemote}/{localBranch}" : upstream);
     }

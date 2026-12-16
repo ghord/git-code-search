@@ -52,7 +52,9 @@ internal static class ErrorReporter
     {
         try
         {
-            await task;
+            // Report shows a message box
+            await task
+                .ConfigureAwait(true);
         }
         catch (Exception exception)
         {

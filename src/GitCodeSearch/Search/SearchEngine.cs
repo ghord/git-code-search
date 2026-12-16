@@ -42,11 +42,13 @@ namespace GitCodeSearch.Search
                 if (repository.IsActiveRepository())
                 {
                     await SearchRepositoryInternalAsync(searchProvider, cancellationToken)
-                        .ForEachInTimeSlicesAsync(Results.Add, TimeSlice, cancellationToken);
+                        .ForEachInTimeSlicesAsync(Results.Add, TimeSlice, cancellationToken)
+                        .ConfigureAwait(true);
                 }
                 else
                 {
-                    var (count, errorResult) = await CountRepositoryResultsAsync(searchProvider, cancellationToken);
+                    var (count, errorResult) = await CountRepositoryResultsAsync(searchProvider, cancellationToken)
+                        .ConfigureAwait(true);
 
                     if (errorResult != null)
                     {
@@ -82,7 +84,8 @@ namespace GitCodeSearch.Search
                 }
 
                 index++;
-            }, TimeSlice, cancellationToken);
+            }, TimeSlice, cancellationToken)
+                .ConfigureAwait(true);
         }
 
         private static async IAsyncEnumerable<ISearchResult> SearchRepositoryInternalAsync(ISearchProvider provider, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -90,7 +93,8 @@ namespace GitCodeSearch.Search
             string? error = null;
 
             // as bytes: the lines of git grep are in the encoding of each file
-            await foreach (var line in GitProcess.RunByteLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e))
+            await foreach (var line in GitProcess.RunByteLinesAsync(provider.Repository, provider.GetArguments(), cancellationToken, e => error = e)
+                .ConfigureAwait(false))
             {
                 if (provider.TryParseSearchResult(line, out var searchResult))
                     yield return searchResult;
@@ -104,7 +108,8 @@ namespace GitCodeSearch.Search
 
         private static async Task<(int Count, ISearchResult? ErrorResult)> CountRepositoryResultsAsync(ISearchProvider provider, CancellationToken cancellationToken)
         {
-            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken);
+            var (output, error) = await GitProcess.RunWithErrorAsync(provider.Repository, provider.GetCountArguments(), cancellationToken)
+                .ConfigureAwait(false);
 
             int count = 0;
             foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
