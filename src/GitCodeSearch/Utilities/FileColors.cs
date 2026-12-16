@@ -1,6 +1,7 @@
 ﻿using GitCodeSearch.Model;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -11,7 +12,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Brushes for the file names in the search results, from the file colors of the settings.
 /// </summary>
-public static class FileColors
+internal static class FileColors
 {
     /// <summary>
     /// Contrast a file name keeps to the background of the results, the WCAG minimum for normal text:
@@ -23,7 +24,7 @@ public static class FileColors
     private static Color otherFilesColor_ = Colors.Gray;
 
     // the brushes of the colors made readable on the background they were made for
-    private static Dictionary<string, Brush>? brushes_;
+    private static Dictionary<string, SolidColorBrush>? brushes_;
     private static Brush otherFiles_ = Brushes.Gray;
     private static Color? brushesBackground_;
 
@@ -108,6 +109,8 @@ public static class FileColors
     /// <summary>
     /// "cs; *.csproj, .xml" gives ".cs", ".csproj" and ".xml".
     /// </summary>
+    [SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
+        Justification = "Shown to the user (the sample file name), where extensions are lowercase; compared ignoring the case.")]
     public static IEnumerable<string> ParseExtensions(string? extensions) =>
         (extensions ?? string.Empty)
             .Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries)
@@ -132,7 +135,7 @@ public static class FileColors
         return true;
     }
 
-    private static Brush CreateBrush(Color color)
+    private static SolidColorBrush CreateBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
         brush.Freeze();

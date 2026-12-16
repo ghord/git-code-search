@@ -1,11 +1,11 @@
-﻿using GitCodeSearch.Model;
-using GitCodeSearch.Utilities;
+﻿using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Web;
 using System.Windows;
@@ -15,7 +15,7 @@ using System.Windows.Controls;
 
 namespace GitCodeSearch.Views
 {
-    public partial class DiffPreviewView : UserControl
+    internal partial class DiffPreviewView : UserControl
     {
         /// <summary>
         /// Monaco computes the diff in a web worker, which cannot be loaded from a file:// URL
@@ -36,16 +36,20 @@ namespace GitCodeSearch.Views
         {
             try
             {
-                var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"));
-                await WebView.EnsureCoreWebView2Async(environment);
+                var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(Path.GetTempPath(), "GitCodeSearch"))
+                    .ConfigureAwait(true);
+                await WebView.EnsureCoreWebView2Async(environment)
+                    .ConfigureAwait(true);
 
                 WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(MonacoHostName,
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Monaco"), CoreWebView2HostResourceAccessKind.Allow);
 
-                WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor();
+                WebView.NavigationCompleted += async (o, e) => await LoadDiffToEditor()
+                    .ConfigureAwait(true);
                 WebView.Source = new Uri($"https://{MonacoHostName}/diff.html");
             }
-            catch (Exception e)
+            catch (Exception e) when (e is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException
+                or IOException or UnauthorizedAccessException)
             {
                 // an async void method would take the application down, without WebView2 only the preview stays empty
                 Debug.WriteLine(e);
@@ -54,14 +58,16 @@ namespace GitCodeSearch.Views
 
         private async void UserControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            await LoadDiffToEditor();
+            await LoadDiffToEditor()
+                .ConfigureAwait(true);
         }
 
         private async Task LoadDiffToEditor()
         {
             if (WebView.CoreWebView2 != null && DataContext is DiffPreviewViewModel viewModel)
             {
-                await WebView.ExecuteScriptAsync(CreateJavascriptToLoadDiff(viewModel));
+                await WebView.ExecuteScriptAsync(CreateJavascriptToLoadDiff(viewModel))
+                    .ConfigureAwait(true);
             }
         }
 

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Search.Result;
 
-public enum FileChangeType
+internal enum FileChangeType
 {
     Added,
     Modified,
@@ -15,7 +15,7 @@ public enum FileChangeType
     Other
 }
 
-public record CodeHistorySearchResult(string Message, string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime,
+internal record CodeHistorySearchResult(string Message, string Hash, string LongHash, string ParentHash, string Author, DateTime DateTime,
         FileChangeType ChangeType, string Path, string OldPath, CodeHistorySearchQuery HistoryQuery)
     : CommitMessageSearchResult(Message, Hash, LongHash, Author, DateTime, HistoryQuery)
 {
@@ -36,7 +36,7 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
     /// Null when the remote has no web page.
     /// </summary>
     public async Task<string?> GetFileRemotePathAsync() =>
-        await Query.GetRemoteRepositoryAsync() is { } remote ? GetFileRemotePath(remote) : null;
+        await Query.GetRemoteRepositoryAsync().ConfigureAwait(false) is { } remote ? GetFileRemotePath(remote) : null;
 
     /// <summary>
     /// A deleted file no longer exists in the commit itself, so it is shown from the parent commit.
@@ -60,7 +60,7 @@ public record CodeHistorySearchResult(string Message, string Hash, string LongHa
             ? Task.FromResult(string.Empty)
             : GitProcess.ReadFileAsync(Query.Repository, LongHash, Path, cancellationToken);
 
-        return (await originalTask, await modifiedTask);
+        return (await originalTask.ConfigureAwait(false), await modifiedTask.ConfigureAwait(false));
     }
 
     public override string ToString() => $"{Hash};{Author};{DateTime:yyyy-MM-dd HH:mm:ss};{ChangeTypeSymbol};{Path};{Message}";

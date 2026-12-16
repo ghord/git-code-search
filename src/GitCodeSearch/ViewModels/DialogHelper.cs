@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace GitCodeSearch.ViewModels;
 
-public static class DialogHelper
+internal static class DialogHelper
 {
     /// <param name="closing">Called with the window when it closes, e.g. to remember its size.</param>
     public static bool ShowDialog(UserControl view, string title, double width = 800, double height = 600,

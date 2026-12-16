@@ -7,7 +7,7 @@ namespace GitCodeSearch.Converters;
 /// <summary>
 /// Returns the directory of a git path, kept with '/' separators; a file in the repository root has an empty directory.
 /// </summary>
-public class DirectoryNameConverter : IValueConverter
+internal class DirectoryNameConverter : IValueConverter
 {
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {

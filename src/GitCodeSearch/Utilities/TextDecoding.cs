@@ -8,7 +8,7 @@ namespace GitCodeSearch.Utilities;
 /// Decodes the content of files, which git gives as it is stored: UTF-8 mostly, but older files are often in the
 /// ANSI code page of Windows, e.g. Windows-1250 for Polish, where a 'ą' is one byte that is no UTF-8 at all.
 /// </summary>
-public static class TextDecoding
+internal static class TextDecoding
 {
     /// <summary>
     /// The ANSI code page of the user's language (Windows-1250 for Polish), for text which is no UTF-8.

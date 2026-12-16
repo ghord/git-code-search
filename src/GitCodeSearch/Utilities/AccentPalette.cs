@@ -9,7 +9,7 @@ namespace GitCodeSearch.Utilities;
 /// <param name="ItemSelection">The selected item of a list, a little stronger than <paramref name="Selection"/>, so it shows among many rows;
 /// the text on it keeps its own colors.</param>
 /// <param name="ItemSelectionHover">The selected item of a list under the mouse.</param>
-public record AccentPalette(Color Accent, Color Border, Color Hover, Color Pressed, Color Focus, Color Selection, Color OnAccent,
+internal record AccentPalette(Color Accent, Color Border, Color Hover, Color Pressed, Color Focus, Color Selection, Color OnAccent,
     Color ItemSelection, Color ItemSelectionHover)
 {
     /// <summary>

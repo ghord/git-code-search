@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,13 +13,11 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 
-#pragma warning disable CA1416 // This call site is reachable on all platforms. '{0}' is only supported on: 'Windows' 7.0 and later.
-
 namespace GitCodeSearch.ViewModels;
 
-public class SettingsViewModel : ViewModelBase
+internal class SettingsViewModel : ViewModelBase, IDisposable
 {
-    public enum SettingsSection
+    internal enum SettingsSection
     {
         Repositories,
         Search,
@@ -29,7 +26,7 @@ public class SettingsViewModel : ViewModelBase
     }
 
     /// <param name="Glyph">Icon of the section in the icon font.</param>
-    public record SectionInfo(SettingsSection Section, string Title, string Glyph, string Description);
+    internal record SectionInfo(SettingsSection Section, string Title, string Glyph, string Description);
 
     public static IReadOnlyList<SectionInfo> Sections { get; } =
     [
@@ -88,7 +85,7 @@ public class SettingsViewModel : ViewModelBase
 
     public SettingsSection SelectedSection
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
@@ -105,7 +102,7 @@ public class SettingsViewModel : ViewModelBase
 
     public string RepositoryFilter
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -119,7 +116,7 @@ public class SettingsViewModel : ViewModelBase
     /// </summary>
     public bool ShowActiveOnly
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -169,13 +166,13 @@ public class SettingsViewModel : ViewModelBase
 
     public bool IsFetching
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string FetchProgress
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -207,16 +204,17 @@ public class SettingsViewModel : ViewModelBase
         if (dialog.ShowDialog() == true && !string.IsNullOrEmpty(dialog.FolderName))
         {
             var gitRepositories = Repositories
-                .Select(g => g.Path.ToLowerInvariant())
-                .ToHashSet();
+                .Select(g => g.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             // a large folder takes a while, the window keeps responding
             string root = dialog.FolderName;
-            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root));
+            List<string> repositories = await Task.Run(() => RepositoryFinder.Find(root))
+                .ConfigureAwait(true);
             List<RepositoryViewModel> added = [];
             foreach (string repositoryPath in repositories)
             {
-                if (!gitRepositories.Contains(repositoryPath.ToLowerInvariant()))
+                if (!gitRepositories.Contains(repositoryPath))
                     added.Add(new RepositoryViewModel(repositoryPath));
             }
 
@@ -250,7 +248,7 @@ public class SettingsViewModel : ViewModelBase
 
     private Task RefreshStatusAsync() => RefreshStatusAsync([.. Repositories]);
 
-    private async Task RefreshStatusAsync(IReadOnlyList<RepositoryViewModel> repositories)
+    private async Task RefreshStatusAsync(List<RepositoryViewModel> repositories)
     {
         var statuses = new RepositoryStatus?[repositories.Count];
         var options = new ParallelOptions
@@ -261,7 +259,8 @@ public class SettingsViewModel : ViewModelBase
 
         try
         {
-            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token));
+            await Parallel.ForAsync(0, repositories.Count, options, async (i, token) => statuses[i] = await repositories[i].GetStatusAsync(token).ConfigureAwait(false))
+                .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -288,7 +287,8 @@ public class SettingsViewModel : ViewModelBase
             for (int i = 0; i < repositories.Count; i++)
             {
                 FetchProgress = $"Fetching {i + 1} of {repositories.Count}: {repositories[i].Name}";
-                await repositories[i].FetchAsync(statusCts_.Token);
+                await repositories[i].FetchAsync(statusCts_.Token)
+                    .ConfigureAwait(true);
             }
         }
         catch (OperationCanceledException)
@@ -301,7 +301,8 @@ public class SettingsViewModel : ViewModelBase
             FetchProgress = string.Empty;
         }
 
-        await RefreshStatusAsync();
+        await RefreshStatusAsync()
+            .ConfigureAwait(true);
     }
 
     #endregion
@@ -318,7 +319,7 @@ public class SettingsViewModel : ViewModelBase
 
     public int AutoFetchMinutes
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
@@ -349,7 +350,7 @@ public class SettingsViewModel : ViewModelBase
     /// </summary>
     public IReadOnlyList<string> AvailableBranches
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -359,7 +360,7 @@ public class SettingsViewModel : ViewModelBase
 
     public string NewFavourite
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
@@ -371,7 +372,7 @@ public class SettingsViewModel : ViewModelBase
 
     public string InvalidBranchRegex
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -381,7 +382,7 @@ public class SettingsViewModel : ViewModelBase
 
     public string? InvalidBranchRegexError
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -391,7 +392,7 @@ public class SettingsViewModel : ViewModelBase
 
     public string HiddenBranchesSummary
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -399,10 +400,11 @@ public class SettingsViewModel : ViewModelBase
     {
         try
         {
-            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync();
+            var branches = await Settings.Current.Repositories.GetAllBranchNamesAsync()
+                .ConfigureAwait(true);
             AvailableBranches = [.. branches.Order(StringComparer.OrdinalIgnoreCase)];
         }
-        catch (Exception e)
+        catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
             System.Diagnostics.Debug.WriteLine(e);
         }
@@ -463,7 +465,7 @@ public class SettingsViewModel : ViewModelBase
 
     public AppTheme Theme
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -484,7 +486,7 @@ public class SettingsViewModel : ViewModelBase
     /// </summary>
     public string AccentColor
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value ?? string.Empty);
@@ -656,5 +658,10 @@ public class SettingsViewModel : ViewModelBase
         Utilities.FileColors.Update(Settings.Current.FileColors, Settings.Current.OtherFilesColor);
 
         SettingsManager.SaveSettings();
+    }
+
+    public void Dispose()
+    {
+        statusCts_?.Dispose();
     }
 }

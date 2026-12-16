@@ -9,7 +9,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// The Windows color dialog (ChooseColor), without the Windows Forms assembly.
 /// </summary>
-public static class ColorDialog
+internal static partial class ColorDialog
 {
     private const int CC_RGBINIT = 0x1;
     private const int CC_FULLOPEN = 0x2;
@@ -28,8 +28,10 @@ public static class ColorDialog
         public IntPtr lpTemplateName;
     }
 
-    [DllImport("comdlg32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool ChooseColor(ref CHOOSECOLOR chooseColor);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("comdlg32.dll", EntryPoint = "ChooseColorW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ChooseColor(ref CHOOSECOLOR chooseColor);
 
     /// <summary>
     /// The 16 custom colors of the dialog, kept while the application runs, as COLORREF (0x00BBGGRR).

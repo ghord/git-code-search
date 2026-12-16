@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace GitCodeSearch.Views;
 
-public class SearchTemplateSelector : DataTemplateSelector
+internal class SearchTemplateSelector : DataTemplateSelector
 {
     public DataTemplate? FileContentTemplate { get; set; }
 

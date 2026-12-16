@@ -1,5 +1,4 @@
 ﻿using GitCodeSearch.Model;
-using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using System;
@@ -18,11 +17,11 @@ namespace GitCodeSearch;
 /// <summary>
 /// Interaction logic for MainWindow.xaml
 /// </summary>
-public partial class MainWindow : Window
+internal partial class MainWindow : Window
 {
     private MainViewModel ViewModel
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -59,11 +58,13 @@ public partial class MainWindow : Window
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     private const int DWMWCP_ROUND = 2;
 
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int index);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("user32.dll")]
+    private static partial int GetSystemMetrics(int index);
 
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private void MinimizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
     private void MaximizeWindow_Executed(object sender, ExecutedRoutedEventArgs e) => SystemCommands.MaximizeWindow(this);
@@ -95,9 +96,9 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(handle)?.AddHook(TitleBarHook);
 
-        // Windows 11 rounds the corners of the window frame; ignored by Windows 10, which has no such attribute
+        // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
         int corner = DWMWCP_ROUND;
-        DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+        _ = DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
     }
 
     /// <summary>

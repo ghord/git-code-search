@@ -35,7 +35,7 @@ internal static class SettingsManager
             using var stream = File.OpenRead(path);
             return JsonSerializer.Deserialize<Settings>(stream) ?? new Settings();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             string? backup = TryBackup(path);
             error = backup == null
@@ -65,7 +65,7 @@ internal static class SettingsManager
         {
             Save(SettingsFilePath, Settings.Current);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             MessageBox.Show($"Error saving settings: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }

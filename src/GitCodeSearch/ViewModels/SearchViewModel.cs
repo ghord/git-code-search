@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -19,7 +20,7 @@ using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SearchViewModel : ViewModelBase
+internal class SearchViewModel : ViewModelBase, IDisposable
 {
     /// <summary>
     /// Previews load asynchronously, only the latest request (of any tab) may reach the pane; it cancels the ones before.
@@ -104,19 +105,19 @@ public class SearchViewModel : ViewModelBase
 
     public bool IsSearching
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public bool HasSearched
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string Summary
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -126,19 +127,19 @@ public class SearchViewModel : ViewModelBase
     /// </summary>
     public int HitCount
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public bool IsEmptyStateVisible
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public string EmptyStateText
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = string.Empty;
 
@@ -147,7 +148,7 @@ public class SearchViewModel : ViewModelBase
     /// </summary>
     public string ResultFilter
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -245,25 +246,25 @@ public class SearchViewModel : ViewModelBase
 
     public string Search
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
     public string Author
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = string.Empty;
 
     public ObservableCollection<ISearchResult> Results
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = [];
 
     public Visibility TabVisibility
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     } = Settings.Current.UseTabs ? Visibility.Visible : Visibility.Collapsed;
 
@@ -301,7 +302,8 @@ public class SearchViewModel : ViewModelBase
         {
             // also stopped when the tab is closed or used for the next search
             using var cts = LinkToResults(cancellationToken);
-            await SearchEngine.SearchAsync(cts.Token);
+            await SearchEngine.SearchAsync(cts.Token)
+                .ConfigureAwait(true);
         }
         finally
         {
@@ -340,9 +342,11 @@ public class SearchViewModel : ViewModelBase
 
         try
         {
-            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None);
+            await ShowPreviewInternalAsync(result, reveal: false, CancellationToken.None)
+                .ConfigureAwait(true);
         }
-        catch (Exception e)
+        // a newer selection cancels the preview
+        catch (Exception e) when (GitProcess.IsGitFailure(e) || e is OperationCanceledException)
         {
             Debug.WriteLine(e);
         }
@@ -355,8 +359,8 @@ public class SearchViewModel : ViewModelBase
 
         ViewModelBase? preview = result switch
         {
-            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request),
-            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request),
+            FileContentSearchResult fileResult => await CreateFilePreviewAsync(fileResult, request).ConfigureAwait(true),
+            CodeHistorySearchResult historyResult => await CreateDiffPreviewAsync(historyResult, request).ConfigureAwait(true),
             _ => null
         };
 
@@ -371,18 +375,21 @@ public class SearchViewModel : ViewModelBase
             .Where(r => r.Query == searchResult.Query && r.Path == searchResult.Path)
             .OrderBy(r => r.Line)
             .ToList();
-        var navigate = (int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
+
+        void navigate(int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
         string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
             ? previous.Content
-            : await searchResult.GetFileContentAsync(cancellationToken);
+            : await searchResult.GetFileContentAsync(cancellationToken)
+                .ConfigureAwait(true);
 
         return new PreviewViewModel(searchResult, content, hits, navigate);
     }
 
-    private async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
+    private static async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
     {
-        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken);
+        var (original, modified) = await searchResult.GetFileChangeAsync(cancellationToken)
+            .ConfigureAwait(true);
         return new DiffPreviewViewModel(searchResult, original, modified);
     }
 
@@ -396,7 +403,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewFileInRemoteAsync(FileContentSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     /// <summary>
@@ -420,7 +427,8 @@ public class SearchViewModel : ViewModelBase
         {
             Clipboard.SetText(new Uri(searchResult.FullPath).LocalPath);
         }
-        catch (Exception e)
+        // the clipboard may be held by another application
+        catch (Exception e) when (e is ExternalException or UriFormatException)
         {
             Debug.WriteLine(e);
         }
@@ -469,7 +477,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ShowCommitAsync(CommitMessageSearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetCommitRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private Task ShowDiffAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken) =>
@@ -477,7 +485,7 @@ public class SearchViewModel : ViewModelBase
 
     private async Task ViewHistoryFileInRemoteAsync(CodeHistorySearchResult searchResult)
     {
-        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync(), searchResult.Query.Repository);
+        OpenRemoteUrl(await searchResult.GetFileRemotePathAsync().ConfigureAwait(true), searchResult.Query.Repository);
     }
 
     private void CopyHistoryPath(CodeHistorySearchResult searchResult)
@@ -486,7 +494,8 @@ public class SearchViewModel : ViewModelBase
         {
             Clipboard.SetText(new Uri(searchResult.FullPath).LocalPath);
         }
-        catch (Exception e)
+        // the clipboard may be held by another application
+        catch (Exception e) when (e is ExternalException or UriFormatException)
         {
             Debug.WriteLine(e);
         }
@@ -519,7 +528,8 @@ public class SearchViewModel : ViewModelBase
             return;
 
         using var cts = LinkToResults(cancellationToken);
-        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token);
+        await SearchEngine.SearchRepositoryAsync(searchResult.Repository, index, cts.Token)
+            .ConfigureAwait(true);
     }
 
     private async Task ActivateRepositoryAsync(InactiveRepositorySearchResult searchResult, CancellationToken cancellationToken)
@@ -534,6 +544,12 @@ public class SearchViewModel : ViewModelBase
 
         SettingsManager.SaveSettings();
 
-        await SearchRepositoryAsync(searchResult, cancellationToken);
+        await SearchRepositoryAsync(searchResult, cancellationToken)
+            .ConfigureAwait(true);
+    }
+
+    public void Dispose()
+    {
+        resultsCts_?.Dispose();
     }
 }

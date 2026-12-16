@@ -8,7 +8,7 @@ namespace GitCodeSearch.Model;
 /// <summary>
 /// Finds the git repositories in a folder and its subfolders, e.g. all the repositories of a work folder.
 /// </summary>
-public static class RepositoryFinder
+internal static class RepositoryFinder
 {
     /// <summary>
     /// A folder the user cannot open (e.g. "System Volume Information" of a drive) is left out instead of ending the search.

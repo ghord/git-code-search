@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
-public class Repository(string path, bool active) : INotifyPropertyChanged
+internal class Repository(string path, bool active) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -23,7 +23,7 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
     [JsonIgnore]
     public RepositoryStatus? Status
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -37,7 +37,7 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
     [JsonIgnore]
     public string? FetchError
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -109,7 +109,8 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
             ? ["fetch", "--all"]
             : ["-c", "credential.interactive=never", "fetch", "--all"];
 
-        string error = await GitProcess.RunVoidAsync(this, arguments, token, interactive ? null : NonInteractiveEnvironment);
+        string error = await GitProcess.RunVoidAsync(this, arguments, interactive ? null : NonInteractiveEnvironment, token)
+            .ConfigureAwait(false);
         return string.IsNullOrWhiteSpace(error) ? null : error.Trim();
     }
 
@@ -128,7 +129,8 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {
         List<string> lines = [];
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], token))
+        await foreach (string line in GitProcess.RunLinesAsync(this, ["--no-optional-locks", "status", "--porcelain=v2", "--branch"], cancellationToken: token)
+            .ConfigureAwait(false))
         {
             lines.Add(line);
         }
@@ -141,9 +143,10 @@ public class Repository(string path, bool active) : INotifyPropertyChanged
 
     public async IAsyncEnumerable<string> GetBranchesAsync()
     {
-        await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"]))
+        await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"])
+            .ConfigureAwait(false))
         {
-            if (line.Contains(" -> "))
+            if (line.Contains(" -> ", StringComparison.Ordinal))
                 continue;
 
             yield return line.Trim();

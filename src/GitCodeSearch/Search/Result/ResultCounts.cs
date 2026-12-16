@@ -8,7 +8,7 @@ namespace GitCodeSearch.Search.Result;
 /// Counts the hits of a result list and the files and repositories they are in, kept up to date by its changes:
 /// counting the whole list after every batch of results would take longer with every batch of a large search.
 /// </summary>
-public sealed class ResultCounts
+internal sealed class ResultCounts
 {
     private readonly Dictionary<(string Repository, string Path), int> files_ = [];
     private readonly Dictionary<string, int> repositories_ = [];

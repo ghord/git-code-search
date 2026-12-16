@@ -2,14 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace GitCodeSearch.ViewModels;
 
-public class RepositoryViewModel : ViewModelBase
+internal class RepositoryViewModel : ViewModelBase
 {
     public RepositoryViewModel(string path, bool active = false)
     {
@@ -27,13 +26,13 @@ public class RepositoryViewModel : ViewModelBase
 
     public bool Active
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
     public string Path
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -58,7 +57,7 @@ public class RepositoryViewModel : ViewModelBase
 
     public RepositoryStatus? Status
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -104,7 +103,7 @@ public class RepositoryViewModel : ViewModelBase
     /// </summary>
     public string? FetchError
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -128,7 +127,7 @@ public class RepositoryViewModel : ViewModelBase
     /// </summary>
     public async Task<RepositoryStatus?> GetStatusAsync(CancellationToken token)
     {
-        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token) : null;
+        return IsRepository() ? await RepositoryStatusViewModel.GetStatusAsync(new Repository(Path, Active), token).ConfigureAwait(true) : null;
     }
 
     public async Task FetchAsync(CancellationToken token)
@@ -136,13 +135,14 @@ public class RepositoryViewModel : ViewModelBase
         if (!IsRepository())
             return;
 
-        FetchError = await new Repository(Path, Active).FetchAsync(token);
+        FetchError = await new Repository(Path, Active).FetchAsync(token)
+            .ConfigureAwait(true);
     }
 
     private bool IsRepository() => Repository.IsGitRepository(Path);
 }
 
-public class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>
+internal class RepositoriesViewModel : ObservableCollection<RepositoryViewModel>
 {
     public RepositoriesViewModel(List<Repository> repositories)
     {

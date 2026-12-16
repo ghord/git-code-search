@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace GitCodeSearch.Model;
 
-public record RepositoryStatus(string Branch, string? Upstream, int Ahead, int Behind, int Changes, int Untracked, DateTime? LastFetch)
+internal record RepositoryStatus(string Branch, string? Upstream, int Ahead, int Behind, int Changes, int Untracked, DateTime? LastFetch)
 {
     public bool HasChanges => Changes > 0 || Untracked > 0;
 
@@ -42,28 +42,29 @@ public record RepositoryStatus(string Branch, string? Upstream, int Ahead, int B
 
         foreach (var line in lines)
         {
-            if (line.StartsWith("# branch.head "))
+            if (line.StartsWith("# branch.head ", StringComparison.Ordinal))
             {
                 branch = line["# branch.head ".Length..];
             }
-            else if (line.StartsWith("# branch.upstream "))
+            else if (line.StartsWith("# branch.upstream ", StringComparison.Ordinal))
             {
                 upstream = line["# branch.upstream ".Length..];
             }
-            else if (line.StartsWith("# branch.ab "))
+            else if (line.StartsWith("# branch.ab ", StringComparison.Ordinal))
             {
                 var parts = line["# branch.ab ".Length..].Split(' ');
                 if (parts.Length == 2)
                 {
-                    int.TryParse(parts[0].TrimStart('+'), out ahead);
-                    int.TryParse(parts[1].TrimStart('-'), out behind);
+                    // a count which is not a number is taken as none
+                    ahead = int.TryParse(parts[0].TrimStart('+'), out int parsedAhead) ? parsedAhead : 0;
+                    behind = int.TryParse(parts[1].TrimStart('-'), out int parsedBehind) ? parsedBehind : 0;
                 }
             }
-            else if (line.StartsWith("1 ") || line.StartsWith("2 ") || line.StartsWith("u "))
+            else if (line.StartsWith("1 ", StringComparison.Ordinal) || line.StartsWith("2 ", StringComparison.Ordinal) || line.StartsWith("u ", StringComparison.Ordinal))
             {
                 changes++;
             }
-            else if (line.StartsWith("? "))
+            else if (line.StartsWith("? ", StringComparison.Ordinal))
             {
                 untracked++;
             }

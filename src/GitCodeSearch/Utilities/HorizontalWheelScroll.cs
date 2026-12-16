@@ -7,7 +7,7 @@ namespace GitCodeSearch.Utilities;
 /// <summary>
 /// Scrolls a <see cref="ScrollViewer"/> horizontally with the vertical mouse wheel.
 /// </summary>
-public static class HorizontalWheelScroll
+internal static class HorizontalWheelScroll
 {
     public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
         "IsEnabled", typeof(bool), typeof(HorizontalWheelScroll), new PropertyMetadata(false, OnIsEnabledChanged));

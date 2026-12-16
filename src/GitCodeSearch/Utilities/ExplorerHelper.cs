@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -6,13 +7,15 @@ using System.Runtime.InteropServices;
 
 namespace GitCodeSearch.Utilities;
 
-public static class ExplorerHelper
+internal static partial class ExplorerHelper
 {
-    [DllImport("shell32.dll", SetLastError = true)]
-    public static extern int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In, MarshalAs(UnmanagedType.LPArray)] nint[] apidl, uint dwFlags);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("shell32.dll", SetLastError = true)]
+    public static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In] nint[] apidl, uint dwFlags);
 
-    [DllImport("shell32.dll", SetLastError = true)]
-    public static extern void SHParseDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, nint bindingContext, [Out] out nint pidl, uint sfgaoIn, [Out] out uint psfgaoOut);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("shell32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial void SHParseDisplayName(string name, nint bindingContext, out nint pidl, uint sfgaoIn, out uint psfgaoOut);
 
     public static void OpenFolderAndSelectItem(string folderPath, string file)
     {
@@ -37,7 +40,9 @@ public static class ExplorerHelper
             fileArray = [nativeFile];
         }
 
-        SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
+        int result = SHOpenFolderAndSelectItems(nativeFolder, (uint)fileArray.Length, fileArray, 0);
+        if (result < 0)
+            Debug.WriteLine($"Failed to open {folderPath} in Explorer: 0x{result:X8}");
 
         Marshal.FreeCoTaskMem(nativeFolder);
         if (nativeFile != nint.Zero)
@@ -55,7 +60,7 @@ public static class ExplorerHelper
             explorerProcess.StartInfo.Arguments = $"\"{filePath.Replace('/', '\\')}\"";
             explorerProcess.Start();
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
         }
@@ -86,7 +91,7 @@ public static class ExplorerHelper
             process.WaitForExit(10_000);
             return !process.HasExited || process.ExitCode == 0;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
             return false;
@@ -103,10 +108,10 @@ public static class ExplorerHelper
         try
         {
             // wt treats ';' as a command separator
-            using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;")]);
+            using var _ = Process.Start(File.Exists(alias) ? alias : "wt.exe", ["-d", folderPath.Replace(";", "\\;", StringComparison.Ordinal)]);
             return true;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
             return false;
@@ -121,7 +126,7 @@ public static class ExplorerHelper
     /// </summary>
     internal static string? GetCmdArguments(string command, string folderPath)
     {
-        if (folderPath.Contains('%') || folderPath.Contains('"'))
+        if (folderPath.Contains('%', StringComparison.Ordinal) || folderPath.Contains('"', StringComparison.Ordinal))
             return null;
 
         return $"/d /c {command} \"{folderPath}\"";
@@ -171,7 +176,7 @@ public static class ExplorerHelper
         {
             using var _ = Process.Start(new ProcessStartInfo { UseShellExecute = true, FileName = url });
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
         }

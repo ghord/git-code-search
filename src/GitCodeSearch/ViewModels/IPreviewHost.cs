@@ -3,7 +3,7 @@ namespace GitCodeSearch.ViewModels;
 /// <summary>
 /// The preview pane of the main window, shared by all search tabs.
 /// </summary>
-public interface IPreviewHost
+internal interface IPreviewHost
 {
     /// <summary>
     /// The file preview currently loaded in the pane, its content is reused when moving within the same file.

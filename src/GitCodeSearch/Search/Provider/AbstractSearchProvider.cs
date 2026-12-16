@@ -1,12 +1,12 @@
 ﻿using GitCodeSearch.Model;
 using GitCodeSearch.Search.Result;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
 
 namespace GitCodeSearch.Search.Provider;
 
-public abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvider
+internal abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvider
 {
     public abstract Repository Repository { get; }
     public abstract IEnumerable<string> GetArguments();
@@ -42,7 +42,7 @@ public abstract class AbstractSearchProvider(SearchQuery query) : ISearchProvide
 
     public virtual bool TryParseErrorResult(string error, [NotNullWhen(true)] out ISearchResult? errorResult)
     {
-        if (error.StartsWith("fatal: unable to resolve revision") || error.StartsWith("fatal: ambiguous argument") || error.StartsWith("fatal: bad revision"))
+        if (error.StartsWith("fatal: unable to resolve revision", StringComparison.Ordinal) || error.StartsWith("fatal: ambiguous argument", StringComparison.Ordinal) || error.StartsWith("fatal: bad revision", StringComparison.Ordinal))
         {
             errorResult = new MissingBranchRepositorySearchResult(query);
             return Settings.Current.WarnOnMissingBranch;

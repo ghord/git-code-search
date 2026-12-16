@@ -9,7 +9,7 @@ namespace GitCodeSearch.ViewModels;
 /// <summary>
 /// One row of the file colors in the settings: the color, the extensions and a sample of a colored file name.
 /// </summary>
-public class FileColorViewModel : ViewModelBase
+internal class FileColorViewModel : ViewModelBase
 {
     private readonly Action onChanged_;
 
@@ -23,7 +23,7 @@ public class FileColorViewModel : ViewModelBase
 
     public string Extensions
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);
@@ -34,7 +34,7 @@ public class FileColorViewModel : ViewModelBase
 
     public string Color
     {
-        get => field;
+        get;
         set
         {
             SetField(ref field, value);

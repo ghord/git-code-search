@@ -2,6 +2,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,11 +11,11 @@ using System.Windows.Data;
 
 namespace GitCodeSearch.ViewModels;
 
-public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost) : ObservableCollection<SearchViewModel>
+internal class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHost PreviewHost) : ObservableCollection<SearchViewModel>
 {
     public string SearchText 
     { 
-        get => field;
+        get;
         set
         {
             field = value;
@@ -24,7 +25,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
 
     public string Author
     {
-        get => field;
+        get;
         set
         {
             field = value;
@@ -34,7 +35,7 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
 
     public int CurrentIndex 
     { 
-        get => field;
+        get;
         set
         {
             field = value;
@@ -51,12 +52,15 @@ public class SearchController(Action<Repository?> OnRepositorySearch, IPreviewHo
 
     public async Task SearchAsync(CancellationToken cancellationToken)
     {
-        await GetOrAddSearchViewModel().SearchAsync(cancellationToken);
+        await GetOrAddSearchViewModel().SearchAsync(cancellationToken)
+            .ConfigureAwait(true);
     }
 
     /// <summary>
     /// Whether the headers of the tabs are shown: each search has a tab of its own (a setting).
     /// </summary>
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
     public bool AreTabsShown => Settings.Current.UseTabs;
 
     public void UpdateTabsVisibility()

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,7 +14,7 @@ using static GitCodeSearch.Utilities.TextFormat;
 
 namespace GitCodeSearch.ViewModels;
 
-public class RepositoryStatusViewModel : ViewModelBase
+internal class RepositoryStatusViewModel : ViewModelBase
 {
     private static readonly TimeSpan ActivationRefreshInterval = TimeSpan.FromSeconds(10);
     internal const int MaxParallelStatusQueries = 4;
@@ -45,22 +46,26 @@ public class RepositoryStatusViewModel : ViewModelBase
     public ICommand RefreshCommand { get; }
     public ICommand CancelAutoFetchCommand { get; }
 
-    public bool HasStatus { get => field; private set => SetField(ref field, value); }
-    public bool NeedsAttention { get => field; private set => SetField(ref field, value); }
-    public string Summary { get => field; private set => SetField(ref field, value); } = string.Empty;
-    public bool IsAutoFetching { get => field; private set => SetField(ref field, value); }
-    public Repository? CurrentRepository { get => field; private set => SetField(ref field, value); }
+    public bool HasStatus { get; private set => SetField(ref field, value); }
+    public bool NeedsAttention { get; private set => SetField(ref field, value); }
+    public string Summary { get; private set => SetField(ref field, value); } = string.Empty;
+    public bool IsAutoFetching { get; private set => SetField(ref field, value); }
+    public Repository? CurrentRepository { get; private set => SetField(ref field, value); }
 
+    [SuppressMessage("Performance", "CA1822:Mark members as static",
+        Justification = "Bound in XAML and raised by PropertyChanged, a binding finds neither on a static property.")]
     public string AutoFetchDescription => Settings.Current.AutoFetchInterval > 0
         ? $"Auto fetch every {Settings.Current.AutoFetchInterval} min"
         : "Auto fetch disabled";
 
     public async Task StartAsync()
     {
-        await RefreshAsync();
+        await RefreshAsync()
+            .ConfigureAwait(true);
 
         if (Settings.Current.AutoFetchInterval > 0)
-            await AutoFetchAsync();
+            await AutoFetchAsync()
+                .ConfigureAwait(true);
     }
 
     public void UpdateAutoFetch()
@@ -106,7 +111,8 @@ public class RepositoryStatusViewModel : ViewModelBase
                 var statuses = new RepositoryStatus?[repositories.Count];
 
                 await Parallel.ForAsync(0, repositories.Count, new ParallelOptions { MaxDegreeOfParallelism = MaxParallelStatusQueries },
-                    async (i, token) => statuses[i] = await GetStatusAsync(repositories[i], token));
+                    async (i, token) => statuses[i] = await GetStatusAsync(repositories[i], token).ConfigureAwait(false))
+                    .ConfigureAwait(true);
 
                 for (int i = 0; i < repositories.Count; i++)
                 {
@@ -135,9 +141,10 @@ public class RepositoryStatusViewModel : ViewModelBase
     {
         try
         {
-            return await repository.GetStatusAsync(token);
+            return await repository.GetStatusAsync(token)
+                .ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (GitProcess.IsGitFailure(ex) || ex is OperationCanceledException)
         {
             Debug.WriteLine($"Failed to get status of {repository.Path}: {ex.Message}");
             return null;
@@ -178,9 +185,11 @@ public class RepositoryStatusViewModel : ViewModelBase
     {
         try
         {
-            await AutoFetchAsync();
+            await AutoFetchAsync()
+                .ConfigureAwait(true);
         }
-        catch (Exception ex)
+        // FetchAllAsync keeps the error of each repository; anything else is a bug, shown by the application
+        catch (Exception ex) when (GitProcess.IsGitFailure(ex))
         {
             Debug.WriteLine($"Auto fetch failed: {ex.Message}");
         }
@@ -196,7 +205,8 @@ public class RepositoryStatusViewModel : ViewModelBase
         IsAutoFetching = true;
         try
         {
-            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout);
+            await Settings.Current.Repositories.FetchAllAsync(r => CurrentRepository = r, cts.Token, interactive: false, AutoFetchTimeout)
+                .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -208,6 +218,7 @@ public class RepositoryStatusViewModel : ViewModelBase
             CurrentRepository = null;
         }
 
-        await RefreshAsync();
+        await RefreshAsync()
+            .ConfigureAwait(true);
     }
 }

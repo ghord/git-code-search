@@ -6,7 +6,7 @@ namespace GitCodeSearch.ViewModels;
 /// One accent color offered in the settings.
 /// </summary>
 /// <param name="value">The <see cref="Model.Settings.AccentColor"/> it sets.</param>
-public class AccentChoiceViewModel(string name, string value, Color color) : ViewModelBase
+internal class AccentChoiceViewModel(string name, string value, Color color) : ViewModelBase
 {
     public string Name { get; } = name;
 
@@ -14,13 +14,13 @@ public class AccentChoiceViewModel(string name, string value, Color color) : Vie
 
     public Brush Brush
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     } = CreateBrush(color);
 
     public bool IsSelected
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 

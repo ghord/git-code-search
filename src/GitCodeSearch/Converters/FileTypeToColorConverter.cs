@@ -8,7 +8,7 @@ namespace GitCodeSearch.Converters;
 /// <summary>
 /// Brush of a file name in the search results, by the extension of the bound path.
 /// </summary>
-public class FileTypeToColorConverter : IValueConverter
+internal class FileTypeToColorConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         FileColors.GetBrush(value as string);

@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -14,7 +15,7 @@ using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
 
-public class MainViewModel : ViewModelBase, IPreviewHost
+internal class MainViewModel : ViewModelBase, IPreviewHost
 {
     public MainViewModel()
     {
@@ -47,13 +48,13 @@ public class MainViewModel : ViewModelBase, IPreviewHost
 
     public PreviewViewModel? FilePreview
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public DiffPreviewViewModel? DiffPreview
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
@@ -66,7 +67,7 @@ public class MainViewModel : ViewModelBase, IPreviewHost
 
     public ViewModelBase? Preview
     {
-        get => field;
+        get;
         private set
         {
             SetField(ref field, value);
@@ -207,19 +208,19 @@ public class MainViewModel : ViewModelBase, IPreviewHost
 
     public bool IsFileFilterVisible => SearchType is SearchType.FileContent or SearchType.CodeHistory;
 
-    public bool IsAuthorVisible =>SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
+    public bool IsAuthorVisible => SearchType is SearchType.CommitMessage or SearchType.CodeHistory;
 
     public Repository? CurrentRepository
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
     }
 
     public ObservableCollection<string> SearchHistory
     {
-        get => field;
+        get;
         set => SetField(ref field, value);
-    } = new(Settings.Current.SearchHistory);
+    } = [with(Settings.Current.SearchHistory)];
 
     public SearchController SearchController { get; }
     public RepositoryStatusViewModel RepositoryStatus { get; }
@@ -228,7 +229,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
     public async Task UpdateBranchesAsync()
     {
         var currentBranch = Branch;
-        var branches = await Settings.Current.Repositories.GetAllBranchesAsync();
+        var branches = await Settings.Current.Repositories.GetAllBranchesAsync()
+            .ConfigureAwait(true);
 
         Branches.Clear();
         Branches.Add(Branch.Empty);
@@ -240,12 +242,12 @@ public class MainViewModel : ViewModelBase, IPreviewHost
             branches.Remove(branch);
         }
 
-        foreach (var branch in branches.OrderBy(branch => branch.ToLower()))
+        foreach (var branch in branches.OrderBy(branch => branch.ToUpperInvariant()))
         {
             Branches.Add(new Branch(branch));
         }
 
-        Branch = Branches.FirstOrDefault(b => string.Equals(b, currentBranch)) ?? Branch.Empty;
+        Branch = Branches.FirstOrDefault(b => string.Equals(b, currentBranch, StringComparison.Ordinal)) ?? Branch.Empty;
     }
 
     private void UpdateCurrentRepository(Repository? repository)
@@ -261,13 +263,13 @@ public class MainViewModel : ViewModelBase, IPreviewHost
     /// </summary>
     public int ProcessedRepositories
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
     public int RepositoryCount
     {
-        get => field;
+        get;
         private set => SetField(ref field, value);
     }
 
@@ -292,7 +294,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         UpdateSearchHistory();
         ShowPreview(null, reveal: false);
         StartRepositoryProgress();
-        await SearchController.SearchAsync(cancellationToken);
+        await SearchController.SearchAsync(cancellationToken)
+            .ConfigureAwait(true);
     }
 
     public bool CanSearch()
@@ -322,7 +325,8 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         {
             viewModel.ApplySettings();
             RaisePropertyChanged(nameof(SearchPlaceholder));
-            await UpdateBranchesAsync();
+            await UpdateBranchesAsync()
+                .ConfigureAwait(true);
             SearchController.UpdateTabsVisibility();
             SearchController.UpdateGrouping();
             SearchController.RefreshResults();
@@ -330,15 +334,18 @@ public class MainViewModel : ViewModelBase, IPreviewHost
         }
 
         // a fetch in the settings changes the status even when they are cancelled
-        await RepositoryStatus.RefreshAsync();
+        await RepositoryStatus.RefreshAsync()
+            .ConfigureAwait(true);
     }
 
     private async Task FetchAllAsync(CancellationToken cancellationToken)
     {
         RepositoryStatus.CancelAutoFetch();
         StartRepositoryProgress();
-        await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken);
-        await RepositoryStatus.RefreshAsync();
+        await Settings.Current.Repositories.FetchAllAsync(UpdateCurrentRepository, cancellationToken)
+            .ConfigureAwait(true);
+        await RepositoryStatus.RefreshAsync()
+            .ConfigureAwait(true);
     }
 
     private async Task SaveResultsAsync()
@@ -352,15 +359,19 @@ public class MainViewModel : ViewModelBase, IPreviewHost
 
                 if (string.Equals(Path.GetExtension(dialog.FileName), ".md", StringComparison.OrdinalIgnoreCase))
                 {
-                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results));
+                    // true also inside: the outer await would capture no context on the thread pool
+                    await File.WriteAllTextAsync(dialog.FileName, await MarkdownExporter.ExportAsync(search.Search, search.Author, results).ConfigureAwait(true))
+                        .ConfigureAwait(true);
                 }
                 else
                 {
-                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty));
+                    await File.WriteAllLinesAsync(dialog.FileName, results.Select(r => r.ToString() ?? string.Empty))
+                        .ConfigureAwait(true);
                 }
             }
         }
-        catch (Exception e)
+        // any other error (e.g. of git, for the remote links) is reported by the command
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
             MessageBox.Show(e.ToString());
         }

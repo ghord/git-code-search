@@ -8,13 +8,14 @@ using System.Threading.Tasks;
 
 namespace GitCodeSearch.Model;
 
-public class Repositories : List<Repository>
+internal class Repositories : List<Repository>
 {
     public async Task<HashSet<string>> GetAllBranchesAsync()
     {
         TryCreateInvalidBranchRegex(Settings.Current.InvalidBranchRegex, out var invalidBranchNameRegex, out _);
 
-        var branches = await GetAllBranchNamesAsync();
+        var branches = await GetAllBranchNamesAsync()
+            .ConfigureAwait(false);
         if (invalidBranchNameRegex != null)
             branches.RemoveWhere(invalidBranchNameRegex.IsMatch);
 
@@ -33,7 +34,8 @@ public class Repositories : List<Repository>
             if (!repository.IsActiveRepository())
                 continue;
 
-            await foreach (var branch in repository.GetBranchesAsync())
+            await foreach (var branch in repository.GetBranchesAsync()
+                .ConfigureAwait(false))
                 branches.Add(branch);
         }
 
@@ -87,7 +89,9 @@ public class Repositories : List<Repository>
 
             try
             {
-                repository.FetchError = await repository.FetchAsync(repositoryCts.Token, interactive);
+                // the next call of action updates the UI (the progress of the fetch)
+                repository.FetchError = await repository.FetchAsync(repositoryCts.Token, interactive)
+                    .ConfigureAwait(true);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {

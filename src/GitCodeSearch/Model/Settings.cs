@@ -5,23 +5,23 @@ using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Model;
 
-public enum SearchType
+internal enum SearchType
 {
     FileContent = 0,
     CommitMessage = 1,
     CodeHistory = 2
 }
 
-public enum AppTheme
+internal enum AppTheme
 {
     Light = 0,
     Dark = 1,
     System = 2
 }
 
-public record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximized);
+internal record WindowPlacement(double Left, double Top, double Width, double Height, bool IsMaximized);
 
-public class Settings
+internal class Settings
 {
     [JsonPropertyName("GitRepositores")]
     public Repositories Repositories { get; set; } = [];

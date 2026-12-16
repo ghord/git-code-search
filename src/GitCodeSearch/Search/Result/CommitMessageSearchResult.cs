@@ -4,7 +4,7 @@ using System;
 
 namespace GitCodeSearch.Search.Result;
 
-public record CommitMessageSearchResult(string Message, string Hash, string LongHash, string Author, DateTime DateTime,
+internal record CommitMessageSearchResult(string Message, string Hash, string LongHash, string Author, DateTime DateTime,
         CommitMessageSearchQuery Query) : ISearchResult
 {
     /// <summary>
@@ -12,7 +12,7 @@ public record CommitMessageSearchResult(string Message, string Hash, string Long
     /// </summary>
     public async Task<string?> GetCommitRemotePathAsync()
     {
-        return await Query.GetRemoteRepositoryAsync() is { } remote ? GetCommitRemotePath(remote) : null;
+        return await Query.GetRemoteRepositoryAsync().ConfigureAwait(false) is { } remote ? GetCommitRemotePath(remote) : null;
     }
 
     public string GetCommitRemotePath(RemoteRepository remote) => remote.GetCommitUrl(Hash);

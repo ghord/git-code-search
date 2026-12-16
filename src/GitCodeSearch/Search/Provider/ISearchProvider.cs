@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace GitCodeSearch.Search.Provider;
 
-public interface ISearchProvider
+internal interface ISearchProvider
 {
     Repository Repository { get; }
 
