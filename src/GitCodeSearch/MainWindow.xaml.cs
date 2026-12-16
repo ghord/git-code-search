@@ -1,5 +1,4 @@
 ﻿using GitCodeSearch.Model;
-using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using System;

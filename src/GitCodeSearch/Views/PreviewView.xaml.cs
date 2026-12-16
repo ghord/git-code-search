@@ -1,5 +1,4 @@
-﻿using GitCodeSearch.Model;
-using GitCodeSearch.Search.Result;
+﻿using GitCodeSearch.Search.Result;
 using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using Microsoft.Web.WebView2.Core;

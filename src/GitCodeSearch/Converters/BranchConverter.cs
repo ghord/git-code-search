@@ -5,6 +5,9 @@ using System.Text.Json.Serialization;
 
 namespace GitCodeSearch.Converters;
 
+/// <summary>
+/// Converts a branch to a string and vice versa.
+/// </summary>
 internal class BranchConverter : JsonConverter<Branch>
 {
     public override Branch Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -17,7 +20,7 @@ internal class BranchConverter : JsonConverter<Branch>
 
         throw new JsonException();
     }
-
+    
     public override void Write(Utf8JsonWriter writer, Branch value, JsonSerializerOptions options)
     {
         if (value == Branch.Empty)

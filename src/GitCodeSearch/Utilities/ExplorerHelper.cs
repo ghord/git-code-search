@@ -11,7 +11,7 @@ internal static partial class ExplorerHelper
 {
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("shell32.dll", SetLastError = true)]
-    public static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, nint[] apidl, uint dwFlags);
+    public static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, [In] nint[] apidl, uint dwFlags);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("shell32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
