@@ -334,7 +334,7 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
             SearchController.UpdateGrouping();
             SearchController.RefreshResults();
             RepositoryStatus.UpdateAutoFetch();
-            GlobalHotKeyChanged?.Invoke();
+            SettingsApplied?.Invoke();
         }
 
         // a fetch in the settings changes the status even when they are cancelled
@@ -409,9 +409,9 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     #region Global shortcut
 
     /// <summary>
-    /// The settings of the global shortcut may have changed, the window registers it again.
+    /// The settings were accepted: the window registers the global shortcut again and updates the notification area and the start with Windows.
     /// </summary>
-    public event Action? GlobalHotKeyChanged;
+    public event Action? SettingsApplied;
 
     /// <summary>
     /// The global shortcut brought up the window: the text of the clipboard (if the settings want it) becomes the searched text,

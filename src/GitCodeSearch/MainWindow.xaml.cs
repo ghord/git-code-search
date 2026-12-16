@@ -4,6 +4,7 @@ using GitCodeSearch.ViewModels;
 using GitCodeSearch.Views;
 using System;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +19,8 @@ namespace GitCodeSearch;
 /// <summary>
 /// Interaction logic for MainWindow.xaml
 /// </summary>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "A window is not disposed; its Closed handler disposes the icon of the notification area.")]
 internal partial class MainWindow : Window
 {
     private MainViewModel ViewModel
@@ -100,8 +103,18 @@ internal partial class MainWindow : Window
         globalHotKey_ = new GlobalHotKeyRegistration(handle);
         HwndSource.FromHwnd(handle)?.AddHook(GlobalHotKeyHook);
         UpdateGlobalHotKey();
-        ViewModel.GlobalHotKeyChanged += UpdateGlobalHotKey;
-        Closed += (s, e) => globalHotKey_.Unregister();
+        UpdateBackground();
+        ViewModel.SettingsApplied += () =>
+        {
+            UpdateGlobalHotKey();
+            UpdateBackground();
+        };
+        Closed += (s, e) =>
+        {
+            globalHotKey_.Unregister();
+            trayIcon_?.Dispose();
+            trayIcon_ = null;
+        };
 
         // Windows 11 rounds the corners of the window frame; Windows 10 has no such attribute and fails, the corners stay square
         int corner = DWMWCP_ROUND;
@@ -301,25 +314,35 @@ internal partial class MainWindow : Window
     /// </summary>
     private void BringUpFromHotKey()
     {
+        if (!BringUp())
+            return;
+
+        ViewModel.OnGlobalHotKey(ReadClipboardText());
+        FocusSearchBox();
+    }
+
+    /// <summary>
+    /// Shows the window in front, also when it is minimized or hidden in the notification area.
+    /// </summary>
+    /// <returns>False when an open dialog (e.g. the settings) came up instead: it keeps the window disabled.</returns>
+    internal bool BringUp()
+    {
         if (WindowState == WindowState.Minimized)
             SystemCommands.RestoreWindow(this);
 
         Show();
 
-        // an open dialog (e.g. the settings) keeps the window disabled, it comes up instead and the search is left as it is
         foreach (Window owned in OwnedWindows)
         {
             if (owned.IsVisible)
             {
                 owned.Activate();
-                return;
+                return false;
             }
         }
 
         Activate();
-
-        ViewModel.OnGlobalHotKey(ReadClipboardText());
-        FocusSearchBox();
+        return true;
     }
 
     /// <summary>
@@ -335,6 +358,74 @@ internal partial class MainWindow : Window
         {
             return null;
         }
+    }
+
+    #endregion
+
+    #region Running in the background
+
+    private TrayIcon? trayIcon_;
+
+    /// <summary>
+    /// Set by Exit of the menu of the icon: closing the window then ends the application instead of hiding it.
+    /// </summary>
+    private bool exitRequested_;
+
+    /// <summary>
+    /// The icon in the notification area while the application runs in the background, and the start with Windows.
+    /// </summary>
+    private void UpdateBackground()
+    {
+        if (Settings.Current.RunInBackground && trayIcon_ == null)
+            trayIcon_ = new TrayIcon(() => BringUp(), Exit);
+        else if (!Settings.Current.RunInBackground && trayIcon_ != null)
+        {
+            trayIcon_.Dispose();
+            trayIcon_ = null;
+        }
+
+        if (StartupRegistration.Update(Settings.Current.RunInBackground && Settings.Current.StartWithWindows) is { } error)
+            MessageBox.Show(this, error, "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    /// <summary>
+    /// Started with Windows: the window is created, so the global shortcut works, but stays hidden in the notification area.
+    /// </summary>
+    internal void StartInBackground() => new WindowInteropHelper(this).EnsureHandle();
+
+    private void Exit()
+    {
+        exitRequested_ = true;
+        foreach (Window owned in OwnedWindows)
+            owned.Close();
+        Close();
+    }
+
+    /// <summary>
+    /// Closing the window hides it while the application runs in the background; its handlers (saving the placement,
+    /// stopping the automatic fetch) run only when it really closes, except the placement, which is kept for the next showing.
+    /// </summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (exitRequested_ || trayIcon_ == null || !Settings.Current.RunInBackground)
+        {
+            base.OnClosing(e);
+            return;
+        }
+
+        e.Cancel = true;
+        SavePlacement();
+        ViewModel.CommandPalette.Close();
+        Hide();
+
+        if (!Settings.Current.StillRunningShown)
+        {
+            Settings.Current.StillRunningShown = true;
+            trayIcon_.ShowStillRunning(Settings.Current.GlobalHotKeyEnabled ? Settings.Current.GlobalHotKey : string.Empty);
+        }
+
+        // the application may run for days, until Windows ends it
+        SettingsManager.SaveSettings();
     }
 
     #endregion

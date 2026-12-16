@@ -109,6 +109,21 @@ internal class Settings
     /// </summary>
     public bool SearchOnHotKey { get; set; }
 
+    /// <summary>
+    /// Whether closing the window keeps the application running in the notification area, where the global shortcut still works.
+    /// </summary>
+    public bool RunInBackground { get; set; } = true;
+
+    /// <summary>
+    /// Whether the application starts with Windows, in the notification area; see <see cref="StartupRegistration"/>.
+    /// </summary>
+    public bool StartWithWindows { get; set; }
+
+    /// <summary>
+    /// Whether the notification that the closed window keeps the application running was shown; it is shown once.
+    /// </summary>
+    public bool StillRunningShown { get; set; }
+
     public bool UseTabs { get; set; }
 
     public bool GroupResults { get; set; }

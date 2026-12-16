@@ -86,6 +86,24 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+
+            <!-- Running in the background, so the global shortcut works after the window is closed -->
+            <Border Style="{StaticResource SettingCard}">
+                <StackPanel>
+                    <DockPanel>
+                        <CheckBox x:Name="RunInBackgroundCheckBox" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                  Style="{StaticResource ModernCheckBox}"
+                                  IsChecked="{Binding RunInBackground}" AutomationProperties.Name="Keep running in the notification area" />
+                        <StackPanel>
+                            <TextBlock Text="Keep running in the notification area" Style="{StaticResource SettingTitle}" />
+                            <TextBlock Style="{StaticResource SettingDescription}"
+                                       Text="Closing the window hides it, so the global shortcut still works; the icon in the notification area opens it again or exits." />
+                        </StackPanel>
+                    </DockPanel>
+                    <CheckBox Margin="0,10,0,0" Content="Start with Windows, in the notification area"
+                              IsChecked="{Binding StartWithWindows}" IsEnabled="{Binding IsChecked, ElementName=RunInBackgroundCheckBox}" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

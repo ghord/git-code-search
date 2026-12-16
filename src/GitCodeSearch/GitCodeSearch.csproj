@@ -5,6 +5,10 @@
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
         <UseWPF>true</UseWPF>
+        <!-- only for the icon in the notification area (NotifyIcon), which WPF has not -->
+        <UseWindowsForms>true</UseWindowsForms>
+        <!-- WFO0003: the DPI awareness is set in app.manifest for WPF, which reads no Windows Forms setting -->
+        <NoWarn>$(NoWarn);WFO0003</NoWarn>
         <Nullable>enable</Nullable>
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
         <ApplicationIcon>GitCodeSearch.ico</ApplicationIcon>

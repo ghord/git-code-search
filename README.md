@@ -48,6 +48,10 @@ Open the file, reveal it in Explorer, open the solution that contains it, view t
 
 **Ctrl+Alt+F** brings up Git Code Search from any application while it runs, also when it is minimized, with the first line of the clipboard in the search box: copy a name in the editor, press the shortcut and press **Enter**. In a regular expression search the copied text is escaped, so it is found as it is. The shortcut, whether the clipboard is used and whether the search starts at once are set in **Settings** > **Search**.
 
+### Running in the background
+
+Closing the window hides Git Code Search in the notification area, where the global shortcut still works; a click on its icon opens the window again, and **Exit** in the menu of the icon ends it. It runs once: starting it again brings up the running one. It can also start with Windows, hidden in the notification area. Both are set in **Settings** > **Search**.
+
 ### Repository status
 
 The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.
@@ -57,7 +61,7 @@ The status bar shows when repositories have commits to pull or push or uncommitt
 **Settings** (**Ctrl+,**) has four sections:
 
 - **Repositories**: add all git repositories in a folder, choose the active ones, see their branch, upstream, sync state, local changes and last fetch, and set the automatic fetch interval.
-- **Search**: tabs per search, grouping, counting matches in inactive repositories, reporting repositories without the searched branch, and the global shortcut.
+- **Search**: tabs per search, grouping, counting matches in inactive repositories, reporting repositories without the searched branch, the global shortcut and running in the background.
 - **Branches**: favourite branches and a regular expression for branches to hide from the branch list.
 - **Appearance**: light, dark or system theme, the preview editor theme, and the colors of the file names by extension, with predefined schemes, a palette and the Windows color dialog.
 

@@ -365,6 +365,9 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
     public bool PasteClipboardOnHotKey { get; set; } = Settings.Current.PasteClipboardOnHotKey;
     public bool SearchOnHotKey { get; set; } = Settings.Current.SearchOnHotKey;
 
+    public bool RunInBackground { get; set; } = Settings.Current.RunInBackground;
+    public bool StartWithWindows { get; set; } = Settings.Current.StartWithWindows;
+
     /// <summary>
     /// Why the shortcut does not work: a key without Ctrl, Alt or Win, or one which another application registered;
     /// the latter is known only of the shortcut registered now, the one of the saved settings.
@@ -698,6 +701,8 @@ internal class SettingsViewModel : ViewModelBase, IDisposable
         Settings.Current.GlobalHotKey = GlobalHotKey;
         Settings.Current.PasteClipboardOnHotKey = PasteClipboardOnHotKey;
         Settings.Current.SearchOnHotKey = SearchOnHotKey;
+        Settings.Current.RunInBackground = RunInBackground;
+        Settings.Current.StartWithWindows = StartWithWindows;
 
         Settings.Current.FavouriteBranches = FavouriteBranches
             .Select(b => b.Trim())
