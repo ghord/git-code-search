@@ -84,6 +84,11 @@ internal class Settings
 
     public SearchHistory SearchHistory { get; set; } = [];
 
+    /// <summary>
+    /// The entries of the command palette used most recently, the latest first, which it shows first.
+    /// </summary>
+    public List<string> RecentPaletteCommands { get; set; } = [];
+
     public bool UseTabs { get; set; }
 
     public bool GroupResults { get; set; }

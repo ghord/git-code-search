@@ -40,6 +40,10 @@ It is built for people who work with dozens of repositories side by side and wan
 
 Open the file, reveal it in Explorer, open the solution that contains it, view the file or commit in the remote repository, copy the path or hash, and open a repository in Cursor or Windows Terminal.
 
+### Command palette
+
+**Ctrl+Shift+P** (or **F1**) lists every command by name: type a few letters, such as `hp` for *Hide the preview*, and press **Enter**. Besides the commands of the toolbar and their shortcuts it offers the search history, the branches, activating or deactivating a repository, a section of the settings and the theme. The commands used most recently come first.
+
 ### Repository status
 
 The status bar shows when repositories have commits to pull or push or uncommitted changes, with a summary of all repositories. **Fetch all** updates every repository, and an automatic fetch can run in the background.
@@ -73,6 +77,7 @@ Settings are stored in `%USERPROFILE%\.gitcodesearch`.
 | **Ctrl+S** | Save the results |
 | **Ctrl+W** | Close the tab |
 | **Ctrl+,** | Settings |
+| **Ctrl+Shift+P**, **F1** | Command palette |
 
 ## Requirements
 

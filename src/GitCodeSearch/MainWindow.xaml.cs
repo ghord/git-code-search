@@ -262,6 +262,86 @@ internal partial class MainWindow : Window
         }
     }
 
+    #region Command palette
+
+    /// <summary>
+    /// Where the focus was before the palette opened, it goes back there unless the command moved it elsewhere.
+    /// </summary>
+    private IInputElement? focusBeforePalette_;
+
+    private void CommandPalettePopup_Opened(object? sender, EventArgs e)
+    {
+        // in the middle of the window, its top edge (with the margin of the shadow) just below the title bar
+        var content = (FrameworkElement)CommandPalettePopup.Child;
+        double width = content.Width + content.Margin.Left + content.Margin.Right;
+        CommandPalettePopup.HorizontalOffset = Math.Max(0, (RootGrid.ActualWidth - width) / 2);
+        CommandPalettePopup.VerticalOffset = TitleBar.ActualHeight - content.Margin.Top / 2;
+
+        focusBeforePalette_ = Keyboard.FocusedElement;
+        CommandPaletteFilter.Focus();
+        Keyboard.Focus(CommandPaletteFilter);
+    }
+
+    private void CommandPalettePopup_Closed(object? sender, EventArgs e)
+    {
+        // a command which opened a dialog or focused something else keeps its focus
+        if (IsActive && (Keyboard.FocusedElement == null || Keyboard.FocusedElement == CommandPaletteFilter))
+        {
+            UIElement previous = focusBeforePalette_ as UIElement is { IsVisible: true } visible ? visible : SearchBox;
+            previous.Focus();
+        }
+
+        focusBeforePalette_ = null;
+    }
+
+    private void CommandPaletteFilter_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var palette = ViewModel.CommandPalette;
+        switch (e.Key)
+        {
+            case Key.Down:
+                palette.MoveSelection(1);
+                break;
+            case Key.Up:
+                palette.MoveSelection(-1);
+                break;
+            case Key.PageDown:
+                palette.MoveSelection(10);
+                break;
+            case Key.PageUp:
+                palette.MoveSelection(-10);
+                break;
+            case Key.Enter:
+                palette.Execute();
+                break;
+            case Key.Escape:
+                palette.Close();
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    private void CommandPaletteList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CommandPaletteList.SelectedItem is { } selected)
+            CommandPaletteList.ScrollIntoView(selected);
+    }
+
+    private void CommandPaletteList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(CommandPaletteList, source) is ListBoxItem { DataContext: PaletteCommand command })
+        {
+            ViewModel.CommandPalette.Execute(command);
+            e.Handled = true;
+        }
+    }
+
+    #endregion
+
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)

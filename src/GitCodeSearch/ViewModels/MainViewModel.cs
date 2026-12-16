@@ -23,7 +23,8 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
         TogglePreviewCommand = new RelayCommand(() => IsPreviewVisible = !IsPreviewVisible);
 
         SearchCommand = new SelfCancelledCommand(SearchAsync, CanSearch);
-        SettingsCommand = new RelayCommand(SettingsAsync);
+        SettingsCommand = new RelayCommand(() => SettingsAsync(null));
+        OpenSettingsSectionCommand = new RelayCommand<SettingsViewModel.SettingsSection>(section => SettingsAsync(section));
         FetchAllCommand = new RelayCommand(FetchAllAsync);
         SaveResultsCommand = new RelayCommand(SaveResultsAsync, () => SearchController.Any());
         CloseTabCommand = new RelayCommand<SearchViewModel>(CloseTab);
@@ -305,9 +306,11 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
             : !string.IsNullOrEmpty(SearchController.SearchText);
     }
 
-    private async Task SettingsAsync()
+    private async Task SettingsAsync(SettingsViewModel.SettingsSection? section)
     {
         var viewModel = new SettingsViewModel();
+        if (section is { } shown)
+            viewModel.SelectedSection = shown;
         var view = new SettingsView { DataContext = viewModel };
 
         var size = Settings.Current.SettingsWindow;
@@ -400,5 +403,80 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     {
         SearchController.Clear();
     }
+    #endregion
+
+    #region Command palette
+
+    public ICommand OpenSettingsSectionCommand { get; }
+
+    public CommandPaletteViewModel CommandPalette => field ??= new CommandPaletteViewModel(GetPaletteCommands, Settings.Current.RecentPaletteCommands);
+
+    /// <summary>
+    /// Opens the palette; the window places it and moves the focus into it when <see cref="CommandPaletteViewModel.IsOpen"/> changes.
+    /// </summary>
+    public ICommand OpenCommandPaletteCommand => field ??= new RelayCommand(CommandPalette.Open);
+
+    private ICommand SetThemeCommand => field ??= new RelayCommand<AppTheme>(theme =>
+    {
+        Settings.Current.Theme = theme;
+        ThemeManager.Apply(theme);
+    });
+
+    private ICommand SetBranchCommand => field ??= new RelayCommand<Branch>(branch => Branch = branch);
+
+    private ICommand SearchAgainCommand => field ??= new RelayCommand<string>(text =>
+    {
+        SearchController.SearchText = text;
+        if (SearchCommand.CanExecute(null))
+            SearchCommand.Execute(null);
+    });
+
+    private ICommand ToggleRepositoryCommand => field ??= new RelayCommand<Repository>(repository =>
+    {
+        repository.Active = !repository.Active;
+        RaisePropertyChanged(nameof(SearchPlaceholder));
+    });
+
+    /// <summary>
+    /// The entries of the command palette, built at each opening from the current state. The shortcuts are the key bindings
+    /// of the main window (MainWindow.xaml) and the keys handled in its code.
+    /// </summary>
+    private IEnumerable<PaletteCommand> GetPaletteCommands()
+    {
+        yield return new("Search", "Search", SearchCommand, Shortcut: "Enter");
+        if (SearchCommand.IsRunning)
+            yield return new("Search", "Cancel the search", SearchCommand.CancelCommand!, Shortcut: "Esc");
+        yield return new("Search", "Search file content", SetSearchTypeCommand, SearchType.FileContent, "Alt+1");
+        yield return new("Search", "Search commit messages", SetSearchTypeCommand, SearchType.CommitMessage, "Alt+2");
+        yield return new("Search", "Search code history", SetSearchTypeCommand, SearchType.CodeHistory, "Alt+3");
+        yield return new("Search", IsCaseSensitive ? "Ignore case" : "Match case", ToggleCaseSensitiveCommand, Shortcut: "Alt+C");
+        yield return new("Search", IsWholeWord ? "Match any part of words" : "Match whole word", ToggleWholeWordCommand, Shortcut: "Alt+W");
+        yield return new("Search", IsRegex ? "Search plain text" : "Use regular expression", ToggleRegexCommand, Shortcut: "Alt+R");
+
+        yield return new("View", IsPreviewVisible ? "Hide the preview" : "Show the preview", TogglePreviewCommand, Shortcut: "F4");
+
+        yield return new("Results", "Save results", SaveResultsCommand, Shortcut: "Ctrl+S");
+        yield return new("Results", "Close the tab", CloseTabCommand, SearchController.Current, "Ctrl+W");
+        yield return new("Results", "Close the other tabs", CloseOtherTabsCommand, SearchController.Current);
+        yield return new("Results", "Close all tabs", CloseAllTabsCommand);
+
+        yield return new("Repositories", "Fetch all", FetchAllCommand);
+        foreach (var repository in Settings.Current.Repositories)
+            yield return new("Repositories", $"{(repository.Active ? "Deactivate" : "Activate")} {repository.Name}", ToggleRepositoryCommand, repository);
+
+        yield return new("Settings", "Open settings", SettingsCommand, Shortcut: "Ctrl+,");
+        foreach (var section in SettingsViewModel.Sections)
+            yield return new("Settings", section.Title, OpenSettingsSectionCommand, section.Section);
+
+        foreach (var theme in Enum.GetValues<AppTheme>().Where(theme => theme != Settings.Current.Theme))
+            yield return new("Theme", theme.ToString(), SetThemeCommand, theme);
+
+        foreach (var branch in Branches)
+            yield return new("Branch", string.IsNullOrEmpty(branch.Name) ? "Working tree" : branch.ToString(), SetBranchCommand, branch);
+
+        foreach (var text in SearchHistory.Where(text => !string.IsNullOrEmpty(text)))
+            yield return new("Search again", text, SearchAgainCommand, text);
+    }
+
     #endregion
 }

@@ -34,6 +34,8 @@
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveResultsCommand}" />
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding SettingsCommand}" />
         <KeyBinding Key="F4" Command="{Binding TogglePreviewCommand}" />
+        <KeyBinding Key="P" Modifiers="Ctrl+Shift" Command="{Binding OpenCommandPaletteCommand}" />
+        <KeyBinding Key="F1" Command="{Binding OpenCommandPaletteCommand}" />
         <KeyBinding Key="C" Modifiers="Alt" Command="{Binding ToggleCaseSensitiveCommand}" />
         <KeyBinding Key="R" Modifiers="Alt" Command="{Binding ToggleRegexCommand}" />
         <KeyBinding Key="W" Modifiers="Alt" Command="{Binding ToggleWholeWordCommand}" />
@@ -160,6 +162,12 @@
                 <Border DockPanel.Dock="Right" Style="{StaticResource SegmentPanelBorder}" Margin="6,0,6,0" Padding="1" VerticalAlignment="Center">
                     <Button Style="{StaticResource IconButton}" Content="&#xE713;" Command="{Binding SettingsCommand}"
                             ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings" />
+                </Border>
+
+                <!-- Command palette, every command by name -->
+                <Border DockPanel.Dock="Right" Style="{StaticResource SegmentPanelBorder}" Margin="6,0,0,0" Padding="1" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE756;" Command="{Binding OpenCommandPaletteCommand}"
+                            ToolTip="Command palette (Ctrl+Shift+P)" AutomationProperties.Name="Command palette" />
                 </Border>
 
                 <!-- Tools -->
@@ -514,5 +522,73 @@
             </StatusBarItem>
 
         </StatusBar>
+
+        <!-- Command palette (Ctrl+Shift+P). A popup, a window of its own, so it is drawn over the web view of the preview too;
+             placed below the title bar in the middle of the window by the code behind. -->
+        <Popup x:Name="CommandPalettePopup" IsOpen="{Binding CommandPalette.IsOpen, Mode=TwoWay}" StaysOpen="False"
+               PlacementTarget="{Binding ElementName=RootGrid}" Placement="Relative" AllowsTransparency="True"
+               Opened="CommandPalettePopup_Opened" Closed="CommandPalettePopup_Closed">
+            <Border Width="620" Margin="12" Padding="6" CornerRadius="6" DataContext="{Binding CommandPalette}"
+                    Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.25" />
+                </Border.Effect>
+                <DockPanel>
+                    <TextBox x:Name="CommandPaletteFilter" DockPanel.Dock="Top" Height="30" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Command palette" AutomationProperties.HelpText="Type a part of the name of a command"
+                             Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                             PreviewKeyDown="CommandPaletteFilter_PreviewKeyDown" />
+                    <TextBlock DockPanel.Dock="Top" Margin="8,10,8,6" Text="No matching commands"
+                               Foreground="{DynamicResource MutedForegroundBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <!-- not focusable: the focus stays in the text box, which moves the selection with the arrow keys -->
+                    <ListBox x:Name="CommandPaletteList" Margin="0,6,0,0" MaxHeight="420" Focusable="False"
+                             BorderThickness="0" Background="Transparent" AutomationProperties.Name="Commands"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             SelectionChanged="CommandPaletteList_SelectionChanged"
+                             PreviewMouseLeftButtonUp="CommandPaletteList_PreviewMouseLeftButtonUp">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid x:Name="Entry">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                        <Run Text="{Binding Category, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" /><Run
+                                             Text=": " Foreground="{DynamicResource MutedForegroundBrush}" /><Run Text="{Binding Title, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Text="{Binding Shortcut}"
+                                               Foreground="{DynamicResource MutedForegroundBrush}" />
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding CanExecute}" Value="False">
+                                        <Setter TargetName="Entry" Property="Opacity" Value="0.45" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Popup>
     </Grid>
 </Window>
