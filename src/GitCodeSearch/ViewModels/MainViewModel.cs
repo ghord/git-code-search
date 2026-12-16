@@ -460,6 +460,10 @@ internal class MainViewModel : ViewModelBase, IPreviewHost
     {
         repository.Active = !repository.Active;
         RaisePropertyChanged(nameof(SearchPlaceholder));
+
+        // the branches and the status cover the active repositories only, as after a change in the settings
+        UpdateBranchesAsync().Forget();
+        RepositoryStatus.RefreshAsync().Forget();
     });
 
     /// <summary>
