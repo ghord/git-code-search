@@ -49,6 +49,27 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
             .ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Who changed the line of the result last: in the searched branch, or in the working tree, where a changed line is not committed yet.
+    /// Null when git cannot tell, e.g. for a file which is not tracked.
+    /// </summary>
+    public async Task<LineBlame?> GetBlameAsync(CancellationToken cancellationToken)
+    {
+        // blame reads "--end-of-options" as the revision, so a revision which looks like an option is not passed at all
+        string revision = Query.Branch == Branch.Empty ? string.Empty : Query.Branch;
+        if (revision.StartsWith('-'))
+            return null;
+
+        var (output, _) = await GitProcess.RunWithErrorAsync(Query.Repository, BlameArguments(revision, Path, Line), cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        return LineBlame.Parse(output);
+    }
+
+    internal static string[] BlameArguments(string revision, string path, int line) =>
+        string.IsNullOrEmpty(revision)
+            ? ["blame", "--porcelain", "-L", $"{line},{line}", "--", path]
+            : ["blame", "--porcelain", "-L", $"{line},{line}", revision, "--", path];
+
     public override string ToString() => $"\"{FullPath}\":{Line}:{Column} {Text}";
 }
 

@@ -11,17 +11,27 @@
              d:DesignHeight="450" d:DesignWidth="800"
              DataContextChanged="UserControl_DataContextChanged"
              PreviewKeyDown="UserControl_PreviewKeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </UserControl.Resources>
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,6,4">
-            <Button Content="↑ Previous" ToolTip="Previous result (Shift+F8)" Padding="8,1" Margin="0,0,4,0"
+        <!-- The hits in the file, then who changed the line of the hit last (git blame), trimmed to the width of the pane -->
+        <DockPanel DockPanel.Dock="Top" Margin="6,0,6,4" LastChildFill="True">
+            <Button DockPanel.Dock="Left" Content="↑ Previous" ToolTip="Previous result (Shift+F8)" Padding="8,1" Margin="0,0,4,0"
                     Command="{Binding PreviousHitCommand}"
                     Style="{StaticResource GhostButton}"/>
-            <Button Content="↓ Next" ToolTip="Next result (F8)" Padding="8,1" Margin="0,0,8,0"
+            <Button DockPanel.Dock="Left" Content="↓ Next" ToolTip="Next result (F8)" Padding="8,1" Margin="0,0,8,0"
                     Command="{Binding NextHitCommand}"
                     Style="{StaticResource GhostButton}"/>
-            <TextBlock Text="{Binding HitCounter}" VerticalAlignment="Center"
+            <TextBlock DockPanel.Dock="Left" Text="{Binding HitCounter}" VerticalAlignment="Center"
                        Foreground="{DynamicResource MutedForegroundBrush}" />
-        </StackPanel>
+            <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding BlameToolTip}" AutomationProperties.Name="Last change of the line"
+                       Visibility="{Binding IsBlameVisible, Converter={StaticResource BooleanToVisibilityConverter}}"><Hyperlink
+                    Command="{Binding ShowBlameCommitCommand}" Foreground="{DynamicResource HashBrush}" TextDecorations="None"
+                    FontFamily="Consolas"><Run Text="{Binding BlameHash, Mode=OneWay}" /></Hyperlink><Run
+                    Text=" " /><Run Text="{Binding BlameText, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" /></TextBlock>
+        </DockPanel>
         <Wpf:WebView2 x:Name="WebView" />
     </DockPanel>
 </UserControl>

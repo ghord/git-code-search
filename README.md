@@ -32,6 +32,7 @@ It is built for people who work with dozens of repositories side by side and wan
 ### Preview
 
 - A docked [Monaco](https://microsoft.github.io/monaco-editor/) editor shows the selected file and follows the selection; **F8** / **Shift+F8** move from hit to hit.
+- Above the file, the blame of the hit: who changed the line last, when, and in which commit, with a link to the commit in the remote repository; a line changed in the working tree shows as not committed yet.
 - For code history results, a diff editor shows what the commit changed in the file.
 
 ![Code history with the change preview, dark theme](docs/screenshots/code-history-dark.png)

@@ -1,6 +1,8 @@
 ﻿using GitCodeSearch.Search.Result;
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
@@ -24,6 +26,72 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
 
     public ICommand NextHitCommand { get; } = new RelayCommand(() => navigate(1));
     public ICommand PreviousHitCommand { get; } = new RelayCommand(() => navigate(-1));
+
+    #region Blame
+
+    /// <summary>
+    /// Who changed the line of the hit last, null until it is read or when git cannot tell.
+    /// </summary>
+    public LineBlame? Blame
+    {
+        get;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(IsBlameVisible));
+            RaisePropertyChanged(nameof(BlameHash));
+            RaisePropertyChanged(nameof(BlameText));
+            RaisePropertyChanged(nameof(BlameToolTip));
+        }
+    }
+
+    public bool IsBlameVisible => Blame != null;
+
+    /// <summary>
+    /// The link to the commit; empty for a line which is not committed.
+    /// </summary>
+    public string BlameHash => Blame is { IsCommitted: true } blame ? blame.ShortHash : string.Empty;
+
+    public string BlameText => Blame switch
+    {
+        null => string.Empty,
+        { IsCommitted: false } => "Not committed yet",
+        var blame => $"{blame.Author} · {LineBlame.Ago(blame.Date, DateTimeOffset.Now)} · {blame.Summary}",
+    };
+
+    public string BlameToolTip => Blame switch
+    {
+        null => string.Empty,
+        { IsCommitted: false } => $"Line {SearchResult.Line} was changed in the working tree and is not committed yet.",
+        var blame => $"Line {SearchResult.Line} was changed last in {blame.Hash}\n"
+            + $"{blame.Author} <{blame.AuthorMail}>, {blame.Date:yyyy-MM-dd HH:mm zzz}\n{blame.Summary}\n\nClick the hash to open the commit in the remote repository.",
+    };
+
+    /// <summary>
+    /// Opens the commit of the blame in the remote repository.
+    /// </summary>
+    public ICommand ShowBlameCommitCommand => field ??= new RelayCommand(async () =>
+    {
+        if (Blame is not { IsCommitted: true } blame)
+            return;
+
+        var remote = await SearchResult.Query.GetRemoteRepositoryAsync()
+            .ConfigureAwait(true);
+        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), SearchResult.Query.Repository);
+    });
+
+    /// <summary>
+    /// Reads the blame of the hit; started when the preview is created, the preview is shown without waiting for it.
+    /// </summary>
+    public async Task LoadBlameAsync(CancellationToken cancellationToken)
+    {
+        var blame = await SearchResult.GetBlameAsync(cancellationToken)
+            .ConfigureAwait(true);
+        if (!cancellationToken.IsCancellationRequested)
+            Blame = blame;
+    }
+
+    #endregion
 
     public bool SharesContentWith(PreviewViewModel? other) => other != null && SharesContentWith(other.SearchResult);
 

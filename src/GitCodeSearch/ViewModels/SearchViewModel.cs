@@ -383,7 +383,10 @@ internal class SearchViewModel : ViewModelBase, IDisposable
             : await searchResult.GetFileContentAsync(cancellationToken)
                 .ConfigureAwait(true);
 
-        return new PreviewViewModel(searchResult, content, hits, navigate);
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate);
+        // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
+        preview.LoadBlameAsync(cancellationToken).Forget();
+        return preview;
     }
 
     private static async Task<DiffPreviewViewModel> CreateDiffPreviewAsync(CodeHistorySearchResult searchResult, CancellationToken cancellationToken)
@@ -409,7 +412,7 @@ internal class SearchViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Opens the page in the browser, or tells why there is none.
     /// </summary>
-    private static void OpenRemoteUrl(string? url, Repository repository)
+    internal static void OpenRemoteUrl(string? url, Repository repository)
     {
         if (url == null)
         {
