@@ -215,11 +215,23 @@ internal partial class SearchView : UserControl
     }
 
     /// <summary>
-    /// The focused header spans the widest line, so bringing it into view would scroll horizontally.
+    /// The focused header and the results span the widest line, so bringing one into view as a whole would scroll horizontally.
+    /// A header stays where it is; a result, e.g. the one Next in the preview selects, is brought into view only vertically:
+    /// asked again for a thin strip at the left edge of what the list shows now, which keeps the horizontal position.
     /// </summary>
     private void GroupExpander_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
     {
-        //if (e.TargetObject is not ListBoxItem)
-            e.Handled = true;
+        // the strip asked for below passes, through this group and the outer ones
+        if (e.TargetObject is ListBoxItem && !e.TargetRect.IsEmpty)
+            return;
+
+        e.Handled = true;
+
+        if (e.TargetObject is ListBoxItem item && item.ActualHeight > 0 && FindVisualChildren<ScrollViewer>(ResultsListBox).FirstOrDefault() is { } scrollViewer)
+        {
+            double left = scrollViewer.TranslatePoint(default, item).X;
+            double x = Math.Clamp(left, 0, Math.Max(0, item.ActualWidth - 1));
+            item.BringIntoView(new Rect(x, 0, 1, item.ActualHeight));
+        }
     }
 }
