@@ -76,6 +76,8 @@ public class LineBlameTests
     [InlineData(60, "1 hour ago")]
     [InlineData(60 * 24 * 3, "3 days ago")]
     [InlineData(60 * 24 * 65, "2 months ago")]
+    [InlineData(60 * 24 * 359, "11 months ago")]
+    [InlineData(60 * 24 * 362, "1 year ago")]
     [InlineData(60 * 24 * 800, "2 years ago")]
     public void TellsHowLongAgo(int minutes, string expected)
     {
@@ -126,6 +128,43 @@ public class LineBlameTests
         Assert.NotNull(blame);
         Assert.True(blame.IsCommitted);
         Assert.Equal("Add a.txt", blame.Summary);
+    }
+
+    [Fact]
+    public async Task KeepsTheBlameOfTheHitBeforeUntilItsOwnIsRead()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.Commit("a.txt", "first\n");
+        var before = new LineBlame("4bf983dede363319e83ef3a5e6fd3fe1a41eec5e", "Someone", "s@example.com", DateTimeOffset.Now, "Before");
+        var preview = new PreviewViewModel(
+            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository)), "first\n", [], _ => { },
+            before);
+
+        Assert.Same(before, preview.Blame);
+        Assert.True(preview.IsBlameLoading);
+
+        await preview.LoadBlameAsync(CancellationToken.None);
+
+        Assert.False(preview.IsBlameLoading);
+        Assert.NotNull(preview.Blame);
+        Assert.Equal("Add a.txt", preview.Blame.Summary);
+    }
+
+    [Fact]
+    public async Task TellsWhetherACommitIsPushed()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.Commit("a.txt", "first\n");
+        var blame = await new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository))
+            .GetBlameAsync(CancellationToken.None);
+        Assert.NotNull(blame);
+
+        Assert.False(await repository.Repository.IsOnRemoteBranchAsync(blame.Hash));
+
+        // as if fetched from a remote which has the commit
+        repository.RunGit("update-ref", "refs/remotes/origin/main", blame.Hash);
+
+        Assert.True(await repository.Repository.IsOnRemoteBranchAsync(blame.Hash));
     }
 
     [Fact]

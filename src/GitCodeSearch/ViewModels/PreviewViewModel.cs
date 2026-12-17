@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
 
 namespace GitCodeSearch.ViewModels;
@@ -12,7 +13,8 @@ namespace GitCodeSearch.ViewModels;
 internal class PreviewViewModel(FileContentSearchResult searchResult,
     string content,
     IReadOnlyList<FileContentSearchResult> hits,
-    Action<int> navigate) : ViewModelBase
+    Action<int> navigate,
+    LineBlame? previousBlame = null) : ViewModelBase
 {
     public FileContentSearchResult SearchResult { get; } = searchResult;
     public string Content { get; } = content;
@@ -32,7 +34,8 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     #region Blame
 
     /// <summary>
-    /// Who changed the line of the hit last, null until it is read or when git cannot tell.
+    /// Who changed the line of the hit last, null when git cannot tell.
+    /// Until it is read, the blame of the hit shown before in the same file, so the bar does not blink while moving from hit to hit.
     /// </summary>
     public LineBlame? Blame
     {
@@ -45,9 +48,27 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
             RaisePropertyChanged(nameof(BlameText));
             RaisePropertyChanged(nameof(BlameToolTip));
         }
-    }
+    } = previousBlame;
+
+    /// <summary>
+    /// Whether the blame of the hit is still being read: the bar shows the one of the hit before, dimmed, and its hash opens nothing.
+    /// </summary>
+    public bool IsBlameLoading
+    {
+        get;
+        private set
+        {
+            SetField(ref field, value);
+            RaisePropertyChanged(nameof(BlameToolTip));
+        }
+    } = true;
 
     public bool IsBlameVisible => Blame != null;
+
+    /// <summary>
+    /// Tells the age of the blame again ("5 minutes ago"), which grows while the preview stays open.
+    /// </summary>
+    public void RefreshBlameAge() => RaisePropertyChanged(nameof(BlameText));
 
     /// <summary>
     /// The link to the commit; empty for a line which is not committed.
@@ -64,22 +85,34 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     public string BlameToolTip => Blame switch
     {
         null => string.Empty,
+        _ when IsBlameLoading => $"Reading who changed line {SearchResult.Line} last…",
         { IsCommitted: false } => $"Line {SearchResult.Line} was changed in the working tree and is not committed yet.",
         var blame => $"Line {SearchResult.Line} was changed last in {blame.Hash}\n"
             + $"{blame.Author} <{blame.AuthorMail}>, {blame.Date:yyyy-MM-dd HH:mm zzz}\n{blame.Summary}\n\nClick the hash to open the commit in the remote repository.",
     };
 
     /// <summary>
-    /// Opens the commit of the blame in the remote repository.
+    /// Opens the commit of the blame in the remote repository, or tells that it is not pushed yet, so the remote has no page for it.
     /// </summary>
     public ICommand ShowBlameCommitCommand => field ??= new RelayCommand(async () =>
     {
-        if (Blame is not { IsCommitted: true } blame)
+        if (IsBlameLoading || Blame is not { IsCommitted: true } blame)
             return;
 
+        var repository = SearchResult.Query.Repository;
         var remote = await SearchResult.Query.GetRemoteRepositoryAsync()
             .ConfigureAwait(true);
-        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), SearchResult.Query.Repository);
+
+        // a remote without a web page is told by OpenRemoteUrl, a commit only in this repository here
+        if (remote != null && !await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true))
+        {
+            MessageBox.Show($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}: it is not pushed yet, "
+                + "so the remote repository has no page for it.",
+                "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        SearchViewModel.OpenRemoteUrl(remote?.GetCommitUrl(blame.Hash), repository);
     });
 
     /// <summary>
@@ -97,11 +130,15 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         catch (Exception e) when (GitProcess.IsGitFailure(e))
         {
             Debug.WriteLine(e);
-            return;
+            blame = null;
         }
 
-        if (!cancellationToken.IsCancellationRequested)
-            Blame = blame;
+        // a newer request replaces the preview, this one is not shown any more
+        if (cancellationToken.IsCancellationRequested)
+            return;
+
+        Blame = blame;
+        IsBlameLoading = false;
     }
 
     #endregion

@@ -378,12 +378,14 @@ internal class SearchViewModel : ViewModelBase, IDisposable
 
         void navigate(int direction) => AdjacentResultRequested?.Invoke(searchResult, direction);
 
-        string content = previewHost_.FilePreview is PreviewViewModel previous && previous.SharesContentWith(searchResult)
+        var previous = previewHost_.FilePreview is PreviewViewModel file && file.SharesContentWith(searchResult) ? file : null;
+        string content = previous != null
             ? previous.Content
             : await searchResult.GetFileContentAsync(cancellationToken)
                 .ConfigureAwait(true);
 
-        var preview = new PreviewViewModel(searchResult, content, hits, navigate);
+        // moving to another hit in the same file keeps the blame bar, dimmed, until the blame of the new hit comes in
+        var preview = new PreviewViewModel(searchResult, content, hits, navigate, previous?.Blame);
         // the preview is shown at once, the blame comes in when git has read it; a newer request cancels it
         preview.LoadBlameAsync(cancellationToken).Forget();
         return preview;

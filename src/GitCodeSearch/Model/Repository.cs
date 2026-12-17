@@ -141,6 +141,21 @@ internal class Repository(string path, bool active) : INotifyPropertyChanged
         return RepositoryStatus.Parse(lines, lastFetch);
     }
 
+    /// <summary>
+    /// Whether a remote branch contains the commit, so the remote repository has a page for it; false for a commit not pushed yet.
+    /// </summary>
+    /// <param name="hash">The full hash of the commit: it does not look like an option.</param>
+    public async Task<bool> IsOnRemoteBranchAsync(string hash, CancellationToken token = default)
+    {
+        await foreach (string _ in GitProcess.RunLinesAsync(this, ["branch", "-r", "--contains", hash], cancellationToken: token)
+            .ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     public async IAsyncEnumerable<string> GetBranchesAsync()
     {
         await foreach (string line in GitProcess.RunLinesAsync(this, ["branch", "-r"])

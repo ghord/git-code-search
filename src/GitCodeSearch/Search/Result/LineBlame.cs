@@ -103,9 +103,11 @@ internal sealed record LineBlame(string Hash, string Author, string AuthorMail, 
             return Plural((int)age.TotalHours, "hour");
         if (age < TimeSpan.FromDays(30))
             return Plural((int)age.TotalDays, "day");
-        if (age < TimeSpan.FromDays(365))
-            return Plural((int)(age.TotalDays / 30), "month");
-        return Plural((int)(age.TotalDays / 365), "year");
+        // 360 to 364 days are a year already, not "12 months"
+        int months = (int)(age.TotalDays / 30);
+        if (months < 12)
+            return Plural(months, "month");
+        return Plural(Math.Max(1, (int)(age.TotalDays / 365)), "year");
 
         static string Plural(int count, string unit) => count == 1 ? $"1 {unit} ago" : $"{count} {unit}s ago";
     }

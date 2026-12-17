@@ -27,7 +27,17 @@
                        Foreground="{DynamicResource MutedForegroundBrush}" />
             <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        ToolTip="{Binding BlameToolTip}" AutomationProperties.Name="Last change of the line"
-                       Visibility="{Binding IsBlameVisible, Converter={StaticResource BooleanToVisibilityConverter}}"><Hyperlink
+                       Visibility="{Binding IsBlameVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock.Style>
+                    <!-- the blame of the hit before, until the one of this hit is read -->
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBlameLoading}" Value="True">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style><Hyperlink
                     Command="{Binding ShowBlameCommitCommand}" Foreground="{DynamicResource HashBrush}" TextDecorations="None"
                     FontFamily="Consolas"><Run Text="{Binding BlameHash, Mode=OneWay}" /></Hyperlink><Run
                     Text=" " /><Run Text="{Binding BlameText, Mode=OneWay}" Foreground="{DynamicResource MutedForegroundBrush}" /></TextBlock>

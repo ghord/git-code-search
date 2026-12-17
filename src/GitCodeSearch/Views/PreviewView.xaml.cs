@@ -13,6 +13,7 @@ using System.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 #pragma warning disable CA1416 // Validate platform compatibility
 
@@ -30,7 +31,16 @@ internal partial class PreviewView : UserControl
         // the designer creates the view with the main window, but cannot start WebView2
         if (!DesignerProperties.GetIsInDesignMode(this))
             InitializeAsync();
+
+        // "5 minutes ago" of the blame grows while the preview stays open; the timer runs only while the view is shown
+        _blameAgeTimer = new DispatcherTimer(TimeSpan.FromMinutes(1), DispatcherPriority.Background, (_, _) =>
+            (DataContext as PreviewViewModel)?.RefreshBlameAge(), Dispatcher);
+        _blameAgeTimer.Stop();
+        Loaded += (_, _) => _blameAgeTimer.Start();
+        Unloaded += (_, _) => _blameAgeTimer.Stop();
     }
+
+    private readonly DispatcherTimer _blameAgeTimer;
 
     private CoreWebView2Environment? _environment;
 
