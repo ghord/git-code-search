@@ -92,7 +92,9 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     };
 
     /// <summary>
-    /// Opens the commit of the blame in the remote repository, or tells that it is not pushed yet, so the remote has no page for it.
+    /// Opens the commit of the blame in the remote repository. A commit on no remote branch may not be pushed yet, then the remote
+    /// has no page for it; the user is asked first, as it may also be pushed and only left out of the branches,
+    /// e.g. a commit of a pull request merged by squash or rebase, whose branch is deleted.
     /// </summary>
     public ICommand ShowBlameCommitCommand => field ??= new RelayCommand(async () =>
     {
@@ -103,12 +105,13 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
         var remote = await SearchResult.Query.GetRemoteRepositoryAsync()
             .ConfigureAwait(true);
 
-        // a remote without a web page is told by OpenRemoteUrl, a commit only in this repository here
-        if (remote != null && !await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true))
+        // a remote without a web page is told by OpenRemoteUrl, a commit which may be only in this repository here
+        if (remote != null && !await repository.IsOnRemoteBranchAsync(blame.Hash).ConfigureAwait(true)
+            && MessageBox.Show($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}. "
+                + "If it is not pushed yet, the remote repository has no page for it; "
+                + "a commit of a merged pull request whose branch is deleted may still have one.\n\nOpen it anyway?",
+                "Git Code Search", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
-            MessageBox.Show($"Commit {blame.ShortHash} is not on any remote branch of {repository.Name}: it is not pushed yet, "
-                + "so the remote repository has no page for it.",
-                "Git Code Search", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
