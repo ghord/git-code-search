@@ -55,8 +55,11 @@ internal record FileContentSearchResult(string Text, string Path, int Line, int 
     /// </summary>
     public async Task<LineBlame?> GetBlameAsync(CancellationToken cancellationToken)
     {
+        // the same version as the preview: the working tree, or HEAD for a file which is gone from it, see GetFileContentAsync
         // blame reads "--end-of-options" as the revision, so a revision which looks like an option is not passed at all
-        string revision = Query.Branch == Branch.Empty ? string.Empty : Query.Branch;
+        string revision = Query.Branch != Branch.Empty ? Query.Branch
+            : File.Exists(FullPath) ? string.Empty
+            : "HEAD";
         if (revision.StartsWith('-'))
             return null;
 

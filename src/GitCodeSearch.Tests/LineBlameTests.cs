@@ -1,4 +1,6 @@
-﻿using GitCodeSearch.Search.Result;
+﻿using GitCodeSearch.Model;
+using GitCodeSearch.Search.Result;
+using GitCodeSearch.ViewModels;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -108,5 +110,35 @@ public class LineBlameTests
         Assert.Equal("Test", committed.Author);
         Assert.NotNull(changed);
         Assert.False(changed.IsCommitted);
+    }
+
+    [Fact]
+    public async Task BlamesHeadForAFileGoneFromTheWorkingTree()
+    {
+        using var repository = new TemporaryGitRepository();
+        repository.Commit("a.txt", "first\n");
+        // the preview shows the file of HEAD then, the blame is of the same version
+        System.IO.File.Delete(System.IO.Path.Combine(repository.Path, "a.txt"));
+
+        var blame = await new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: repository.Repository))
+            .GetBlameAsync(CancellationToken.None);
+
+        Assert.NotNull(blame);
+        Assert.True(blame.IsCommitted);
+        Assert.Equal("Add a.txt", blame.Summary);
+    }
+
+    [Fact]
+    public async Task LeavesNoBlameWhenGitCannotRun()
+    {
+        // the folder of the repository is gone, git cannot start in it
+        var gone = new Repository(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N")), true);
+        var preview = new PreviewViewModel(
+            new FileContentSearchResult("first", "a.txt", 1, 1, 5, TestData.FileContentQuery(repository: gone)), "first\n", [], _ => { });
+
+        await preview.LoadBlameAsync(CancellationToken.None);
+
+        Assert.Null(preview.Blame);
+        Assert.False(preview.IsBlameVisible);
     }
 }

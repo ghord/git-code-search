@@ -1,6 +1,8 @@
 ﻿using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -85,8 +87,19 @@ internal class PreviewViewModel(FileContentSearchResult searchResult,
     /// </summary>
     public async Task LoadBlameAsync(CancellationToken cancellationToken)
     {
-        var blame = await SearchResult.GetBlameAsync(cancellationToken)
-            .ConfigureAwait(true);
+        LineBlame? blame;
+        try
+        {
+            blame = await SearchResult.GetBlameAsync(cancellationToken)
+                .ConfigureAwait(true);
+        }
+        // like the preview itself: git which cannot run, e.g. in a repository folder which is gone, leaves no blame, not an error box
+        catch (Exception e) when (GitProcess.IsGitFailure(e))
+        {
+            Debug.WriteLine(e);
+            return;
+        }
+
         if (!cancellationToken.IsCancellationRequested)
             Blame = blame;
     }
