@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
+using System.Windows.Forms;
 
 namespace GitCodeSearch.Model;
 
@@ -68,7 +69,7 @@ internal class Settings
     [JsonInclude]
     public bool IsWholeWord;
 
-    public bool ShowInactiveRepositoriesInSearchResult { get; set; }
+    public bool ShowInactiveRepositoriesInSearchResult { get; set; } = true;
 
     public bool WarnOnMissingBranch { get; set; } = true;
 
@@ -124,9 +125,9 @@ internal class Settings
     /// </summary>
     public bool StillRunningShown { get; set; }
 
-    public bool UseTabs { get; set; }
+    public bool UseTabs { get; set; } = true;
 
-    public bool GroupResults { get; set; }
+    public bool GroupResults { get; set; } = true;
 
     [JsonInclude]
     public bool ShowPreview = true;
