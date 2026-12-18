@@ -484,11 +484,11 @@
             </StatusBarItem>
             <!-- Fixed widths and the repository path last, so the Cancel buttons stay in place while the work goes on;
                  the background auto fetch comes last, so it does not move the others when it starts or ends -->
-            <StatusBarItem Margin="5,0" Visibility="{Binding SearchCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StatusBarItem Margin="5,0" Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding SearchCommand.IsRunning}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Searching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
-                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                                 utilities:SmoothProgress.Value="{Binding ProcessedRepositories, Mode=OneWay}" />
                     <TextBlock Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /></TextBlock>
                     <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
                             Command="{Binding SearchCommand.CancelCommand}" ToolTip="Cancel (Esc)" />
@@ -497,11 +497,11 @@
                                Text="{Binding CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding CurrentRepository.Path, Mode=OneWay}" />
                 </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,0" Visibility="{Binding FetchAllCommand.IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StatusBarItem Margin="5,0" Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding FetchAllCommand.IsRunning}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Fetching" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Maximum="{Binding RepositoryCount}"
-                                 Value="{Binding ProcessedRepositories, Mode=OneWay}" />
+                                 utilities:SmoothProgress.Value="{Binding ProcessedRepositories, Mode=OneWay}" />
                     <TextBlock Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource MutedForegroundBrush}"><Run Text="{Binding ProcessedRepositories, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding RepositoryCount, Mode=OneWay}" /></TextBlock>
                     <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
                             Command="{Binding FetchAllCommand.CancelCommand}" ToolTip="Cancel" />
@@ -510,9 +510,13 @@
                                Text="{Binding CurrentRepository.Path, Mode=OneWay}" ToolTip="{Binding CurrentRepository.Path, Mode=OneWay}" />
                 </StackPanel>
             </StatusBarItem>
-            <StatusBarItem Margin="5,0" Visibility="{Binding RepositoryStatus.IsAutoFetching, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StatusBarItem Margin="5,0" Visibility="Collapsed" utilities:FadeVisibility.IsShown="{Binding RepositoryStatus.IsAutoFetching}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Auto fetch" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <!-- the auto fetch does not count its repositories; a bar in motion says that it goes on, left out
+                         with the animations of Windows off -->
+                    <ProgressBar Width="110" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" IsIndeterminate="True"
+                                 Visibility="{Binding Source={x:Static utilities:Motion.IsEnabled}, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <Button Content="Cancel" Margin="8,0" Padding="8,0" FontWeight="Normal" Style="{StaticResource GhostButton}"
                             Command="{Binding RepositoryStatus.CancelAutoFetchCommand}" ToolTip="Cancel" />
                     <TextBlock Width="260" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"

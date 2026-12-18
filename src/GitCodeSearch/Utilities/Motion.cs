@@ -11,7 +11,8 @@ namespace GitCodeSearch.Utilities;
 /// </summary>
 internal static class Motion
 {
-    private static readonly bool IsEnabled = SystemParameters.ClientAreaAnimation;
+    /// <summary>Whether the animations of Windows are on, for an animation which has no duration to set to zero, such as one which runs on.</summary>
+    public static bool IsEnabled { get; } = SystemParameters.ClientAreaAnimation;
 
     /// <summary>For a state the mouse enters, such as a hover or a press.</summary>
     public static Duration Fast { get; } = Make(90);
