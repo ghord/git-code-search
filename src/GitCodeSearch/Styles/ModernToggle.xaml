@@ -21,14 +21,24 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="3" Margin="1"
                             BorderThickness="1" BorderBrush="Transparent">
-                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" />
+                        <Grid>
+                            <!-- fades in on hover, see Animations.xaml -->
+                            <Border x:Name="Hover" Background="{DynamicResource SurfaceBrush}" CornerRadius="2" Opacity="0" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeIn}" />
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeOut}" />
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                         </Trigger>
@@ -67,14 +77,24 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="1" CornerRadius="3">
-                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid>
+                            <!-- fades in on hover, see Animations.xaml -->
+                            <Border x:Name="Hover" Background="{DynamicResource SurfaceBrush}" CornerRadius="2" Opacity="0" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeIn}" />
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeOut}" />
+                            </Trigger.ExitActions>
                             <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectionBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />

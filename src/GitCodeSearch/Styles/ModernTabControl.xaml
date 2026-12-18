@@ -4,6 +4,10 @@
 
     <!-- Colors come from Themes/LightPalette.xaml or Themes/DarkPalette.xaml -->
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Animations.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- Flat tab, the selected one is marked by an accent line over the header separator -->
     <Style x:Key="ModernTabItem" TargetType="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}"/>
@@ -21,27 +25,57 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="4,4,0,0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True"/>
+                                CornerRadius="4,4,0,0">
+                            <Grid>
+                                <!-- fades in on hover, see Animations.xaml -->
+                                <Border x:Name="Hover" Background="{DynamicResource SurfaceBrush}" CornerRadius="3,3,0,0" Opacity="0"/>
+                                <ContentPresenter ContentSource="Header"
+                                                  Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True"/>
+                            </Grid>
                         </Border>
+                        <!-- grows from the middle when the tab is selected, and shrinks back when another one is -->
                         <Border x:Name="Underline"
                                 Height="2"
                                 VerticalAlignment="Bottom"
                                 Margin="4,0"
                                 CornerRadius="1"
-                                Background="Transparent"/>
+                                Background="{DynamicResource AccentBrush}"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="0"/>
+                            </Border.RenderTransform>
+                        </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeIn}"/>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard Storyboard="{StaticResource HoverFadeOut}"/>
+                            </Trigger.ExitActions>
                             <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Underline" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Underline" Storyboard.TargetProperty="RenderTransform.ScaleX" To="1"
+                                                         Duration="{x:Static utilities:Motion.Normal}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Underline" Storyboard.TargetProperty="RenderTransform.ScaleX" To="0"
+                                                         Duration="{x:Static utilities:Motion.Fast}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                             <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                             <Setter Property="Panel.ZIndex" Value="1"/>
                         </Trigger>
