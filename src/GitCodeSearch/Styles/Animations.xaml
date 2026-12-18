@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:utilities="clr-namespace:GitCodeSearch.Utilities">
+
+    <!-- Animations shared by the control templates, begun from their triggers.
+         The brushes of the palette are dynamic resources, which an animation cannot change, so the hover color
+         is a layer of its own in the template, an element named "Hover" with an opacity of 0, which fades in and out.
+         A press shrinks the element named "Root" a little, which needs a ScaleTransform as its RenderTransform.
+         Durations and easing come from Utilities/Motion.cs, which turns them off with the animations of Windows. -->
+
+    <Storyboard x:Key="HoverFadeIn">
+        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1"
+                         Duration="{x:Static utilities:Motion.Fast}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+    </Storyboard>
+
+    <Storyboard x:Key="HoverFadeOut">
+        <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0"
+                         Duration="{x:Static utilities:Motion.Normal}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+    </Storyboard>
+
+    <Storyboard x:Key="PressShrink">
+        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="RenderTransform.ScaleX" To="0.97"
+                         Duration="{x:Static utilities:Motion.Fast}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="RenderTransform.ScaleY" To="0.97"
+                         Duration="{x:Static utilities:Motion.Fast}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+    </Storyboard>
+
+    <Storyboard x:Key="PressRelease">
+        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="RenderTransform.ScaleX" To="1"
+                         Duration="{x:Static utilities:Motion.Normal}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+        <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="RenderTransform.ScaleY" To="1"
+                         Duration="{x:Static utilities:Motion.Normal}" EasingFunction="{x:Static utilities:Motion.Ease}"/>
+    </Storyboard>
+
+</ResourceDictionary>

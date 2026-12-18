@@ -1,4 +1,5 @@
 ﻿using GitCodeSearch.Search.Result;
+using GitCodeSearch.Utilities;
 using GitCodeSearch.ViewModels;
 using System.Collections;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System;
 
@@ -141,6 +143,31 @@ internal partial class SearchView : UserControl
         {
             expander.IsExpanded = !collapsed.Value;
         }
+    }
+
+    /// <summary>
+    /// Turns the chevron of a group to its new direction. The trigger of the template sets the direction at once, which
+    /// is right where a group gets its state without the user: the virtualized list loads its groups as it scrolls.
+    /// Only on a click the chevron turns, under a transform of its own, which is dropped when it has reached the trigger's angle.
+    /// </summary>
+    private void GroupExpanderToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton toggle || toggle.Template.FindName("Chevron", toggle) is not UIElement chevron)
+            return;
+
+        double to = toggle.IsChecked == true ? 90 : 0;
+        // a turn under way, when clicked again, goes on from where it is
+        double from = chevron.ReadLocalValue(RenderTransformProperty) is RotateTransform turning ? turning.Angle : 90 - to;
+
+        var rotation = new RotateTransform(from);
+        chevron.RenderTransform = rotation;
+        var animation = new DoubleAnimation(to, Motion.Normal) { EasingFunction = Motion.Ease };
+        animation.Completed += (_, _) =>
+        {
+            if (chevron.RenderTransform == rotation)
+                chevron.ClearValue(RenderTransformProperty);
+        };
+        rotation.BeginAnimation(RotateTransform.AngleProperty, animation);
     }
 
     private void GroupExpander_Toggled(object sender, RoutedEventArgs e)
